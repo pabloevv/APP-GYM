@@ -393,8 +393,8 @@ export function ImportPanel({
           <div className="small-note">
             <CheckCircle2 size={19} />
             <p>
-              El archivo se procesa en tu dispositivo. Las rutinas y el progreso
-              se guardan en este navegador.
+              El archivo se procesa en tu dispositivo. La rutina resultante y
+              el progreso se guardan mediante la API.
             </p>
           </div>
         </aside>

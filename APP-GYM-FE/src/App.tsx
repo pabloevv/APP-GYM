@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   Activity,
@@ -42,12 +42,9 @@ import {
   categories,
   categoryLabel,
   formatDuration,
-  readAppData,
-  saveAppData,
 } from "./lib/storage";
 import type { AppData } from "./lib/storage";
-import defaultPlanRaw from "./data/default-plan.json";
-const defaultPlan = defaultPlanRaw as Plan;
+import { fetchAppData, saveAppData } from "./lib/api";
 import { ImportPanel } from "./components/ImportPanel";
 import { Modal } from "./components/Modal";
 import { MuscleMap } from "./components/MuscleMap";
@@ -64,20 +61,11 @@ const sectionDescriptions = {
 const normalize = (value: string) => value.trim().toLocaleLowerCase("es");
 
 function App() {
-  const [loaded] = useState(readAppData);
-  const [data, setData] = useState(loaded.data);
+  const [storedData, setData] = useState<AppData | null>(null);
   const [page, setPage] = useState<Page>("plan");
-  const [toast, setToast] = useState(loaded.warning || "");
+  const [toast, setToast] = useState("");
   const [storageError, setStorageError] = useState("");
-  const [dayNumber, setDayNumber] = useState(() => {
-    const plan = loaded.data.plans.find(
-      (p) => p.id === loaded.data.activePlanId,
-    )!;
-    return (
-      plan.days.find((d) => !loaded.data.progress[plan.id]?.[d.id]?.completedAt)
-        ?.day || 1
-    );
-  });
+  const [dayNumber, setDayNumber] = useState(1);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [calendarFilter, setCalendarFilter] = useState("all");
   const [activeSection, setActiveSection] = useState<SectionId>("main");
@@ -95,6 +83,21 @@ function App() {
   const [deletingLibraryPlanId, setDeletingLibraryPlanId] = useState<string | null>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    void fetchAppData()
+      .then((loaded) => {
+        setData(loaded);
+        const activePlan = loaded.plans.find((plan) => plan.id === loaded.activePlanId) || loaded.plans[0];
+        setDayNumber(activePlan.days.find((day) => !loaded.progress[activePlan.id]?.[day.id]?.completedAt)?.day || 1);
+      })
+      .catch((cause) => setStorageError(cause instanceof Error ? cause.message : "No se pudieron cargar los datos."));
+  }, []);
+
+  if (!storedData) {
+    return <main className="app-shell"><p className="storage-error">{storageError || "Cargando tus rutinas…"}</p></main>;
+  }
+  const data = storedData;
 
   const plan =
     data.plans.find((p) => p.id === data.activePlanId) || data.plans[0];
@@ -121,17 +124,12 @@ function App() {
     toastTimer.current = setTimeout(() => setToast(""), 6000);
   }
   function persist(next: AppData) {
-    try {
-      saveAppData(next);
-      setData(next);
-      setStorageError("");
-      return true;
-    } catch (cause) {
-      setStorageError(
-        cause instanceof Error ? cause.message : "No se pudo guardar.",
-      );
-      return false;
-    }
+    setData(next);
+    setStorageError("");
+    void saveAppData(next).catch((cause) =>
+      setStorageError(cause instanceof Error ? cause.message : "No se pudo guardar en el servidor."),
+    );
+    return true;
   }
   function updatePlan(next: Plan) {
     return persist({
@@ -380,7 +378,7 @@ function App() {
           <div>
             <strong>Tu espacio personal</strong>
             <span>
-              <span className="status-dot" /> Guardado en este dispositivo
+              <span className="status-dot" /> Sincronizado con la API
             </span>
           </div>
         </div>
@@ -1060,13 +1058,13 @@ function App() {
                                   <button
                                     className="primary-button"
                                     onClick={() => {
-                                      let nextPlans = data.plans.filter(planItem => planItem.id !== p.id);
-                                      let nextActiveId = data.activePlanId === p.id ? (nextPlans.length > 0 ? nextPlans[0].id : defaultPlan.id) : data.activePlanId;
-                                      
-                                      if (nextPlans.length === 0) {
-                                        nextPlans = [defaultPlan];
-                                        nextActiveId = defaultPlan.id;
+                                      if (data.plans.length === 1) {
+                                        notify("La última rutina no se puede eliminar.");
+                                        setDeletingLibraryPlanId(null);
+                                        return;
                                       }
+                                      const nextPlans = data.plans.filter(planItem => planItem.id !== p.id);
+                                      const nextActiveId = data.activePlanId === p.id ? nextPlans[0].id : data.activePlanId;
                                       
                                       if (persist({ ...data, plans: nextPlans, activePlanId: nextActiveId })) {
                                         notify("Rutina eliminada.");
@@ -1160,8 +1158,8 @@ function App() {
               <div className="library-note">
                 <ShieldCheck size={19} />
                 <p>
-                  Tus rutinas se guardan en este navegador. Conserva tus Excel
-                  originales para volver a importarlos en otro dispositivo.
+                  Tus rutinas y tu progreso se guardan en el servidor y están
+                  disponibles para cualquier cliente autorizado de la API.
                 </p>
               </div>
             </div>
@@ -1330,14 +1328,12 @@ function App() {
                 navigate("library");
               }}
               onDelete={(id) => {
-                let nextPlans = data.plans.filter(p => p.id !== id);
-                let nextActiveId = data.activePlanId === id ? (nextPlans.length > 0 ? nextPlans[0].id : defaultPlan.id) : data.activePlanId;
-                
-                if (nextPlans.length === 0) {
-                  // Fallback to default plan if we delete the last one
-                  nextPlans = [defaultPlan];
-                  nextActiveId = defaultPlan.id;
+                if (data.plans.length === 1) {
+                  notify("La última rutina no se puede eliminar.");
+                  return;
                 }
+                const nextPlans = data.plans.filter(p => p.id !== id);
+                const nextActiveId = data.activePlanId === id ? nextPlans[0].id : data.activePlanId;
 
                 if (persist({ ...data, plans: nextPlans, activePlanId: nextActiveId })) {
                   setPlanEditor(null);
@@ -1659,9 +1655,9 @@ function App() {
             ))}
             <hr />
             <p>
-              Las rutinas, vídeos y días completados se guardan en este
-              navegador. Si borras sus datos, se perderán los cambios. Esta
-              versión funciona sin cuenta ni sincronización entre dispositivos.
+              Las rutinas, vídeos y días completados se guardan mediante la API.
+              El backend actual comparte un único espacio y todavía no incluye
+              cuentas ni autenticación.
             </p>
             <a
               className="secondary-button full-width"

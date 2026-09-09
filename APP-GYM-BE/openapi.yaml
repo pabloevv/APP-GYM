@@ -1,0 +1,97 @@
+openapi: 3.1.0
+info:
+  title: Pulso Training API
+  version: 1.0.0
+servers:
+  - url: http://localhost:3001/api/v1
+paths:
+  /health:
+    get:
+      summary: Comprueba el estado del servicio
+      responses:
+        "200":
+          description: Servicio disponible
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    const: ok
+  /app-data:
+    get:
+      summary: Obtiene las rutinas y el progreso
+      responses:
+        "200":
+          description: Estado actual
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppData"
+    put:
+      summary: Reemplaza las rutinas y el progreso
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppData"
+      responses:
+        "200":
+          description: Estado guardado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppData"
+        "400":
+          description: Datos inválidos
+components:
+  schemas:
+    AppData:
+      type: object
+      additionalProperties: false
+      required: [version, plans, activePlanId, progress]
+      properties:
+        version:
+          type: integer
+          const: 1
+        plans:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/Plan"
+        activePlanId:
+          type: string
+        progress:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/DayProgress"
+    Plan:
+      type: object
+      required: [id, name, days]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        days:
+          type: array
+          minItems: 1
+          items:
+            type: object
+      additionalProperties: true
+    DayProgress:
+      type: object
+      required: [exercises]
+      properties:
+        completedAt:
+          type: string
+          format: date-time
+        exercises:
+          type: array
+          items:
+            type: string

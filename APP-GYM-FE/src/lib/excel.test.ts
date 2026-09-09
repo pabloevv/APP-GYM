@@ -1,8 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { read, utils, write, type WorkSheet } from "xlsx";
-import basePlan from "../data/default-plan.json";
-import type { Plan } from "../types";
 import { parseWorkoutWorkbook, summarizePlan, TEMPLATE_HEADERS } from "./excel";
 
 const realFile = readFileSync(
@@ -58,16 +56,6 @@ describe("importación de la plantilla de entrenamiento", () => {
     });
     expect(plan.metadata.summaryRows).toHaveLength(9);
     expect(plan.metadata.warnings).toHaveLength(2);
-  });
-
-  it("el plan inicial coincide íntegramente con el importador y el Excel real", () => {
-    const imported = parseWorkoutWorkbook(
-      realBuffer,
-      "Plan_Entrenamiento_84_Dias.xlsx",
-    );
-    expect(basePlan.days).toEqual(imported.days);
-    expect(basePlan.metadata).toEqual(imported.metadata);
-    expect(summarizePlan(basePlan as Plan)).toEqual(summarizePlan(imported));
   });
 
   it("marca las inferencias y no inventa series, vídeos o secciones ausentes", () => {

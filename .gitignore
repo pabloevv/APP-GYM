@@ -1,7 +1,10 @@
-node_modules/
-dist/
-*.tsbuildinfo
-test-results/
-playwright-report/
+**/node_modules/
+APP-GYM-BE/data/app-data.json
+**/dist/
+**/*.tsbuildinfo
+**/test-results/
+**/playwright-report/
 .DS_Store
 artifacts/
+**/.env
+**/.env.local
