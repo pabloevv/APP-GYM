@@ -1,6 +1,6 @@
 # Pulso
 
-Aplicación de entrenamiento pensada para el celular, con biblioteca de rutinas, calendario de días, seguimiento de ejercicios, mapa muscular y vídeos con distintas vistas. Incluye el plan real de `Plan_Entrenamiento_84_Dias.xlsx`: **84 días, 48 entrenamientos y 36 descansos**, distribuidos en 12 semanas y 3 fases.
+Aplicación de entrenamiento pensada para el celular, con biblioteca de rutinas, calendario de días, seguimiento de ejercicios, mapa muscular y vídeos con distintas vistas. Incluye la plantilla `Plan_Grefg_84_Dias_Ejercicios_Exactos_Series_y_Repeticiones.xlsx`: **84 días, 48 entrenamientos, 36 descansos y 325 ejercicios**, distribuidos en 12 semanas y 3 fases.
 
 ## Iniciar el frontend
 
@@ -45,24 +45,24 @@ La misma API puede ser consumida por esta web, una aplicación móvil, un reloj 
 
 En **Importar rutina**, descarga la plantilla o utiliza una copia del Excel incluido. Selecciona el archivo, revisa los días detectados, asigna un nombre y objetivo, y pulsa **Guardar nueva rutina**. La nueva rutina aparecerá en **Mis rutinas** y se seleccionará como plan activo.
 
-El archivo debe ser `.xlsx`, de hasta **5 MB**, y conservar esta primera fila y el orden de las columnas:
+El archivo debe ser `.xlsx`, de hasta **5 MB**, y conservar sus dos filas de encabezado. Las primeras tres columnas identifican el día y después aparecen siete bloques de tres columnas:
 
-| Columna | Encabezado exacto     | Contenido                                     |
-| ------- | --------------------- | --------------------------------------------- |
-| A       | Día                   | Número entero consecutivo, comenzando en 1.   |
-| B       | Fase                  | Nombre de la fase, por ejemplo `Fase 1`.      |
-| C       | Tipo de Entrenamiento | Nombre de la sesión o `Descanso`.             |
-| D       | Ejercicio 1           | Nombre del primer ejercicio.                  |
-| E       | Ejercicio 2           | Nombre del segundo ejercicio, si corresponde. |
-| F       | Ejercicio 3           | Nombre del tercer ejercicio, si corresponde.  |
-| G       | Ejercicio 4           | Nombre del cuarto ejercicio, si corresponde.  |
-| H       | Ejercicio 5           | Nombre del quinto ejercicio, si corresponde.  |
-| I       | Ejercicio 6           | Nombre del sexto ejercicio, si corresponde.   |
-| J       | Ejercicio 7           | Nombre del séptimo ejercicio, si corresponde. |
+| Columnas | Encabezado | Contenido |
+| -------- | ---------- | --------- |
+| A | Día | Número entero consecutivo, comenzando en 1. |
+| B | Fase | Nombre de la fase, por ejemplo `Fase 1`. |
+| C | Tipo de Entrenamiento | Nombre de la sesión o `Descanso`. |
+| D–F | Ejercicio 1 | `Ejercicio`, `Series`, `Repeticiones`. |
+| G–I | Ejercicio 2 | `Ejercicio`, `Series`, `Repeticiones`. |
+| J–L | Ejercicio 3 | `Ejercicio`, `Series`, `Repeticiones`. |
+| M–O | Ejercicio 4 | `Ejercicio`, `Series`, `Repeticiones`. |
+| P–R | Ejercicio 5 | `Ejercicio`, `Series`, `Repeticiones`. |
+| S–U | Ejercicio 6 | `Ejercicio`, `Series`, `Repeticiones`. |
+| V–X | Ejercicio 7 | `Ejercicio`, `Series`, `Repeticiones`. |
 
-Cada fila representa un día. Los días de entrenamiento necesitan al menos un ejercicio; los de `Descanso` deben dejar las siete columnas de ejercicios vacías. Se permiten celdas de ejercicios vacías y filas completamente vacías. No se admiten días repetidos, huecos en la numeración ni datos fuera de estas diez columnas.
+Cada fila representa un día. Todo ejercicio necesita un número entero de series y sus repeticiones, que pueden ser valores como `12`, `MAX` o `20 s`. Los espacios no utilizados pueden quedar vacíos o usar `-` en el nombre. Los días de `Descanso` no pueden contener ejercicios, series ni repeticiones. Se permiten filas completamente vacías. No se admiten días repetidos, huecos en la numeración ni datos fuera de las 24 columnas.
 
-El nombre de la hoja puede cambiar y el plan puede tener una duración distinta de 84 días, hasta 3660 días. Debe existir una sola hoja con esta estructura. La hoja **Resumen** de la plantilla se conserva como metadatos; si falta o sus totales difieren, se avisa y se calculan los totales a partir de los días importados.
+El nombre de la hoja puede cambiar y el plan puede tener una duración distinta de 84 días, hasta 3660 días. Debe existir una sola hoja con esta estructura. Si existe una hoja **Resumen**, se conserva como metadatos; si falta o sus totales difieren, se avisa y se calculan los totales a partir de los días importados.
 
 El Excel se lee dentro del navegador con SheetJS. El archivo no se envía a ningún servidor. Cada importación crea una rutina independiente y conserva las anteriores.
 
@@ -81,7 +81,7 @@ Para configurar demostraciones:
 
 Las vistas se comparten entre los ejercicios con el mismo nombre dentro de esa rutina. Se pueden editar y eliminar. Se guardan los enlaces; la aplicación no sube ni almacena los archivos de vídeo. El reproductor adapta su espacio al dispositivo y mantiene el vídeo completo, sin recortar el movimiento. La reproducción depende de que el enlace siga disponible y de que el proveedor permita reproducirlo.
 
-El plan inicial no incluye vídeos, series, repeticiones ni pausas entre series. Esos campos aparecen sin especificar. La duración inicial es una **estimación de 5 minutos por ejercicio**: se suma por sección y por sesión, y no cuenta las secciones aún vacías. El material y los músculos se deducen de forma orientativa del nombre del ejercicio; no son datos presentes en el Excel. El mapa muestra las vistas frontal y posterior; cuando un ejercicio no tiene grupos identificados, se indica.
+La nueva plantilla importa exactamente el nombre, las series y las repeticiones de cada ejercicio. No incluye vídeos, pausas entre series ni duración. La duración continúa como una **estimación de 5 minutos por ejercicio**: se suma por sección y por sesión, y no cuenta las secciones aún vacías. El material y los músculos se deducen de forma orientativa del nombre del ejercicio; no son datos presentes en el Excel. El mapa muestra las vistas frontal y posterior; cuando un ejercicio no tiene grupos identificados, se indica.
 
 ## Guardado y alcance
 
@@ -95,7 +95,7 @@ La API actual todavía no ofrece cuentas ni autenticación: cualquier cliente co
 npm test
 ```
 
-Las pruebas del importador comparan los 84 días y cada ejercicio con el Excel real, y cubren archivos inválidos, columnas, numeración, descansos contradictorios y diferencias en el resumen.
+Las pruebas del importador comparan los 84 días, 325 ejercicios, series y repeticiones con el Excel real, y cubren archivos inválidos, columnas, numeración, descansos contradictorios y diferencias en el resumen.
 
 Para ejecutar las pruebas de navegador con Playwright, instala Chromium una vez y ejecuta:
 
@@ -118,7 +118,7 @@ En Linux, si faltan bibliotecas del sistema, Playwright permite instalarlas con 
 | `src/lib/storage.ts`                     | Tipos de estado y utilidades de presentación.         |
 | `src/lib/api.ts`                         | Cliente HTTP del frontend para la API.                |
 | `src/types.ts`                           | Modelo de rutinas, días, secciones y ejercicios.      |
-| `public/Plan_Entrenamiento_84_Dias.xlsx` | Plantilla descargable desde la interfaz.              |
+| `public/Plan_Grefg_84_Dias_Ejercicios_Exactos_Series_y_Repeticiones.xlsx` | Nueva plantilla descargable desde la interfaz. |
 
 El mapa utiliza [react-body-highlighter](https://github.com/giavinh79/react-body-highlighter), una biblioteca de modelos SVG con vistas anterior y posterior. La importación utiliza [SheetJS Community Edition](https://docs.sheetjs.com/), instalada desde su [distribución oficial](https://docs.sheetjs.com/docs/getting-started/installation/). El resto de la interfaz está construido con React, TypeScript, Vite, CSS y los iconos de Lucide.
 

@@ -115,7 +115,7 @@ export function ImportPanel({
                 <span className="step-badge">1</span>
                 <div>
                   <h2>Sube tu archivo</h2>
-                  <p>Usa la estructura de tu plan de 84 días.</p>
+                  <p>Usa bloques de ejercicio, series y repeticiones.</p>
                 </div>
               </div>
               <input
@@ -371,7 +371,7 @@ export function ImportPanel({
             </p>
             <a
               className="secondary-button full-width"
-              href="/Plan_Entrenamiento_84_Dias.xlsx"
+              href="/Plan_Grefg_84_Dias_Ejercicios_Exactos_Series_y_Repeticiones.xlsx"
               download
             >
               <Download size={17} /> Descargar plantilla
@@ -381,6 +381,8 @@ export function ImportPanel({
               <span>Fase</span>
               <span>Tipo de Entrenamiento</span>
               <span>Ejercicio 1–7</span>
+              <span>Series</span>
+              <span>Repeticiones</span>
             </div>
           </div>
           <div className="small-note">

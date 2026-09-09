@@ -12,19 +12,33 @@ export const TEMPLATE_HEADERS = [
   "Día",
   "Fase",
   "Tipo de Entrenamiento",
-  "Ejercicio 1",
-  "Ejercicio 2",
-  "Ejercicio 3",
-  "Ejercicio 4",
-  "Ejercicio 5",
-  "Ejercicio 6",
-  "Ejercicio 7",
-] as const;
+  ...Array.from({ length: 7 }, (_, index) => [
+    `Ejercicio ${index + 1}`,
+    "",
+    "",
+  ]).flat(),
+];
+
+export const TEMPLATE_SUBHEADERS = [
+  "",
+  "",
+  "",
+  ...Array.from({ length: 7 }, () => [
+    "Ejercicio",
+    "Series",
+    "Repeticiones",
+  ]).flat(),
+];
 
 export const ESTIMATION_NOTE =
-  "Estimación orientativa: 5 minutos por ejercicio. El archivo no especifica series, repeticiones, pausas ni duración. El material y los músculos se orientan por el nombre del ejercicio.";
+  "Las series y repeticiones proceden del Excel. La duración mantiene una estimación orientativa de 5 minutos por ejercicio; el archivo no especifica pausas, vídeos ni duración. El material y los músculos se orientan por el nombre del ejercicio.";
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_PLAN_DAYS = 3660;
+const HEADER_ROWS = 2;
+const EXERCISE_COUNT = 7;
+const EXERCISE_START_COLUMN = 3;
+const COLUMNS_PER_EXERCISE = 3;
+const TEMPLATE_COLUMN_COUNT = TEMPLATE_HEADERS.length;
 const normalize = (value: unknown) =>
   String(value ?? "")
     .trim()
@@ -33,19 +47,19 @@ const normalize = (value: unknown) =>
     .toLowerCase();
 const valueAt = (sheet: WorkSheet, row: number, col: number): unknown =>
   sheet[utils.encode_cell({ r: row, c: col })]?.v ?? "";
-const rowValues = (sheet: WorkSheet, row: number) =>
-  TEMPLATE_HEADERS.map((_, col) => valueAt(sheet, row, col));
 const isEmpty = (value: unknown) =>
   value == null || String(value).trim() === "";
+const isExercisePlaceholder = (value: unknown) =>
+  isEmpty(value) || String(value).trim() === "-";
 
 function inferMaterial(name: string): string[] {
   const n = normalize(name);
   const material = new Set<string>();
-  if (/mancuerna/.test(n)) material.add("Mancuernas");
+  if (/mancuerna|\bmanc\b/.test(n)) material.add("Mancuernas");
   if (/barra|remo t/.test(n)) material.add("Barra");
   if (/polea|gironda/.test(n)) material.add("Poleas");
   if (
-    /maquina|prensa|pec deck|multipower|hack squat|dominadas asistidas|extension de cuadriceps|curl.*isquios/.test(
+    /maquina|\bmaq\b|prensa|pec deck|multipower|hack squat|dominadas asistidas|extension de cuadriceps|curl.*isquios/.test(
       n,
     )
   )
@@ -69,7 +83,7 @@ function inferMuscles(name: string): MuscleGroup[] {
   if (/sentadilla|zancada|step up|hack squat|prensa/.test(n))
     return ["quads", "glutes"];
   if (/cuadriceps/.test(n)) return ["quads"];
-  if (/press militar|elevaciones laterales|pajaros|deltoides/.test(n))
+  if (/press militar|elevacion(?:es)? lat|pajaros|deltoides/.test(n))
     return ["shoulders"];
   if (/remo|jalon|dominadas/.test(n)) return ["back", "biceps"];
   if (/press|pec deck|flexiones/.test(n)) return ["chest", "triceps"];
@@ -77,12 +91,18 @@ function inferMuscles(name: string): MuscleGroup[] {
   return [];
 }
 
-function makeExercise(name: string, day: number, column: number): Exercise {
+function makeExercise(
+  name: string,
+  sets: number,
+  reps: string,
+  day: number,
+  slot: number,
+): Exercise {
   return {
-    id: `day-${day}-exercise-${column}`,
+    id: `day-${day}-exercise-${slot}`,
     name,
-    sets: null,
-    reps: null,
+    sets,
+    reps,
     restSeconds: null,
     estimatedMinutes: 5,
     durationIsEstimated: true,
@@ -130,6 +150,35 @@ function safeText(value: unknown, label: string, row: number): string {
   return value.trim();
 }
 
+function safeSets(value: unknown, exercise: number, row: number): number {
+  const sets = Number(value);
+  if (
+    isEmpty(value) ||
+    (typeof value !== "number" && !/^\d+$/.test(String(value).trim())) ||
+    !Number.isSafeInteger(sets) ||
+    sets < 1 ||
+    sets > 100
+  ) {
+    throw new Error(
+      `Fila ${row}: Series del Ejercicio ${exercise} debe ser un número entero entre 1 y 100.`,
+    );
+  }
+  return sets;
+}
+
+function safeReps(value: unknown, exercise: number, row: number): string {
+  if (isEmpty(value))
+    throw new Error(
+      `Fila ${row}: Repeticiones del Ejercicio ${exercise} no puede estar vacío.`,
+    );
+  const reps = String(value).trim();
+  if (reps.length > 100)
+    throw new Error(
+      `Fila ${row}: Repeticiones del Ejercicio ${exercise} supera los 100 caracteres permitidos.`,
+    );
+  return reps;
+}
+
 function validateSheetBounds(sheet: WorkSheet): number {
   if (!sheet["!ref"]) throw new Error("La hoja de entrenamiento está vacía.");
   const bounds = utils.decode_range(sheet["!ref"]);
@@ -139,14 +188,14 @@ function validateSheetBounds(sheet: WorkSheet): number {
     );
   if (bounds.e.c > 30)
     throw new Error(
-      "La hoja contiene demasiadas columnas. Usa las 10 columnas de la plantilla original.",
+      "La hoja contiene demasiadas columnas. Usa las 24 columnas de la nueva plantilla.",
     );
   return bounds.e.r;
 }
 
 function validateCells(sheet: WorkSheet, lastRow: number) {
   for (let row = 0; row <= lastRow; row += 1) {
-    for (let col = 0; col < TEMPLATE_HEADERS.length; col += 1) {
+    for (let col = 0; col < TEMPLATE_COLUMN_COUNT; col += 1) {
       const cell = sheet[utils.encode_cell({ r: row, c: col })];
       if (cell?.t === "e")
         throw new Error(
@@ -157,10 +206,10 @@ function validateCells(sheet: WorkSheet, lastRow: number) {
           `La celda ${utils.encode_cell({ r: row, c: col })} contiene una fórmula sin resultado. Guarda el archivo en Excel antes de importarlo.`,
         );
     }
-    for (let col = 10; col <= 30; col += 1) {
+    for (let col = TEMPLATE_COLUMN_COUNT; col <= 30; col += 1) {
       if (!isEmpty(valueAt(sheet, row, col)))
         throw new Error(
-          `Fila ${row + 1}: hay datos fuera de la plantilla. Usa únicamente Día, Fase, Tipo de Entrenamiento y Ejercicio 1 a 7.`,
+          `Fila ${row + 1}: hay datos fuera de la plantilla. Usa únicamente los siete bloques de Ejercicio, Series y Repeticiones.`,
         );
     }
   }
@@ -186,7 +235,7 @@ function extractSummary(
     );
 }
 
-/** Reads the supplied 10-column workbook locally. No data is uploaded. */
+/** Reads the supplied 24-column workbook locally. No data is uploaded. */
 export function parseWorkoutWorkbook(
   buffer: ArrayBuffer,
   name = "Rutina importada.xlsx",
@@ -224,13 +273,26 @@ export function parseWorkoutWorkbook(
   }
   const matchingSheets = workbook.SheetNames.filter((sheetName) => {
     const sheet = workbook.Sheets[sheetName];
-    return TEMPLATE_HEADERS.every(
+    const baseHeadersMatch = TEMPLATE_HEADERS.slice(0, 3).every(
       (header, col) => normalize(valueAt(sheet, 0, col)) === normalize(header),
     );
+    const exerciseHeadersMatch = Array.from(
+      { length: EXERCISE_COUNT },
+      (_, index) => {
+        const column = EXERCISE_START_COLUMN + index * COLUMNS_PER_EXERCISE;
+        return (
+          normalize(valueAt(sheet, 0, column)) === `ejercicio ${index + 1}` &&
+          normalize(valueAt(sheet, 1, column)) === "ejercicio" &&
+          normalize(valueAt(sheet, 1, column + 1)) === "series" &&
+          normalize(valueAt(sheet, 1, column + 2)) === "repeticiones"
+        );
+      },
+    ).every(Boolean);
+    return baseHeadersMatch && exerciseHeadersMatch;
   });
   if (matchingSheets.length === 0) {
     throw new Error(
-      "La primera fila debe tener, en este orden: Día, Fase, Tipo de Entrenamiento y Ejercicio 1 a Ejercicio 7. Usa la plantilla original.",
+      "La hoja debe usar los encabezados de la nueva plantilla: Día, Fase, Tipo de Entrenamiento y siete bloques de Ejercicio, Series y Repeticiones.",
     );
   }
   if (matchingSheets.length > 1)
@@ -253,8 +315,10 @@ export function parseWorkoutWorkbook(
   validateCells(sheet, lastRow);
   const days: WorkoutDay[] = [];
   const seen = new Set<number>();
-  for (let row = 1; row <= lastRow; row += 1) {
-    const values = rowValues(sheet, row);
+  for (let row = HEADER_ROWS; row <= lastRow; row += 1) {
+    const values = Array.from({ length: TEMPLATE_COLUMN_COUNT }, (_, column) =>
+      valueAt(sheet, row, column),
+    );
     if (values.every(isEmpty)) continue;
     const dayValue = values[0];
     const day = Number(dayValue);
@@ -278,19 +342,29 @@ export function parseWorkoutWorkbook(
     const phase = safeText(values[1], "Fase", row + 1);
     const type = safeText(values[2], "Tipo de Entrenamiento", row + 1);
     const isRest = normalize(type) === "descanso";
-    const exercises = values
-      .slice(3)
-      .flatMap((value, index) =>
-        isEmpty(value)
-          ? []
-          : [
-              makeExercise(
-                safeText(value, `Ejercicio ${index + 1}`, row + 1),
-                day,
-                index + 1,
-              ),
-            ],
+    const exercises: Exercise[] = [];
+    for (let index = 0; index < EXERCISE_COUNT; index += 1) {
+      const column = EXERCISE_START_COLUMN + index * COLUMNS_PER_EXERCISE;
+      const exerciseName = values[column];
+      const setsValue = values[column + 1];
+      const repsValue = values[column + 2];
+      if (isExercisePlaceholder(exerciseName)) {
+        if (!isEmpty(setsValue) || !isEmpty(repsValue))
+          throw new Error(
+            `Fila ${row + 1}: el Ejercicio ${index + 1} está vacío, pero contiene Series o Repeticiones.`,
+          );
+        continue;
+      }
+      exercises.push(
+        makeExercise(
+          safeText(exerciseName, `Ejercicio ${index + 1}`, row + 1),
+          safeSets(setsValue, index + 1, row + 1),
+          safeReps(repsValue, index + 1, row + 1),
+          day,
+          index + 1,
+        ),
       );
+    }
     if (isRest && exercises.length > 0)
       throw new Error(
         `Fila ${row + 1}: el día ${day} está marcado como Descanso, pero contiene ejercicios. Revisa el tipo de entrenamiento.`,
@@ -340,7 +414,7 @@ export function parseWorkoutWorkbook(
   );
   const warnings = [
     "El Excel no incluye calentamiento ni vuelta a la calma. Estas secciones quedan pendientes.",
-    "El Excel no incluye vídeos, series, repeticiones ni descansos entre series.",
+    "El Excel no incluye vídeos, descansos entre series ni duración por ejercicio.",
   ];
   if (!summarySheetName)
     warnings.push(

@@ -1,10 +1,18 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { read, utils, write, type WorkSheet } from "xlsx";
-import { parseWorkoutWorkbook, summarizePlan, TEMPLATE_HEADERS } from "./excel";
+import {
+  parseWorkoutWorkbook,
+  summarizePlan,
+  TEMPLATE_HEADERS,
+  TEMPLATE_SUBHEADERS,
+} from "./excel";
 
 const realFile = readFileSync(
-  new URL("../../Plan_Entrenamiento_84_Dias.xlsx", import.meta.url),
+  new URL(
+    "../../Plan_Grefg_84_Dias_Ejercicios_Exactos_Series_y_Repeticiones.xlsx",
+    import.meta.url,
+  ),
 );
 const realBuffer = realFile.buffer.slice(
   realFile.byteOffset,
@@ -16,7 +24,21 @@ function fixture(
   edit?: (sheet: WorkSheet) => void,
 ): ArrayBuffer {
   const workbook = utils.book_new();
-  const sheet = utils.aoa_to_sheet([Array.from(TEMPLATE_HEADERS), ...rows]);
+  const expandedRows = rows.map((row) => [
+    ...row.slice(0, 3),
+    ...row.slice(3).flatMap((exercise) =>
+      Array.isArray(exercise)
+        ? exercise
+        : exercise == null || exercise === ""
+          ? ["", "", ""]
+          : [exercise, 3, 12],
+    ),
+  ]);
+  const sheet = utils.aoa_to_sheet([
+    Array.from(TEMPLATE_HEADERS),
+    Array.from(TEMPLATE_SUBHEADERS),
+    ...expandedRows,
+  ]);
   edit?.(sheet);
   utils.book_append_sheet(workbook, sheet, "Mi rutina");
   return write(workbook, { type: "array", bookType: "xlsx" });
@@ -26,7 +48,7 @@ describe("importación de la plantilla de entrenamiento", () => {
   it("importa los 84 días reales y conserva cada ejercicio, fase y día de descanso", () => {
     const plan = parseWorkoutWorkbook(
       realBuffer,
-      "Plan_Entrenamiento_84_Dias.xlsx",
+      "Plan_Grefg_84_Dias_Ejercicios_Exactos_Series_y_Repeticiones.xlsx",
     );
     expect(summarizePlan(plan)).toEqual({
       totalDays: 84,
@@ -34,15 +56,15 @@ describe("importación de la plantilla de entrenamiento", () => {
       restDays: 36,
       weeks: 12,
       phases: ["Fase 1", "Fase 2", "Fase 3"],
-      exerciseCount: 332,
-      uniqueExercises: 64,
+      exerciseCount: 325,
+      uniqueExercises: 92,
     });
     const workbook = read(realBuffer, { type: "array" });
     const sourceRows = utils
       .sheet_to_json<
         unknown[]
-      >(workbook.Sheets["Plan 84 días"], { header: 1, defval: "" })
-      .slice(1);
+      >(workbook.Sheets["Plan Grefg 84 Días"], { header: 1, defval: "" })
+      .slice(2);
     expect(plan.days).toHaveLength(sourceRows.length);
     plan.days.forEach((day, index) => {
       const source = sourceRows[index];
@@ -50,15 +72,24 @@ describe("importación de la plantilla de entrenamiento", () => {
       expect(day.phase).toBe(source[1]);
       expect(day.type).toBe(source[2]);
       expect(
-        day.sections[1].exercises.map((exercise) => exercise.name),
-      ).toEqual(source.slice(3).filter(Boolean));
+        day.sections[1].exercises.map((exercise) => [
+          exercise.name,
+          exercise.sets,
+          exercise.reps,
+        ]),
+      ).toEqual(
+        Array.from({ length: 7 }, (_, exerciseIndex) => {
+          const column = 3 + exerciseIndex * 3;
+          return [source[column], source[column + 1], String(source[column + 2])];
+        }).filter(([exercise]) => exercise && exercise !== "-"),
+      );
       expect(day.isRest).toBe(source[2] === "Descanso");
     });
-    expect(plan.metadata.summaryRows).toHaveLength(9);
-    expect(plan.metadata.warnings).toHaveLength(2);
+    expect(plan.metadata.summaryRows).toHaveLength(0);
+    expect(plan.metadata.warnings).toHaveLength(3);
   });
 
-  it("marca las inferencias y no inventa series, vídeos o secciones ausentes", () => {
+  it("conserva series y repeticiones sin inventar vídeos o secciones ausentes", () => {
     const plan = parseWorkoutWorkbook(realBuffer);
     const first = plan.days[0];
     expect(first.sections.map((section) => section.id)).toEqual([
@@ -68,12 +99,13 @@ describe("importación de la plantilla de entrenamiento", () => {
     ]);
     expect(first.sections[0].exercises).toEqual([]);
     expect(first.sections[2].exercises).toEqual([]);
-    expect(first.estimatedMinutes).toBe(35);
+    expect(first.estimatedMinutes).toBe(30);
     expect(first.durationIsEstimated).toBe(true);
     expect(first.materialIsInferred).toBe(true);
     expect(first.sections[1].exercises[0]).toMatchObject({
-      sets: null,
-      reps: null,
+      name: "Press pecho incl. máq",
+      sets: 3,
+      reps: "12",
       restSeconds: null,
       videos: [],
       notes: null,
@@ -104,7 +136,16 @@ describe("importación de la plantilla de entrenamiento", () => {
 
   it("no omite columnas intermedias vacías ni cambia la identidad del ejercicio", () => {
     const plan = parseWorkoutWorkbook(
-      fixture([[1, "Fase 1", "Torso", "Flexiones", "", "Remo invertido"]]),
+      fixture([
+        [
+          1,
+          "Fase 1",
+          "Torso",
+          ["Flexiones", 3, "MAX"],
+          "",
+          ["Remo invertido", 4, "10"],
+        ],
+      ]),
     );
     expect(
       plan.days[0].sections[1].exercises.map((exercise) => [
@@ -114,6 +155,10 @@ describe("importación de la plantilla de entrenamiento", () => {
     ).toEqual([
       ["day-1-exercise-1", "Flexiones"],
       ["day-1-exercise-3", "Remo invertido"],
+    ]);
+    expect(plan.days[0].sections[1].exercises).toMatchObject([
+      { sets: 3, reps: "MAX" },
+      { sets: 4, reps: "10" },
     ]);
   });
 
@@ -163,15 +208,33 @@ describe("importación de la plantilla de entrenamiento", () => {
           sheet.B1.v = "Tipo";
         }),
       ),
-    ).toThrow(/primera fila/);
+    ).toThrow(/encabezados de la nueva plantilla/);
     expect(() =>
       parseWorkoutWorkbook(
         fixture([[1, "Fase 1", "Torso", "Flexiones"]], (sheet) => {
-          sheet.K1 = { t: "s", v: "Otra columna" };
-          sheet["!ref"] = "A1:K2";
+          sheet.Y1 = { t: "s", v: "Otra columna" };
+          sheet["!ref"] = "A1:Y3";
         }),
       ),
     ).toThrow(/datos fuera de la plantilla/);
+  });
+
+  it("valida series, repeticiones y detalles sin ejercicio", () => {
+    expect(() =>
+      parseWorkoutWorkbook(
+        fixture([[1, "Fase 1", "Torso", ["Flexiones", "", 12]]]),
+      ),
+    ).toThrow(/Series del Ejercicio 1/);
+    expect(() =>
+      parseWorkoutWorkbook(
+        fixture([[1, "Fase 1", "Torso", ["Flexiones", 3, ""]]]),
+      ),
+    ).toThrow(/Repeticiones del Ejercicio 1/);
+    expect(() =>
+      parseWorkoutWorkbook(
+        fixture([[1, "Fase 1", "Torso", ["-", 3, 12]]]),
+      ),
+    ).toThrow(/está vacío, pero contiene Series o Repeticiones/);
   });
 
   it("rechaza archivos corruptos, vacíos, CSV renombrados y archivos excesivos", () => {
@@ -193,17 +256,17 @@ describe("importación de la plantilla de entrenamiento", () => {
     expect(() =>
       parseWorkoutWorkbook(
         fixture([[1, "Fase 1", "Torso", "Flexiones"]], (sheet) => {
-          sheet.D2 = { t: "e", v: 0x07 };
+          sheet.D3 = { t: "e", v: 0x07 };
         }),
       ),
-    ).toThrow(/D2 contiene un error/);
+    ).toThrow(/D3 contiene un error/);
     expect(() =>
       parseWorkoutWorkbook(
         fixture([[1, "Fase 1", "Torso", "Flexiones"]], (sheet) => {
-          sheet.D2 = { t: "n", f: "1+1" };
+          sheet.D3 = { t: "n", f: "1+1" };
         }),
       ),
-    ).toThrow(/D2 contiene (una fórmula sin resultado|un error de Excel)/);
+    ).toThrow(/D3 contiene (una fórmula sin resultado|un error de Excel)/);
   });
 
   it("avisa si el Resumen difiere de los días y calcula totales fiables", () => {

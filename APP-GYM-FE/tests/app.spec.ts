@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const originalWorkbook = resolve(
   process.cwd(),
-  "Plan_Entrenamiento_84_Dias.xlsx",
+  "Plan_Grefg_84_Dias_Ejercicios_Exactos_Series_y_Repeticiones.xlsx",
 );
 const firstExercise = "Press banca horizontal";
 
@@ -192,7 +192,10 @@ test("importa el Excel original como otra rutina y conserva nombre, objetivo y b
     page.getByText("Archivo leído correctamente", { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText("Plan_Entrenamiento_84_Dias.xlsx", { exact: true }),
+    page.getByText(
+      "Plan_Grefg_84_Dias_Ejercicios_Exactos_Series_y_Repeticiones.xlsx",
+      { exact: true },
+    ),
   ).toBeVisible();
   await page
     .getByLabel("Nombre de la rutina")

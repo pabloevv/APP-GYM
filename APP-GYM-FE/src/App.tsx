@@ -805,7 +805,9 @@ function App() {
                                         : "Series por definir"}
                                       <span>·</span>
                                       {exercise.reps
-                                        ? `${exercise.reps} rep.`
+                                        ? /^\d+$/.test(exercise.reps)
+                                          ? `${exercise.reps} rep.`
+                                          : exercise.reps
                                         : `${exercise.estimatedMinutes} min est.`}
                                     </p>
                                     <span
@@ -874,8 +876,8 @@ function App() {
                       <div className="section-footer">
                         <Info size={14} />
                         <span>
-                          Series, repeticiones y vídeos se completan en cada
-                          ejercicio.
+                          Las series y repeticiones vienen del Excel; puedes
+                          completar vídeos y descansos en cada ejercicio.
                         </span>
                       </div>
                     </div>
@@ -1662,7 +1664,7 @@ function App() {
             <a
               className="secondary-button full-width"
               download
-              href="/Plan_Entrenamiento_84_Dias.xlsx"
+              href="/Plan_Grefg_84_Dias_Ejercicios_Exactos_Series_y_Repeticiones.xlsx"
             >
               <ArrowDown size={17} /> Descargar Excel original
             </a>
