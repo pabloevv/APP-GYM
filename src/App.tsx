@@ -26,6 +26,7 @@ import {
   ShieldCheck,
   Target,
   Trophy,
+  Trash2,
   Upload,
   X,
   Zap,
@@ -45,13 +46,16 @@ import {
   saveAppData,
 } from "./lib/storage";
 import type { AppData } from "./lib/storage";
+import defaultPlanRaw from "./data/default-plan.json";
+const defaultPlan = defaultPlanRaw as Plan;
 import { ImportPanel } from "./components/ImportPanel";
 import { Modal } from "./components/Modal";
 import { MuscleMap } from "./components/MuscleMap";
 import { ExercisePlayer } from "./components/ExercisePlayer";
+import { FullPlanEditor } from "./components/FullPlanEditor";
 import { createId } from "./lib/id";
 
-type Page = "plan" | "library" | "progress" | "import";
+type Page = "plan" | "library" | "progress" | "import" | "edit-plan";
 const sectionDescriptions = {
   warmup: "Prepara tu cuerpo para moverte.",
   main: "Aquí es donde construyes tu progreso.",
@@ -87,6 +91,8 @@ function App() {
   const [search, setSearch] = useState("");
   const [finishOpen, setFinishOpen] = useState(false);
   const [planInfoOpen, setPlanInfoOpen] = useState(false);
+  const [planEditor, setPlanEditor] = useState<Plan | null>(null);
+  const [deletingLibraryPlanId, setDeletingLibraryPlanId] = useState<string | null>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -1033,11 +1039,69 @@ function App() {
                           )}
                         </div>
                         <div className="library-card-content">
-                          <span className="eyebrow">
-                            {Math.ceil(p.days.length / 7)} SEMANAS ·{" "}
-                            {p.days.length} DÍAS
-                          </span>
-                          <h2>{p.name}</h2>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                            <div style={{ paddingRight: '0.5rem' }}>
+                              <span className="eyebrow">
+                                {Math.ceil(p.days.length / 7)} SEMANAS ·{" "}
+                                {p.days.length} DÍAS
+                              </span>
+                              <h2>{p.name}</h2>
+                            </div>
+                            <div style={{ display: 'flex', gap: '0.5rem' }}>
+                              {deletingLibraryPlanId === p.id ? (
+                                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                                  <button
+                                    className="text-button"
+                                    onClick={() => setDeletingLibraryPlanId(null)}
+                                    style={{ fontSize: '0.8rem', padding: '0.2rem 0.5rem' }}
+                                  >
+                                    Cancelar
+                                  </button>
+                                  <button
+                                    className="primary-button"
+                                    onClick={() => {
+                                      let nextPlans = data.plans.filter(planItem => planItem.id !== p.id);
+                                      let nextActiveId = data.activePlanId === p.id ? (nextPlans.length > 0 ? nextPlans[0].id : defaultPlan.id) : data.activePlanId;
+                                      
+                                      if (nextPlans.length === 0) {
+                                        nextPlans = [defaultPlan];
+                                        nextActiveId = defaultPlan.id;
+                                      }
+                                      
+                                      if (persist({ ...data, plans: nextPlans, activePlanId: nextActiveId })) {
+                                        notify("Rutina eliminada.");
+                                        setDeletingLibraryPlanId(null);
+                                      }
+                                    }}
+                                    style={{ backgroundColor: '#ff3b30', fontSize: '0.8rem', padding: '0.4rem 0.8rem' }}
+                                  >
+                                    Confirmar
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  className="icon-button"
+                                  onClick={() => setDeletingLibraryPlanId(p.id)}
+                                  aria-label={`Eliminar ${p.name}`}
+                                  title="Eliminar rutina"
+                                  style={{ color: '#ff3b30' }}
+                                >
+                                  <Trash2 size={18} />
+                                </button>
+                              )}
+                              <button
+                                className="icon-button"
+                                onClick={() => {
+                                  setPlanEditor(p);
+                                  navigate("edit-plan");
+                                }}
+                                aria-label={`Editar ${p.name}`}
+                                title="Editar rutina"
+                              >
+                                <Pencil size={18} />
+                              </button>
+                            </div>
+                          </div>
                           <p>{p.description}</p>
                           <div className="library-progress-label">
                             <span>{done} días completados</span>
@@ -1249,6 +1313,38 @@ function App() {
             <ImportPanel
               onSave={saveImported}
               onBack={() => navigate("library")}
+            />
+          )}
+          {page === "edit-plan" && planEditor && (
+            <FullPlanEditor
+              plan={planEditor}
+              onSave={(edited) => {
+                if (updatePlan(edited)) {
+                  setPlanEditor(null);
+                  notify("Rutina actualizada correctamente.");
+                  navigate("library");
+                }
+              }}
+              onCancel={() => {
+                setPlanEditor(null);
+                navigate("library");
+              }}
+              onDelete={(id) => {
+                let nextPlans = data.plans.filter(p => p.id !== id);
+                let nextActiveId = data.activePlanId === id ? (nextPlans.length > 0 ? nextPlans[0].id : defaultPlan.id) : data.activePlanId;
+                
+                if (nextPlans.length === 0) {
+                  // Fallback to default plan if we delete the last one
+                  nextPlans = [defaultPlan];
+                  nextActiveId = defaultPlan.id;
+                }
+
+                if (persist({ ...data, plans: nextPlans, activePlanId: nextActiveId })) {
+                  setPlanEditor(null);
+                  notify("Rutina eliminada.");
+                  navigate("library");
+                }
+              }}
             />
           )}
           <footer className="page-footer">
@@ -1577,6 +1673,7 @@ function App() {
           </div>
         </Modal>
       )}
+
     </div>
   );
 }

@@ -14,6 +14,7 @@ import {
 import type { Plan, PlanCategory } from "../types";
 import { categories } from "../lib/storage";
 import { createId } from "../lib/id";
+import { createEmptyPlan } from "../lib/planCreator";
 
 export function ImportPanel({
   onSave,
@@ -29,8 +30,12 @@ export function ImportPanel({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [mode, setMode] = useState<"excel" | "manual">("excel");
+  const [manualWeeks, setManualWeeks] = useState(4);
+  const [manualDays, setManualDays] = useState(4);
   const inputRef = useRef<HTMLInputElement>(null);
   const operation = useRef(0);
+
 
   async function loadFile(file?: File) {
     if (!file) return;
@@ -83,179 +88,275 @@ export function ImportPanel({
         <div>
           <div className="eyebrow">TU PLAN, A TU MANERA</div>
           <h1>De Excel a entrenamiento.</h1>
-          <p>Trae tu rutina y empieza a darle seguimiento.</p>
+          <p>Trae tu rutina o crea una nueva para darle seguimiento.</p>
         </div>
       </div>
+      
+      <div className="import-mode-toggle" style={{ marginBottom: '1.5rem', display: 'flex', gap: '0.5rem' }}>
+        <button 
+          className={mode === "excel" ? "primary-button" : "secondary-button"} 
+          onClick={() => setMode("excel")}
+        >
+          Importar Excel
+        </button>
+        <button 
+          className={mode === "manual" ? "primary-button" : "secondary-button"}
+          onClick={() => setMode("manual")}
+        >
+          Crear manualmente
+        </button>
+      </div>
+
       <div className="import-layout">
         <div className="panel import-panel">
-          <div className="step-heading">
-            <span className="step-badge">1</span>
-            <div>
-              <h2>Sube tu archivo</h2>
-              <p>Usa la estructura de tu plan de 84 días.</p>
-            </div>
-          </div>
-          <input
-            ref={inputRef}
-            type="file"
-            accept=".xlsx"
-            className="visually-hidden"
-            aria-label="Seleccionar archivo Excel"
-            onChange={(event) => {
-              void loadFile(event.target.files?.[0]);
-              event.target.value = "";
-            }}
-          />
-          <button
-            className={`dropzone ${dragging ? "dragging" : ""}`}
-            disabled={busy}
-            onClick={() => inputRef.current?.click()}
-            onDragOver={(event) => {
-              event.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(event) => {
-              event.preventDefault();
-              setDragging(false);
-              void loadFile(event.dataTransfer.files[0]);
-            }}
-          >
-            <span className="upload-icon">
-              {busy ? (
-                <LoaderCircle className="spin" size={29} />
-              ) : (
-                <UploadCloud size={29} />
-              )}
-            </span>
-            <strong>
-              {busy ? "Leyendo tu rutina…" : "Arrastra tu Excel aquí"}
-            </strong>
-            <span>
-              o <em>elige un archivo</em> de tu dispositivo
-            </span>
-            <small>.xlsx · hasta 5 MB</small>
-          </button>
-          {error && (
-            <p role="alert" className="error-message">
-              {error}
-            </p>
-          )}
-          {plan && (
-            <div className="import-preview" aria-live="polite">
-              <div className="file-row">
-                <FileSpreadsheet size={25} />
-                <div>
-                  <strong>{filename}</strong>
-                  <span>Archivo leído correctamente</span>
-                </div>
-                <CheckCircle2 size={21} className="green" />
-                <button
-                  className="icon-button"
-                  aria-label="Quitar archivo"
-                  onClick={() => {
-                    setPlan(null);
-                    ++operation.current;
-                  }}
-                >
-                  <X size={18} />
-                </button>
-              </div>
-              <div className="import-stats">
-                <div>
-                  <strong>{plan.days.length}</strong>
-                  <span>Días en el plan</span>
-                </div>
-                <div>
-                  <strong>{training}</strong>
-                  <span>Entrenamientos</span>
-                </div>
-                <div>
-                  <strong>{plan.days.length - training}</strong>
-                  <span>Descansos</span>
-                </div>
-              </div>
+          {mode === "excel" ? (
+            <>
               <div className="step-heading">
-                <span className="step-badge">2</span>
+                <span className="step-badge">1</span>
                 <div>
-                  <h2>Dale un nombre</h2>
-                  <p>Así aparecerá en tu biblioteca.</p>
+                  <h2>Sube tu archivo</h2>
+                  <p>Usa la estructura de tu plan de 84 días.</p>
                 </div>
               </div>
-              <form
-                onSubmit={(event) => {
+              <input
+                ref={inputRef}
+                type="file"
+                accept=".xlsx"
+                className="visually-hidden"
+                aria-label="Seleccionar archivo Excel"
+                onChange={(event) => {
+                  void loadFile(event.target.files?.[0]);
+                  event.target.value = "";
+                }}
+              />
+              <button
+                className={`dropzone ${dragging ? "dragging" : ""}`}
+                disabled={busy}
+                onClick={() => inputRef.current?.click()}
+                onDragOver={(event) => {
                   event.preventDefault();
-                  if (name.trim())
-                    onSave({
-                      ...plan,
-                      id: `plan-${createId()}`,
-                      name: name.trim(),
-                      category,
-                      importedAt: new Date().toISOString(),
-                    });
+                  setDragging(true);
+                }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setDragging(false);
+                  void loadFile(event.dataTransfer.files[0]);
                 }}
               >
-                <label className="field">
-                  Nombre de la rutina
+                <span className="upload-icon">
+                  {busy ? (
+                    <LoaderCircle className="spin" size={29} />
+                  ) : (
+                    <UploadCloud size={29} />
+                  )}
+                </span>
+                <strong>
+                  {busy ? "Leyendo tu rutina…" : "Arrastra tu Excel aquí"}
+                </strong>
+                <span>
+                  o <em>elige un archivo</em> de tu dispositivo
+                </span>
+                <small>.xlsx · hasta 5 MB</small>
+              </button>
+              {error && (
+                <p role="alert" className="error-message">
+                  {error}
+                </p>
+              )}
+              {plan && (
+                <div className="import-preview" aria-live="polite">
+                  <div className="file-row">
+                    <FileSpreadsheet size={25} />
+                    <div>
+                      <strong>{filename}</strong>
+                      <span>Archivo leído correctamente</span>
+                    </div>
+                    <CheckCircle2 size={21} className="green" />
+                    <button
+                      className="icon-button"
+                      aria-label="Quitar archivo"
+                      onClick={() => {
+                        setPlan(null);
+                        ++operation.current;
+                      }}
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+                  <div className="import-stats">
+                    <div>
+                      <strong>{plan.days.length}</strong>
+                      <span>Días en el plan</span>
+                    </div>
+                    <div>
+                      <strong>{training}</strong>
+                      <span>Entrenamientos</span>
+                    </div>
+                    <div>
+                      <strong>{plan.days.length - training}</strong>
+                      <span>Descansos</span>
+                    </div>
+                  </div>
+                  <div className="step-heading">
+                    <span className="step-badge">2</span>
+                    <div>
+                      <h2>Dale un nombre</h2>
+                      <p>Así aparecerá en tu biblioteca.</p>
+                    </div>
+                  </div>
+                  <form
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (name.trim())
+                        onSave({
+                          ...plan,
+                          id: `plan-${createId()}`,
+                          name: name.trim(),
+                          category,
+                          importedAt: new Date().toISOString(),
+                        });
+                    }}
+                  >
+                    <label className="field">
+                      Nombre de la rutina
+                      <input
+                        value={name}
+                        onChange={(event) => setName(event.target.value)}
+                        required
+                        maxLength={90}
+                        placeholder="Ej. Mi plan de fuerza"
+                      />
+                    </label>
+                    <label className="field">
+                      Objetivo
+                      <select
+                        aria-label="Objetivo"
+                        value={category}
+                        onChange={(event) =>
+                          setCategory(event.target.value as PlanCategory)
+                        }
+                      >
+                        {categories.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <details className="import-details">
+                      <summary>Vista previa y datos del archivo</summary>
+                      <div className="preview-days">
+                        {plan.days.slice(0, 7).map((day) => (
+                          <div key={day.id}>
+                            <span>Día {day.day}</span>
+                            <strong>{day.type}</strong>
+                            <small>
+                              {day.sections.reduce(
+                                (count, section) =>
+                                  count + section.exercises.length,
+                                0,
+                              )}{" "}
+                              ejercicios
+                            </small>
+                          </div>
+                        ))}
+                      </div>
+                      <p>{plan.metadata.estimationNote}</p>
+                      {plan.metadata.warnings.map((warning, i) => (
+                        <p key={i}>
+                          <Info size={14} /> {warning}
+                        </p>
+                      ))}
+                    </details>
+                    <button
+                      type="submit"
+                      className="primary-button full-width"
+                      disabled={!name.trim()}
+                    >
+                      <Check size={18} /> Guardar nueva rutina
+                      <ArrowRight size={18} />
+                    </button>
+                  </form>
+                </div>
+              )}
+            </>
+          ) : (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (name.trim()) {
+                  const newPlan = createEmptyPlan(name.trim(), category, manualWeeks, manualDays);
+                  onSave(newPlan);
+                }
+              }}
+            >
+              <div className="step-heading">
+                <div>
+                  <h2>Crea una rutina nueva</h2>
+                  <p>Configura la estructura básica. Luego podrás añadir los ejercicios.</p>
+                </div>
+              </div>
+              <label className="field">
+                Nombre de la rutina
+                <input
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  required
+                  maxLength={90}
+                  placeholder="Ej. Mi plan de fuerza"
+                />
+              </label>
+              <label className="field">
+                Objetivo
+                <select
+                  aria-label="Objetivo"
+                  value={category}
+                  onChange={(event) =>
+                    setCategory(event.target.value as PlanCategory)
+                  }
+                >
+                  {categories.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div style={{ display: 'flex', gap: '1rem' }}>
+                <label className="field" style={{ flex: 1 }}>
+                  Semanas totales
                   <input
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
+                    type="number"
+                    min="1"
+                    max="52"
+                    value={manualWeeks}
+                    onChange={(event) => setManualWeeks(Number(event.target.value))}
                     required
-                    maxLength={90}
-                    placeholder="Ej. Mi plan de fuerza"
                   />
                 </label>
-                <label className="field">
-                  Objetivo
-                  <select
-                    aria-label="Objetivo"
-                    value={category}
-                    onChange={(event) =>
-                      setCategory(event.target.value as PlanCategory)
-                    }
-                  >
-                    {categories.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
+                <label className="field" style={{ flex: 1 }}>
+                  Días por semana
+                  <input
+                    type="number"
+                    min="1"
+                    max="7"
+                    value={manualDays}
+                    onChange={(event) => setManualDays(Number(event.target.value))}
+                    required
+                  />
                 </label>
-                <details className="import-details">
-                  <summary>Vista previa y datos del archivo</summary>
-                  <div className="preview-days">
-                    {plan.days.slice(0, 7).map((day) => (
-                      <div key={day.id}>
-                        <span>Día {day.day}</span>
-                        <strong>{day.type}</strong>
-                        <small>
-                          {day.sections.reduce(
-                            (count, section) =>
-                              count + section.exercises.length,
-                            0,
-                          )}{" "}
-                          ejercicios
-                        </small>
-                      </div>
-                    ))}
-                  </div>
-                  <p>{plan.metadata.estimationNote}</p>
-                  {plan.metadata.warnings.map((warning, i) => (
-                    <p key={i}>
-                      <Info size={14} /> {warning}
-                    </p>
-                  ))}
-                </details>
-                <button
-                  type="submit"
-                  className="primary-button full-width"
-                  disabled={!name.trim()}
-                >
-                  <Check size={18} /> Guardar nueva rutina
-                  <ArrowRight size={18} />
-                </button>
-              </form>
-            </div>
+              </div>
+              
+              <button
+                type="submit"
+                className="primary-button full-width"
+                disabled={!name.trim()}
+              >
+                <Check size={18} /> Generar rutina vacía
+                <ArrowRight size={18} />
+              </button>
+            </form>
           )}
         </div>
         <aside className="import-guide">

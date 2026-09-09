@@ -11,6 +11,8 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "concurrently": "^9.2.4",
+    "express": "^5.2.1",
     "lucide-react": "^0.468.0",
     "react": "^19.1.1",
     "react-body-highlighter": "^2.0.5",
