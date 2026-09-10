@@ -181,6 +181,15 @@
   border-radius: 12px;
   background: #080a08;
 }
+.ep-screen--landscape {
+  aspect-ratio: 16 / 9;
+}
+.ep-screen--portrait {
+  aspect-ratio: 9 / 16;
+  width: min(100%, 405px);
+  max-height: min(70dvh, 720px);
+  margin-inline: auto;
+}
 .ep-screen--empty {
   min-height: 320px;
   background:
@@ -192,6 +201,54 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+.ep-view-picker {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.ep-view-picker button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  width: 88px;
+  padding: 4px;
+  border: 1px solid #ffffff38;
+  border-radius: 9px;
+  color: #f1f4ed;
+  background: #101512e8;
+  box-shadow: 0 3px 12px #0008;
+  font-size: 9px;
+  line-height: 1.25;
+}
+.ep-view-picker button[aria-pressed="true"] {
+  border-color: #63e5b7;
+  box-shadow: 0 0 0 1px #63e5b7, 0 3px 12px #0008;
+}
+.ep-view-thumbnail {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 5px;
+  color: #bbf57a;
+  background-color: #222923;
+  background-position: center;
+  background-size: cover;
+}
+.ep-screen--portrait .ep-view-picker button {
+  width: 68px;
+}
+.ep-screen--portrait .ep-view-thumbnail {
+  aspect-ratio: 9 / 16;
 }
 .ep-empty-state {
   height: 100%;
@@ -266,7 +323,7 @@
 }
 .ep-screen-hint {
   position: absolute;
-  left: 12px;
+  right: 12px;
   top: 12px;
   pointer-events: none;
   background: #11170fbd;
@@ -281,34 +338,36 @@
 .ep-angle-area {
   margin-top: 22px;
 }
-.ep-angle-tabs {
+.ep-current-view {
+  margin: 10px 0 0;
+  color: #8f9a87;
+  font-size: 10px;
+}
+.ep-current-view strong {
+  color: #cbd4c2;
+  font-weight: 600;
+}
+.ep-video-edit-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 10px;
 }
-.ep-angle-tabs button {
+.ep-video-edit-actions button {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
-  background: #20251f;
-  border: 1px solid #363e30;
-  color: #b3bca9;
+  gap: 6px;
+  min-height: 38px;
+  padding: 8px 11px;
+  border: 1px solid #3f4939;
   border-radius: 7px;
-  padding: 10px 15px;
-  min-height: 40px;
-  font-size: 12px;
+  color: #c8d1c0;
+  background: #20251f;
+  font-size: 10px;
 }
-.ep-angle-tabs button[aria-pressed="true"] {
-  color: #bbf57a;
-  background: #bbf57a10;
-  border-color: #6e9048;
-}
-.ep-angle-tabs .ep-add-angle {
-  padding: 10px;
-  width: 40px;
-  border-style: dashed;
+.ep-video-edit-actions button:hover {
+  border-color: #71875d;
+  color: #e7edde;
 }
 .ep-manage-row {
   display: flex;
@@ -500,16 +559,27 @@
 }
 @media (max-width: 760px) {
   .ep-backdrop {
-    padding: 12px;
+    padding: 0;
     align-items: flex-start;
+    background: #171a1b;
   }
   .ep-dialog {
-    border-radius: 16px;
-    max-height: calc(100dvh - 24px);
+    width: 100%;
+    height: 100dvh;
+    min-height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
   .ep-header {
-    padding: 20px;
+    position: sticky;
+    z-index: 5;
+    top: 0;
+    padding: 18px;
     gap: 15px;
+    background: #171a1bf2;
+    backdrop-filter: blur(10px);
   }
   .ep-header h2 {
     font-size: 22px;
@@ -517,7 +587,7 @@
   }
   .ep-layout {
     grid-template-columns: minmax(0, 1fr);
-    padding: 18px;
+    padding: 14px;
     gap: 10px;
   }
   .ep-details {
@@ -564,15 +634,12 @@
   .ep-editor select {
     font-size: 16px;
   }
-  .ep-angle-tabs button {
-    min-height: 44px;
-  }
   .ep-manage-row button {
     min-height: 40px;
   }
 }
-@media (orientation: portrait) {
-  .ep-screen {
+@media (max-width: 760px) {
+  .ep-screen--empty {
     aspect-ratio: 9 / 16;
   }
   .ep-empty-state {
@@ -583,19 +650,21 @@
     width: 74px;
     height: 74px;
   }
+  .ep-view-picker {
+    top: 8px;
+    left: 8px;
+    gap: 5px;
+  }
+  .ep-view-picker button,
+  .ep-screen--portrait .ep-view-picker button {
+    width: 62px;
+    padding: 3px;
+    font-size: 8px;
+  }
 }
 @media (max-width: 400px) {
-  .ep-backdrop {
-    padding: 0;
-  }
-  .ep-dialog {
-    max-height: 100dvh;
-    min-height: 100dvh;
-    border-radius: 0;
-    border: 0;
-  }
   .ep-header {
-    padding: 18px;
+    padding: 16px 14px;
   }
   .ep-layout {
     padding: 14px;
@@ -606,3 +675,27 @@
     scroll-behavior: auto;
   }
 }
+
+.ep-technique,
+.ep-performance {
+  padding-top: 22px;
+  border-top: 1px solid var(--ep-line);
+}
+.ep-technique ol,
+.ep-technique ul { display: grid; gap: 8px; margin: 12px 0 0; padding-left: 20px; color: var(--ep-text-soft); font-size: 12px; line-height: 1.55; }
+.ep-performance { display: grid; gap: 9px; }
+.ep-performance .ep-field-help { margin: 0; }
+.ep-performance-row,
+.ep-performance-head { display: grid; grid-template-columns: 32px minmax(42px, 1fr) 42px 52px 34px; gap: 6px; align-items: center; }
+.ep-performance-row.has-weight,
+.ep-performance-head.has-weight { grid-template-columns: 32px minmax(42px, 1fr) minmax(42px, 1fr) 42px 52px 34px; }
+.ep-performance-head { color: var(--ep-muted); font-size: 8px; text-transform: uppercase; }
+.ep-performance-row strong { color: var(--ep-accent); font-size: 12px; }
+.ep-performance-row input { min-width: 0; width: 100%; padding: 9px; border: 1px solid var(--ep-line); border-radius: 7px; color: var(--ep-text); background: #0f1210; }
+.ep-set-check { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid var(--ep-line); border-radius: 50%; color: var(--ep-muted); background: #181c19; }
+.ep-set-check.complete { border-color: var(--ep-accent); color: #10130f; background: var(--ep-accent); }
+.ep-save-performance { width: 100%; margin-top: 4px; }
+.ep-rest-timer { position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; padding: 13px 15px; border: 1px solid #4a514a; border-radius: 9px; color: #f5f6f3; background: #2c302d; box-shadow: 0 -8px 30px rgba(0, 0, 0, .3); }
+.ep-rest-timer span { font-size: 11px; font-weight: 700; }
+.ep-rest-timer strong { color: var(--ep-accent); font-variant-numeric: tabular-nums; }
+.ep-rest-timer button { border: 0; color: #d8ddd4; background: transparent; font-size: 10px; text-decoration: underline; }

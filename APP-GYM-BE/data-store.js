@@ -2,19 +2,16 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
+import { listCatalogExercises, resolveExercise } from "./catalog-store.js";
+import { closeDatabase, ensureSchema, getPool, postgresEnabled } from "./database.js";
+import { normaliseExerciseName } from "./exercise-normalizer.js";
 
 const directory = dirname(fileURLToPath(import.meta.url));
 const databaseFile = join(directory, "data", "app-data.json");
 const defaultPlanFile = join(directory, "data", "default-plan.json");
 
 function isPlan(plan) {
-  return Boolean(
-    plan &&
-      typeof plan.id === "string" &&
-      typeof plan.name === "string" &&
-      Array.isArray(plan.days) &&
-      plan.days.length > 0,
-  );
+  return Boolean(plan && typeof plan.id === "string" && typeof plan.name === "string" && Array.isArray(plan.days) && plan.days.length > 0);
 }
 
 function normalise(data) {
@@ -25,35 +22,282 @@ function normalise(data) {
   return {
     version: 1,
     plans: data.plans,
-    activePlanId: data.plans.some((plan) => plan.id === data.activePlanId)
-      ? data.activePlanId
-      : data.plans[0].id,
+    activePlanId: data.plans.some((plan) => plan.id === data.activePlanId) ? data.activePlanId : data.plans[0].id,
     progress: data.progress && typeof data.progress === "object" ? data.progress : {},
   };
 }
 
-export async function readAppData() {
+async function readSeedData() {
   try {
     return normalise(JSON.parse(await readFile(databaseFile, "utf8")));
   } catch (error) {
     if (error && error.code !== "ENOENT") throw error;
     const defaultPlan = JSON.parse(await readFile(defaultPlanFile, "utf8"));
-    const initial = {
-      version: 1,
-      plans: [defaultPlan],
-      activePlanId: defaultPlan.id,
-      progress: {},
-    };
-    await writeAppData(initial);
-    return initial;
+    return normalise({ version: 1, plans: [defaultPlan], activePlanId: defaultPlan.id, progress: {} });
   }
 }
 
-export async function writeAppData(data) {
-  const safeData = normalise(data);
+async function writeFileData(safeData) {
   await mkdir(dirname(databaseFile), { recursive: true });
   const temporaryFile = `${databaseFile}.${randomUUID()}.tmp`;
   await writeFile(temporaryFile, `${JSON.stringify(safeData, null, 2)}\n`, "utf8");
   await rename(temporaryFile, databaseFile);
   return safeData;
+}
+
+function numeric(value, minimum, maximum, fallback = null) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= minimum && parsed <= maximum ? parsed : fallback;
+}
+
+async function seedExerciseDetails(client, exerciseId, exercise, created) {
+  if (!created) return;
+  for (const [index, code] of (exercise.muscles || []).entries()) {
+    await client.query(
+      `INSERT INTO exercise_muscles (exercise_id, muscle_id, focus, emphasis)
+       SELECT $1, id, $3, $4 FROM muscles WHERE code = $2
+       ON CONFLICT (exercise_id, muscle_id) DO NOTHING`,
+      [exerciseId, code, index === 0 ? "primary" : "secondary", index === 0 ? 100 : 70],
+    );
+  }
+  for (const video of exercise.videos || []) {
+    if (!/^https?:\/\//.test(video.url || "")) continue;
+    const driveFileId = String(video.url).match(/\/file\/d\/([\w-]+)/)?.[1] || null;
+    await client.query(
+      `INSERT INTO exercise_videos (exercise_id, drive_file_id, label, orientation, source, url)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (drive_file_id) WHERE drive_file_id IS NOT NULL DO NOTHING`,
+      [exerciseId, driveFileId, String(video.label || "Frontal").slice(0, 80), video.orientation === "portrait" ? "portrait" : "landscape", driveFileId ? "drive" : /youtu/.test(video.url || "") ? "youtube" : "file", video.url],
+    );
+  }
+}
+
+async function syncRelationalState(client, data, userId = null) {
+  const planIds = [];
+  const dayIds = new Map();
+  const occurrenceIds = new Map();
+  for (const plan of data.plans) {
+    planIds.push(plan.id);
+    await client.query(
+      `INSERT INTO plans (id, owner_id, name, description, category, source_file, imported_at, metadata)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb)
+       ON CONFLICT (id) DO UPDATE SET owner_id = COALESCE(plans.owner_id, EXCLUDED.owner_id), name = EXCLUDED.name,
+         description = EXCLUDED.description, category = EXCLUDED.category, source_file = EXCLUDED.source_file,
+         imported_at = EXCLUDED.imported_at, metadata = EXCLUDED.metadata, updated_at = now()`,
+      [plan.id, userId, plan.name, plan.description || "", plan.category || "muscle", plan.sourceFile || null, plan.importedAt || null, JSON.stringify(plan.metadata || {})],
+    );
+    await client.query("UPDATE workout_days SET day_number = day_number + 10000 WHERE plan_id = $1", [plan.id]);
+    const retainedDays = [];
+    for (const day of plan.days) {
+      const dayResult = await client.query(
+        `INSERT INTO workout_days (plan_id, external_id, day_number, week_number, phase, workout_type, is_rest, estimated_minutes, duration_is_estimated, material, material_is_inferred)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+         ON CONFLICT (plan_id, external_id) DO UPDATE SET day_number = EXCLUDED.day_number, week_number = EXCLUDED.week_number,
+           phase = EXCLUDED.phase, workout_type = EXCLUDED.workout_type, is_rest = EXCLUDED.is_rest,
+           estimated_minutes = EXCLUDED.estimated_minutes, duration_is_estimated = EXCLUDED.duration_is_estimated,
+           material = EXCLUDED.material, material_is_inferred = EXCLUDED.material_is_inferred RETURNING id`,
+        [plan.id, day.id, day.day, day.week, day.phase || "", day.type || "", Boolean(day.isRest), numeric(day.estimatedMinutes, 0, 1440, 0), Boolean(day.durationIsEstimated), day.material || [], Boolean(day.materialIsInferred)],
+      );
+      const dayDatabaseId = dayResult.rows[0].id;
+      retainedDays.push(dayDatabaseId);
+      dayIds.set(`${plan.id}:${day.id}`, dayDatabaseId);
+      for (const [sectionIndex, section] of day.sections.entries()) {
+        const sectionResult = await client.query(
+          `INSERT INTO workout_sections (workout_day_id, section_key, title, position, estimated_minutes, duration_is_estimated)
+           VALUES ($1,$2,$3,$4,$5,$6)
+           ON CONFLICT (workout_day_id, section_key) DO UPDATE SET title = EXCLUDED.title, position = EXCLUDED.position,
+             estimated_minutes = EXCLUDED.estimated_minutes, duration_is_estimated = EXCLUDED.duration_is_estimated RETURNING id`,
+          [dayDatabaseId, section.id, section.title, sectionIndex + 1, numeric(section.estimatedMinutes, 0, 1440, 0), Boolean(section.durationIsEstimated)],
+        );
+        const sectionId = sectionResult.rows[0].id;
+        await client.query("UPDATE routine_exercises SET position = position + 1000 WHERE workout_section_id = $1", [sectionId]);
+        const retainedOccurrences = [];
+        for (const [exerciseIndex, exercise] of section.exercises.entries()) {
+          const resolved = await resolveExercise(client, exercise.name, exercise, userId);
+          await seedExerciseDetails(client, resolved.id, exercise, resolved.created);
+          const occurrenceKey = String(exercise.id || `${resolved.id}-${exerciseIndex + 1}`).slice(0, 180);
+          const occurrence = await client.query(
+            `INSERT INTO routine_exercises (workout_section_id, exercise_id, occurrence_key, position, sets, reps, target_weight, weight_unit, estimated_minutes, duration_is_estimated, notes)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+             ON CONFLICT (workout_section_id, occurrence_key) DO UPDATE SET exercise_id = EXCLUDED.exercise_id,
+               position = EXCLUDED.position, sets = EXCLUDED.sets, reps = EXCLUDED.reps,
+               target_weight = EXCLUDED.target_weight, weight_unit = EXCLUDED.weight_unit,
+               estimated_minutes = EXCLUDED.estimated_minutes, duration_is_estimated = EXCLUDED.duration_is_estimated,
+               notes = EXCLUDED.notes RETURNING id`,
+            [sectionId, resolved.id, occurrenceKey, exerciseIndex + 1, numeric(exercise.sets, 1, 100), exercise.reps || null, numeric(exercise.targetWeight, 0, 99_999), exercise.weightUnit === "lb" ? "lb" : "kg", numeric(exercise.estimatedMinutes, 1, 240, 5), Boolean(exercise.durationIsEstimated), exercise.notes || null],
+          );
+          retainedOccurrences.push(occurrence.rows[0].id);
+          occurrenceIds.set(`${plan.id}:${day.id}:${exercise.id}`, occurrence.rows[0].id);
+        }
+        await client.query("DELETE FROM routine_exercises WHERE workout_section_id = $1 AND NOT (id = ANY($2::uuid[]))", [sectionId, retainedOccurrences]);
+      }
+    }
+    await client.query("DELETE FROM workout_days WHERE plan_id = $1 AND NOT (id = ANY($2::uuid[]))", [plan.id, retainedDays]);
+  }
+  await client.query("DELETE FROM plans WHERE NOT (id = ANY($1::varchar[]))", [planIds]);
+  if (!userId) return;
+  await client.query(
+    `INSERT INTO user_preferences (user_id, active_plan_id, updated_at) VALUES ($1,$2,now())
+     ON CONFLICT (user_id) DO UPDATE SET active_plan_id = EXCLUDED.active_plan_id, updated_at = now()`,
+    [userId, data.activePlanId],
+  );
+  for (const [planId, planProgress] of Object.entries(data.progress || {})) {
+    for (const [externalDayId, progress] of Object.entries(planProgress || {})) {
+      const dayId = dayIds.get(`${planId}:${externalDayId}`);
+      if (!dayId) continue;
+      const session = await client.query(
+        `INSERT INTO workout_sessions (user_id, workout_day_id, session_number, completed_at) VALUES ($1,$2,1,$3)
+         ON CONFLICT (user_id, workout_day_id, session_number) DO UPDATE SET completed_at = EXCLUDED.completed_at RETURNING id`,
+        [userId, dayId, progress.completedAt || null],
+      );
+      await client.query(
+        `INSERT INTO day_progress (user_id, workout_day_id, completed_at, updated_at) VALUES ($1,$2,$3,now())
+         ON CONFLICT (user_id, workout_day_id) DO UPDATE SET completed_at = EXCLUDED.completed_at, updated_at = now()`,
+        [userId, dayId, progress.completedAt || null],
+      );
+      for (const exerciseId of progress.exercises || []) {
+        const routineExerciseId = occurrenceIds.get(`${planId}:${externalDayId}:${exerciseId}`);
+        if (routineExerciseId) await client.query(
+          `INSERT INTO exercise_progress (user_id, routine_exercise_id, completed_at) VALUES ($1,$2,COALESCE($3,now())) ON CONFLICT DO NOTHING`,
+          [userId, routineExerciseId, progress.completedAt || null],
+        );
+      }
+      for (const [exerciseId, sets] of Object.entries(progress.sets || {})) {
+        const routineExerciseId = occurrenceIds.get(`${planId}:${externalDayId}:${exerciseId}`);
+        if (!routineExerciseId || !Array.isArray(sets)) continue;
+        for (const set of sets) {
+          const setNumber = numeric(set.setNumber, 1, 100);
+          if (!setNumber) continue;
+          await client.query(
+            `INSERT INTO exercise_set_logs (workout_session_id, routine_exercise_id, set_number, actual_reps, weight, weight_unit, rir, seconds_per_rep, completed_at)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+             ON CONFLICT (workout_session_id, routine_exercise_id, set_number) DO UPDATE SET actual_reps = EXCLUDED.actual_reps,
+               weight = EXCLUDED.weight, weight_unit = EXCLUDED.weight_unit, rir = EXCLUDED.rir,
+               seconds_per_rep = EXCLUDED.seconds_per_rep, completed_at = EXCLUDED.completed_at`,
+            [session.rows[0].id, routineExerciseId, setNumber, numeric(set.actualReps, 0, 10_000), numeric(set.weight, 0, 99_999), set.weightUnit === "lb" ? "lb" : "kg", numeric(set.rir, 0, 10), numeric(set.secondsPerRep, 0.01, 600), set.completedAt || null],
+          );
+        }
+      }
+    }
+  }
+}
+
+async function hydrateFromCatalog(data) {
+  const catalog = await listCatalogExercises({ status: "all" });
+  const byName = new Map();
+  for (const exercise of catalog) {
+    byName.set(exercise.normalizedName, exercise);
+    for (const alias of exercise.aliases) byName.set(normaliseExerciseName(alias), exercise);
+  }
+  return {
+    ...data,
+    plans: data.plans.map((plan) => ({
+      ...plan,
+      days: plan.days.map((day) => {
+        const sections = day.sections.map((section) => ({
+          ...section,
+          exercises: section.exercises.map((occurrence) => {
+            const exercise = byName.get(normaliseExerciseName(occurrence.name));
+            if (!exercise) return occurrence;
+            return {
+              ...occurrence, catalogId: exercise.id, name: exercise.name, material: exercise.material,
+              materialIsInferred: false, muscles: exercise.muscles, videos: exercise.videos,
+              techniqueExplanation: exercise.techniqueExplanation, techniqueSteps: exercise.techniqueSteps,
+              recommendations: exercise.recommendations, muscleFocus: exercise.muscleFocus,
+              supportsWeight: exercise.supportsWeight, weightUnit: occurrence.weightUnit || exercise.weightUnit,
+            };
+          }),
+        }));
+        const exercises = sections.flatMap((section) => section.exercises);
+        return { ...day, sections, muscles: [...new Set(exercises.flatMap((exercise) => exercise.muscles || []))], material: [...new Set(exercises.flatMap((exercise) => exercise.material || []))] };
+      }),
+    })),
+  };
+}
+
+async function readPostgresData(userId = null) {
+  await ensureSchema();
+  const pool = getPool();
+  let existing = await pool.query("SELECT payload FROM app_state WHERE id = 1");
+  if (!existing.rows[0]) {
+    const seed = await readSeedData();
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await syncRelationalState(client, seed, userId);
+      await client.query("INSERT INTO app_state (id, payload) VALUES (1, $1::jsonb)", [JSON.stringify(seed)]);
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+    existing = { rows: [{ payload: seed }] };
+  } else {
+    const hasPlans = (await pool.query("SELECT 1 FROM plans LIMIT 1")).rowCount > 0;
+    const hasUserProjection = !userId || (await pool.query("SELECT 1 FROM user_preferences WHERE user_id = $1", [userId])).rowCount > 0;
+    if (hasPlans && hasUserProjection) return hydrateFromCatalog(normalise(existing.rows[0].payload));
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await syncRelationalState(client, normalise(existing.rows[0].payload), userId);
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+  return hydrateFromCatalog(normalise(existing.rows[0].payload));
+}
+
+export async function readAppData(userId = null) {
+  if (postgresEnabled) return readPostgresData(userId);
+  const initial = await readSeedData();
+  try {
+    await readFile(databaseFile, "utf8");
+  } catch (error) {
+    if (error && error.code !== "ENOENT") throw error;
+    await writeFileData(initial);
+  }
+  return initial;
+}
+
+export async function writeAppData(data, userId = null) {
+  const safeData = normalise(data);
+  if (!postgresEnabled) return writeFileData(safeData);
+  await ensureSchema();
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    await syncRelationalState(client, safeData, userId);
+    await client.query(
+      `INSERT INTO app_state (id, payload, updated_at) VALUES (1,$1::jsonb,now())
+       ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
+      [JSON.stringify(safeData)],
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+  return hydrateFromCatalog(safeData);
+}
+
+export async function checkDataStore() {
+  if (!postgresEnabled) {
+    await readAppData();
+    return "json";
+  }
+  await ensureSchema();
+  await getPool().query("SELECT 1");
+  return "postgresql";
+}
+
+export async function closeDataStore() {
+  await closeDatabase();
 }

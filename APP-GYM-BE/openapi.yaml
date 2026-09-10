@@ -5,6 +5,34 @@ info:
 servers:
   - url: http://localhost:3001/api/v1
 paths:
+  /auth/session:
+    get:
+      summary: Consulta la sesión y el estado del alta inicial
+      responses:
+        "200":
+          description: Estado de autenticación
+  /auth/setup:
+    post:
+      summary: Crea la cuenta administradora inicial de Pablo
+      responses:
+        "201":
+          description: Cuenta creada y sesión iniciada
+        "400":
+          description: Datos o código de configuración inválidos
+  /auth/login:
+    post:
+      summary: Inicia una sesión mediante usuario y contraseña
+      responses:
+        "200":
+          description: Sesión iniciada
+        "401":
+          description: Credenciales inválidas
+  /auth/logout:
+    post:
+      summary: Cierra la sesión actual
+      responses:
+        "204":
+          description: Sesión cerrada
   /health:
     get:
       summary: Comprueba el estado del servicio
@@ -15,11 +43,16 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [status]
+                required: [status, storage]
                 properties:
                   status:
                     type: string
                     const: ok
+                  storage:
+                    type: string
+                    enum: [json, postgresql]
+        "503":
+          description: La base de datos no está disponible
   /app-data:
     get:
       summary: Obtiene las rutinas y el progreso
@@ -47,6 +80,58 @@ paths:
                 $ref: "#/components/schemas/AppData"
         "400":
           description: Datos inválidos
+  /videos/sync:
+    post:
+      summary: Sincroniza las tomas públicas de Google Drive con los ejercicios
+      responses:
+        "200":
+          description: Resultado de la sincronización
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [uniqueExercises, matchedExercises, exerciseInstancesUpdated, unmatched]
+                properties:
+                  uniqueExercises:
+                    type: integer
+                  matchedExercises:
+                    type: integer
+                  exerciseInstancesUpdated:
+                    type: integer
+                  unmatched:
+                    type: array
+                    items:
+                      type: string
+        "500":
+          description: Drive no está configurado o no se pudo consultar
+  /exercises:
+    get:
+      summary: Lista el catálogo normalizado de ejercicios
+      responses:
+        "200":
+          description: Catálogo de ejercicios
+    post:
+      summary: Crea un ejercicio; requiere administrador
+      responses:
+        "201":
+          description: Ejercicio creado
+        "403":
+          description: Acceso exclusivo del administrador
+  /exercises/{id}:
+    put:
+      summary: Actualiza técnica, músculos, vídeos y configuración de un ejercicio
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Ejercicio actualizado
+        "403":
+          description: Acceso exclusivo del administrador
 components:
   schemas:
     AppData:
@@ -95,3 +180,27 @@ components:
           type: array
           items:
             type: string
+        sets:
+          type: object
+          description: Registro real por ejercicio y serie (repeticiones, peso, RIR y segundos por repetición)
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              required: [setNumber, actualReps, weight, weightUnit, rir, secondsPerRep]
+              properties:
+                setNumber:
+                  type: integer
+                actualReps:
+                  type: [integer, "null"]
+                weight:
+                  type: [number, "null"]
+                weightUnit:
+                  type: string
+                  enum: [kg, lb]
+                rir:
+                  type: [integer, "null"]
+                  minimum: 0
+                  maximum: 10
+                secondsPerRep:
+                  type: [number, "null"]

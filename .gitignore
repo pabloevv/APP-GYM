@@ -8,3 +8,4 @@ APP-GYM-BE/data/app-data.json
 artifacts/
 **/.env
 **/.env.local
+!.env.docker.example

@@ -7,10 +7,13 @@
     "prestart": "node --env-file-if-exists=.env scripts/free-port.js",
     "start": "node --env-file-if-exists=.env server.js",
     "dev": "node --env-file-if-exists=.env --watch server.js",
-    "stop": "node --env-file-if-exists=.env scripts/free-port.js"
+    "stop": "node --env-file-if-exists=.env scripts/free-port.js",
+    "sync-videos": "node --env-file-if-exists=.env scripts/sync-videos.js",
+    "test": "node --test"
   },
   "dependencies": {
     "express": "^5.2.1",
-    "kill-port": "^2.0.1"
+    "kill-port": "^2.0.1",
+    "pg": "8.23.0"
   }
 }

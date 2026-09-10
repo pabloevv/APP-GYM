@@ -1,8 +1,10 @@
 import type { Plan } from "../types";
+import type { ExerciseSetPerformance } from "../types";
 
 export interface DayProgress {
   completedAt?: string;
   exercises: string[];
+  sets?: Record<string, ExerciseSetPerformance[]>;
 }
 
 export interface AppData {

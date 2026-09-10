@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
 import {
   Activity,
   ArrowDown,
   ArrowRight,
   BarChart3,
   CalendarDays,
+  BookOpenCheck,
   Check,
   CheckCheck,
   CheckCircle2,
@@ -19,6 +19,7 @@ import {
   Info,
   Leaf,
   ListChecks,
+  LogOut,
   Pencil,
   Play,
   Plus,
@@ -32,8 +33,9 @@ import {
   Zap,
 } from "lucide-react";
 import type {
+  CatalogExercise,
   Exercise,
-  ExerciseVideo,
+  ExerciseSetPerformance,
   Plan,
   SectionId,
   WorkoutDay,
@@ -44,15 +46,17 @@ import {
   formatDuration,
 } from "./lib/storage";
 import type { AppData } from "./lib/storage";
-import { fetchAppData, saveAppData } from "./lib/api";
+import { fetchAdminCatalog, fetchAppData, fetchAuthStatus, logout, saveAppData } from "./lib/api";
+import type { AuthStatus, SessionUser } from "./lib/api";
 import { ImportPanel } from "./components/ImportPanel";
 import { Modal } from "./components/Modal";
 import { MuscleMap } from "./components/MuscleMap";
 import { ExercisePlayer } from "./components/ExercisePlayer";
 import { FullPlanEditor } from "./components/FullPlanEditor";
-import { createId } from "./lib/id";
+import { AuthScreen } from "./components/AuthScreen";
+import { ExerciseCatalogAdmin } from "./components/ExerciseCatalogAdmin";
 
-type Page = "plan" | "library" | "progress" | "import" | "edit-plan";
+type Page = "plan" | "library" | "progress" | "import" | "edit-plan" | "exercises";
 const sectionDescriptions = {
   warmup: "Prepara tu cuerpo para moverte.",
   main: "Aquí es donde construyes tu progreso.",
@@ -61,7 +65,9 @@ const sectionDescriptions = {
 const normalize = (value: string) => value.trim().toLocaleLowerCase("es");
 
 function App() {
+  const [session, setSession] = useState<AuthStatus | null>(null);
   const [storedData, setData] = useState<AppData | null>(null);
+  const [catalog, setCatalog] = useState<CatalogExercise[]>([]);
   const [page, setPage] = useState<Page>("plan");
   const [toast, setToast] = useState("");
   const [storageError, setStorageError] = useState("");
@@ -71,10 +77,6 @@ function App() {
   const [activeSection, setActiveSection] = useState<SectionId>("main");
   const [started, setStarted] = useState(false);
   const [playerExercise, setPlayerExercise] = useState<Exercise | null>(null);
-  const [exerciseEditor, setExerciseEditor] = useState<{
-    section: SectionId;
-    exercise?: Exercise;
-  } | null>(null);
   const [libraryFilter, setLibraryFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [finishOpen, setFinishOpen] = useState(false);
@@ -83,21 +85,36 @@ function App() {
   const [deletingLibraryPlanId, setDeletingLibraryPlanId] = useState<string | null>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveVersion = useRef(0);
 
   useEffect(() => {
-    void fetchAppData()
-      .then((loaded) => {
-        setData(loaded);
-        const activePlan = loaded.plans.find((plan) => plan.id === loaded.activePlanId) || loaded.plans[0];
-        setDayNumber(activePlan.days.find((day) => !loaded.progress[activePlan.id]?.[day.id]?.completedAt)?.day || 1);
+    void fetchAuthStatus()
+      .then((status) => {
+        setSession(status);
+        if (status.user) return loadWorkspace(status.user);
       })
       .catch((cause) => setStorageError(cause instanceof Error ? cause.message : "No se pudieron cargar los datos."));
   }, []);
+
+  async function loadWorkspace(user: SessionUser) {
+    // La primera lectura importa el plan legado y crea sus ejercicios; después se consulta el catálogo.
+    const loaded = await fetchAppData();
+    const exercises = await fetchAdminCatalog();
+    setSession({ setupRequired: false, user });
+    setData(loaded);
+    setCatalog(exercises);
+    const activePlan = loaded.plans.find((plan) => plan.id === loaded.activePlanId) || loaded.plans[0];
+    setDayNumber(activePlan.days.find((day) => !loaded.progress[activePlan.id]?.[day.id]?.completedAt)?.day || 1);
+  }
+
+  if (!session) return <main className="app-shell"><p className="storage-error">{storageError || "Comprobando acceso…"}</p></main>;
+  if (!session.user) return <AuthScreen status={session} onAuthenticated={(user) => void loadWorkspace(user).catch((cause) => setStorageError(cause instanceof Error ? cause.message : "No se pudo cargar tu espacio."))} />;
 
   if (!storedData) {
     return <main className="app-shell"><p className="storage-error">{storageError || "Cargando tus rutinas…"}</p></main>;
   }
   const data = storedData;
+  const currentUser = session.user;
 
   const plan =
     data.plans.find((p) => p.id === data.activePlanId) || data.plans[0];
@@ -124,11 +141,16 @@ function App() {
     toastTimer.current = setTimeout(() => setToast(""), 6000);
   }
   function persist(next: AppData) {
+    const version = ++saveVersion.current;
     setData(next);
     setStorageError("");
-    void saveAppData(next).catch((cause) =>
-      setStorageError(cause instanceof Error ? cause.message : "No se pudo guardar en el servidor."),
-    );
+    void saveAppData(next)
+      .then((saved) => {
+        if (saveVersion.current === version) setData(saved);
+      })
+      .catch((cause) =>
+        setStorageError(cause instanceof Error ? cause.message : "No se pudo guardar en el servidor."),
+      );
     return true;
   }
   function updatePlan(next: Plan) {
@@ -191,10 +213,11 @@ function App() {
   }
   function finishDay() {
     const next = selectedIsDone
-      ? { exercises: [] }
+      ? { exercises: [], sets: currentProgress.sets }
       : {
           exercises: allExercises.map((e) => e.id),
           completedAt: new Date().toISOString(),
+          sets: currentProgress.sets,
         };
     if (
       persist({
@@ -215,106 +238,27 @@ function App() {
       );
     }
   }
-  function saveVideos(videos: ExerciseVideo[]) {
-    if (!playerExercise) return false;
-    const name = normalize(playerExercise.name);
-    const next = {
-      ...plan,
-      days: plan.days.map((d) => ({
-        ...d,
-        sections: d.sections.map((s) => ({
-          ...s,
-          exercises: s.exercises.map((e) =>
-            normalize(e.name) === name ? { ...e, videos } : e,
-          ),
-        })),
-      })),
-    };
-    if (updatePlan(next)) {
-      setPlayerExercise({ ...playerExercise, videos });
-      notify("Vistas de vídeo guardadas en esta rutina.");
-      return true;
-    }
-    return false;
-  }
-  function saveExercise(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!exerciseEditor) return;
-    const fields = new FormData(event.currentTarget);
-    const existing = exerciseEditor.exercise;
-    const exercise: Exercise = {
-      id: existing?.id || `exercise-${createId()}`,
-      name: String(fields.get("name")).trim(),
-      sets: fields.get("sets") ? Number(fields.get("sets")) : null,
-      reps: String(fields.get("reps") || "").trim() || null,
-      restSeconds: fields.get("rest") ? Number(fields.get("rest")) : null,
-      estimatedMinutes: Number(fields.get("minutes") || 5),
-      durationIsEstimated: true,
-      material: String(fields.get("material") || "")
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
-      materialIsInferred: false,
-      muscles: existing?.muscles || [],
-      notes: String(fields.get("notes") || "").trim() || null,
-      videos: existing?.videos || [],
-    };
-    if (!exercise.name) return;
-    const sections = day.sections.map((s) => {
-      if (s.id !== exerciseEditor.section) return s;
-      const exercises = existing
-        ? s.exercises.map((e) => (e.id === existing.id ? exercise : e))
-        : [...s.exercises, exercise];
-      return {
-        ...s,
-        exercises,
-        estimatedMinutes: exercises.reduce(
-          (sum, e) => sum + e.estimatedMinutes,
-          0,
-        ),
-        durationIsEstimated: true,
-      };
-    });
-    const exercises = sections.flatMap((s) => s.exercises);
-    const nextDay = {
-      ...day,
-      sections,
-      estimatedMinutes: sections.reduce(
-        (sum, s) => sum + s.estimatedMinutes,
-        0,
-      ),
-      material: [...new Set(exercises.flatMap((e) => e.material))],
-      muscles: [...new Set(exercises.flatMap((e) => e.muscles))],
-      materialIsInferred: exercises.some((e) => e.materialIsInferred),
-    };
-    const nextPlan = {
-      ...plan,
-      days: plan.days.map((d) => (d.id === day.id ? nextDay : d)),
-    };
-    // A newly added exercise makes a previously finished day pending again.
-    const nextProgress = { ...currentProgress };
-    if (!existing) delete nextProgress.completedAt;
-    if (
-      persist({
-        ...data,
-        plans: data.plans.map((p) => (p.id === plan.id ? nextPlan : p)),
-        progress: {
-          ...data.progress,
-          [plan.id]: { ...progress, [day.id]: nextProgress },
+  function saveExercisePerformance(exercise: Exercise, sets: ExerciseSetPerformance[]) {
+    persist({
+      ...data,
+      progress: {
+        ...data.progress,
+        [plan.id]: {
+          ...progress,
+          [day.id]: {
+            ...currentProgress,
+            sets: { ...(currentProgress.sets || {}), [exercise.id]: sets },
+          },
         },
-      })
-    ) {
-      setExerciseEditor(null);
-      notify(
-        existing ? "Ejercicio actualizado." : "Ejercicio añadido a la sección.",
-      );
-    }
+      },
+    });
+    return true;
   }
-
   const navItems = [
     { id: "plan" as const, title: "Mi plan", icon: CalendarDays },
     { id: "library" as const, title: "Mis rutinas", icon: Dumbbell },
     { id: "progress" as const, title: "Mi progreso", icon: BarChart3 },
+    ...(currentUser.role === "admin" ? [{ id: "exercises" as const, title: "Ejercicios", icon: BookOpenCheck }] : []),
   ];
   return (
     <div className="app-shell">
@@ -374,13 +318,14 @@ function App() {
           <Plus size={16} />
         </button>
         <div className="sidebar-footer">
-          <span className="avatar">TÚ</span>
+          <span className="avatar">PV</span>
           <div>
-            <strong>Tu espacio personal</strong>
+            <strong>{currentUser.fullName}</strong>
             <span>
               <span className="status-dot" /> Sincronizado con la API
             </span>
           </div>
+          <button className="icon-button" title="Cerrar sesión" aria-label="Cerrar sesión" onClick={() => void logout().finally(() => { setSession({ setupRequired: false, user: null }); setData(null); })}><LogOut size={16} /></button>
         </div>
       </aside>
 
@@ -415,7 +360,7 @@ function App() {
               }).format(new Date())}
             </span>
             <span className="topbar-divider" />
-            <span className="small-avatar">TÚ</span>
+            <span className="small-avatar">PV</span>
           </div>
         </header>
         <main id="main-content">
@@ -760,15 +705,6 @@ function App() {
                               {section.exercises.length} ejercicios
                             </div>
                           </div>
-                          <button
-                            className="icon-button add-exercise"
-                            aria-label={`Añadir ejercicio a ${section.title}`}
-                            onClick={() =>
-                              setExerciseEditor({ section: section.id })
-                            }
-                          >
-                            <Plus size={20} />
-                          </button>
                         </div>
                         {section.exercises.length ? (
                           <div className="exercise-list">
@@ -816,20 +752,8 @@ function App() {
                                       <Play size={10} />
                                       {exercise.videos.length
                                         ? `${exercise.videos.length} ${exercise.videos.length === 1 ? "vista disponible" : "vistas disponibles"}`
-                                        : "Añadir vídeo"}
+                                        : "Sin vídeo disponible"}
                                     </span>
-                                  </button>
-                                  <button
-                                    className="icon-button edit-exercise"
-                                    onClick={() =>
-                                      setExerciseEditor({
-                                        section: section.id,
-                                        exercise,
-                                      })
-                                    }
-                                    aria-label={`Editar ${exercise.name}`}
-                                  >
-                                    <Pencil size={15} />
                                   </button>
                                   <button
                                     className={`exercise-check ${done ? "checked" : ""}`}
@@ -862,22 +786,14 @@ function App() {
                               {section.title.toLocaleLowerCase("es")}. Añade los
                               de tu plan para tener toda la sesión aquí.
                             </p>
-                            <button
-                              className="secondary-button"
-                              onClick={() =>
-                                setExerciseEditor({ section: section.id })
-                              }
-                            >
-                              <Plus size={16} /> Añadir ejercicio
-                            </button>
                           </div>
                         )}
                       </div>
                       <div className="section-footer">
                         <Info size={14} />
                         <span>
-                          Las series y repeticiones vienen del Excel; puedes
-                          completar vídeos y descansos en cada ejercicio.
+                          Las series, repeticiones y vídeos forman parte de tu
+                          rutina. Aquí solo registras tu entrenamiento.
                         </span>
                       </div>
                     </div>
@@ -1318,6 +1234,7 @@ function App() {
           {page === "edit-plan" && planEditor && (
             <FullPlanEditor
               plan={planEditor}
+              catalog={catalog}
               onSave={(edited) => {
                 if (updatePlan(edited)) {
                   setPlanEditor(null);
@@ -1344,6 +1261,9 @@ function App() {
                 }
               }}
             />
+          )}
+          {page === "exercises" && currentUser.role === "admin" && (
+            <ExerciseCatalogAdmin onBack={() => navigate("library")} />
           )}
           <footer className="page-footer">
             <span>
@@ -1497,8 +1417,11 @@ function App() {
       {playerExercise && (
         <ExercisePlayer
           exercise={playerExercise}
+          performance={currentProgress.sets?.[playerExercise.id]}
+          onSavePerformance={(sets) => saveExercisePerformance(playerExercise, sets)}
+          fixedRestSeconds={section.id === "main" ? 90 : 0}
           onClose={() => setPlayerExercise(null)}
-          onSaveVideos={saveVideos}
+          editable={false}
         />
       )}
       {finishOpen && (
@@ -1547,99 +1470,6 @@ function App() {
           >
             Volver al entrenamiento
           </button>
-        </Modal>
-      )}
-      {exerciseEditor && (
-        <Modal
-          title={
-            exerciseEditor.exercise
-              ? "Editar ejercicio"
-              : `Añadir a ${day.sections.find((s) => s.id === exerciseEditor.section)?.title}`
-          }
-          onClose={() => setExerciseEditor(null)}
-        >
-          <form className="exercise-form" onSubmit={saveExercise}>
-            <label className="field">
-              Nombre del ejercicio
-              <input
-                name="name"
-                required
-                maxLength={150}
-                defaultValue={exerciseEditor.exercise?.name}
-                placeholder="Nombre según tu plan"
-              />
-            </label>
-            <div className="form-grid">
-              <label className="field">
-                Series
-                <input
-                  name="sets"
-                  type="number"
-                  min="1"
-                  max="100"
-                  defaultValue={exerciseEditor.exercise?.sets || ""}
-                  placeholder="Sin especificar"
-                />
-              </label>
-              <label className="field">
-                Repeticiones
-                <input
-                  name="reps"
-                  maxLength={40}
-                  defaultValue={exerciseEditor.exercise?.reps || ""}
-                  placeholder="Ej. 10–12"
-                />
-              </label>
-              <label className="field">
-                Descanso (segundos)
-                <input
-                  name="rest"
-                  type="number"
-                  min="0"
-                  max="3600"
-                  defaultValue={exerciseEditor.exercise?.restSeconds ?? ""}
-                  placeholder="Sin especificar"
-                />
-              </label>
-              <label className="field">
-                Duración estimada (min)
-                <input
-                  name="minutes"
-                  type="number"
-                  required
-                  min="1"
-                  max="240"
-                  defaultValue={exerciseEditor.exercise?.estimatedMinutes || 5}
-                />
-              </label>
-            </div>
-            <label className="field">
-              Material <span>Separado por comas</span>
-              <input
-                name="material"
-                maxLength={250}
-                defaultValue={exerciseEditor.exercise?.material.join(", ")}
-                placeholder="Ej. Mancuernas, banco"
-              />
-            </label>
-            <label className="field">
-              Notas
-              <textarea
-                name="notes"
-                maxLength={1000}
-                rows={3}
-                defaultValue={exerciseEditor.exercise?.notes || ""}
-                placeholder="Indicaciones de tu plan…"
-              />
-            </label>
-            <p className="muted-note">
-              El cambio se aplicará a este día. Los vídeos se añaden desde la
-              ficha del ejercicio.
-            </p>
-            <button className="primary-button full-width" type="submit">
-              <Check size={17} /> Guardar ejercicio
-            </button>
-          </form>
         </Modal>
       )}
       {planInfoOpen && (

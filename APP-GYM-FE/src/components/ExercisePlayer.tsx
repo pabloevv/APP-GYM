@@ -13,7 +13,7 @@ import {
   Video,
   X,
 } from "lucide-react";
-import type { Exercise, ExerciseVideo } from "../types";
+import type { Exercise, ExerciseSetPerformance, ExerciseVideo } from "../types";
 import { MuscleMap } from "./MuscleMap";
 import { createId } from "../lib/id";
 import "./exercise.css";
@@ -21,10 +21,37 @@ import "./exercise.css";
 interface ExercisePlayerProps {
   exercise: Exercise;
   onClose: () => void;
-  onSaveVideos: (videos: ExerciseVideo[]) => boolean;
+  editable?: boolean;
+  onSaveVideos?: (videos: ExerciseVideo[]) => boolean;
+  performance?: ExerciseSetPerformance[];
+  onSavePerformance?: (sets: ExerciseSetPerformance[]) => boolean;
+  fixedRestSeconds?: number;
 }
 
-type VideoSource = { type: "file" | "youtube"; src: string };
+type VideoSource = { type: "file" | "youtube" | "drive"; src: string };
+const emptyPerformance: ExerciseSetPerformance[] = [];
+
+function driveFileId(input: string) {
+  try {
+    const parsed = new URL(input);
+    if (!["drive.google.com", "www.drive.google.com"].includes(parsed.hostname)) return null;
+    const pathMatch = parsed.pathname.match(/\/file\/d\/([\w-]+)/);
+    return pathMatch?.[1] || parsed.searchParams.get("id");
+  } catch {
+    return null;
+  }
+}
+
+function preferredOrientation(): ExerciseVideo["orientation"] {
+  return typeof window !== "undefined" &&
+    window.matchMedia("(max-width: 760px) and (orientation: portrait)").matches
+    ? "portrait"
+    : "landscape";
+}
+
+function initialVideoId(videos: ExerciseVideo[]) {
+  return videos.find(({ orientation }) => orientation === preferredOrientation())?.id ?? videos[0]?.id ?? "";
+}
 
 function resolveVideoUrl(input: string): VideoSource | null {
   try {
@@ -59,6 +86,13 @@ function resolveVideoUrl(input: string): VideoSource | null {
         src: `https://www.youtube-nocookie.com/embed/${id}`,
       };
     }
+    const driveId = driveFileId(url.href);
+    if (driveId) {
+      return {
+        type: "drive",
+        src: `https://drive.google.com/file/d/${driveId}/preview`,
+      };
+    }
     return /\.(mp4|webm)$/i.test(url.pathname)
       ? { type: "file", src: url.href }
       : null;
@@ -70,7 +104,11 @@ function resolveVideoUrl(input: string): VideoSource | null {
 export function ExercisePlayer({
   exercise,
   onClose,
+  editable = false,
   onSaveVideos,
+  performance = emptyPerformance,
+  onSavePerformance,
+  fixedRestSeconds = 0,
 }: ExercisePlayerProps) {
   const headingId = useId();
   const labelOptionsId = useId();
@@ -83,7 +121,7 @@ export function ExercisePlayer({
   const closeCallback = useRef(onClose);
   const playback = useRef({ time: 0, playing: false });
   const [videos, setVideos] = useState(exercise.videos);
-  const [selectedId, setSelectedId] = useState(exercise.videos[0]?.id ?? "");
+  const [selectedId, setSelectedId] = useState(() => initialVideoId(exercise.videos));
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [label, setLabel] = useState("Frontal");
@@ -94,8 +132,23 @@ export function ExercisePlayer({
   const [playbackError, setPlaybackError] = useState("");
   const [persistenceError, setPersistenceError] = useState("");
   const [notice, setNotice] = useState("");
+  const makePerformance = () => Array.from({ length: Math.max(1, exercise.sets || 1) }, (_, index) =>
+    performance.find((item) => item.setNumber === index + 1) || {
+      setNumber: index + 1,
+      actualReps: null,
+      weight: null,
+      weightUnit: exercise.weightUnit || "kg",
+      rir: null,
+      secondsPerRep: null,
+    },
+  );
+  const [setPerformance, setSetPerformance] = useState<ExerciseSetPerformance[]>(makePerformance);
+  const [restRemaining, setRestRemaining] = useState<number | null>(null);
   const selected = videos.find((video) => video.id === selectedId) ?? videos[0];
   const source = selected ? resolveVideoUrl(selected.url) : null;
+  const currentFormatVideos = selected
+    ? videos.filter(({ orientation }) => orientation === selected.orientation)
+    : [];
 
   useEffect(() => {
     closeCallback.current = onClose;
@@ -106,9 +159,45 @@ export function ExercisePlayer({
     setSelectedId((id) =>
       exercise.videos.some((video) => video.id === id)
         ? id
-        : (exercise.videos[0]?.id ?? ""),
+        : initialVideoId(exercise.videos),
     );
   }, [exercise.id, exercise.videos]);
+
+  useEffect(() => {
+    setSetPerformance(makePerformance());
+  }, [exercise.id, exercise.sets, exercise.weightUnit, performance]);
+
+  useEffect(() => {
+    if (restRemaining === null || restRemaining <= 0) return;
+    const timer = window.setInterval(() => setRestRemaining((value) => value === null ? null : Math.max(0, value - 1)), 1_000);
+    return () => window.clearInterval(timer);
+  }, [restRemaining]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const media = window.matchMedia("(max-width: 760px) and (orientation: portrait)");
+    const selectAutomaticFormat = () => {
+      const targetOrientation: ExerciseVideo["orientation"] = media.matches
+        ? "portrait"
+        : "landscape";
+      setSelectedId((currentId) => {
+        const current = videos.find(({ id }) => id === currentId);
+        const sameAngle = videos.find(
+          (video) =>
+            video.orientation === targetOrientation && video.label === current?.label,
+        );
+        const frontal = videos.find(
+          (video) => video.orientation === targetOrientation && /frontal/i.test(video.label),
+        );
+        return sameAngle?.id ?? frontal?.id ?? videos.find(
+          ({ orientation: itemOrientation }) => itemOrientation === targetOrientation,
+        )?.id ?? videos[0]?.id ?? "";
+      });
+    };
+    selectAutomaticFormat();
+    media.addEventListener("change", selectAutomaticFormat);
+    return () => media.removeEventListener("change", selectAutomaticFormat);
+  }, [editable, exercise.id, videos]);
 
   useEffect(() => {
     const previousFocus =
@@ -202,7 +291,7 @@ export function ExercisePlayer({
     const parsed = resolveVideoUrl(url);
     if (!parsed) {
       setFormError(
-        "Usa un enlace HTTP o HTTPS a un archivo .mp4, .webm o a un vídeo de YouTube.",
+        "Usa un enlace público de Google Drive, un archivo .mp4/.webm o un vídeo de YouTube.",
       );
       return;
     }
@@ -256,6 +345,7 @@ export function ExercisePlayer({
 
   function persistVideoChanges(updated: ExerciseVideo[], errorMessage: string) {
     setNotice("");
+    if (!editable || !onSaveVideos) return false;
     try {
       if (onSaveVideos(updated)) {
         setPersistenceError("");
@@ -281,6 +371,29 @@ export function ExercisePlayer({
       void player.play().catch(() => {
         /* Native controls remain available. */
       });
+  }
+
+  function savePerformance() {
+    if (!onSavePerformance) return;
+    const completedAt = new Date().toISOString();
+    const updated = setPerformance.map((set) => ({
+      ...set,
+      completedAt: set.actualReps !== null || set.weight !== null ? completedAt : undefined,
+    }));
+    if (onSavePerformance(updated)) {
+      setSetPerformance(updated);
+      setNotice("Series reales guardadas.");
+    }
+  }
+
+  function completeSet(index: number) {
+    if (!onSavePerformance) return;
+    const updated = setPerformance.map((set, itemIndex) => itemIndex === index ? { ...set, completedAt: new Date().toISOString() } : set);
+    if (onSavePerformance(updated)) {
+      setSetPerformance(updated);
+      if (fixedRestSeconds > 0) setRestRemaining(fixedRestSeconds);
+      setNotice(`Serie ${index + 1} guardada.`);
+    }
   }
 
   return (
@@ -315,7 +428,9 @@ export function ExercisePlayer({
         </header>
         <div className="ep-layout">
           <div className="ep-main">
-            <div className={`ep-screen${!selected ? " ep-screen--empty" : ""}`}>
+            <div
+              className={`ep-screen${!selected ? " ep-screen--empty" : ` ep-screen--${selected.orientation}`}`}
+            >
               {selected && source ? (
                 source.type === "file" ? (
                   <video
@@ -340,7 +455,7 @@ export function ExercisePlayer({
                     className={`ep-video ep-video--${selected.orientation}`}
                     src={source.src}
                     title={`${exercise.name}, vista ${selected.label}`}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
                     referrerPolicy="strict-origin-when-cross-origin"
                     allowFullScreen
                   />
@@ -353,22 +468,60 @@ export function ExercisePlayer({
                   <span className="ep-eyebrow">CADA MOVIMIENTO CUENTA</span>
                   <h3>
                     {selected
-                      ? "Revisa el enlace del vídeo"
-                      : "Añade el vídeo de este ejercicio"}
+                      ? editable
+                        ? "Revisa el enlace del vídeo"
+                        : "Vídeo no disponible"
+                      : editable
+                        ? "Añade el vídeo de este ejercicio"
+                        : "Vídeo no disponible"}
                   </h3>
                   <p>
                     {selected
-                      ? "Esta dirección no corresponde a un vídeo compatible. Edita la vista para actualizarla."
-                      : "Guarda una demostración y elige el ángulo que mejor te ayude a seguir la técnica."}
+                      ? editable
+                        ? "Esta dirección no corresponde a un vídeo compatible. Edita la vista para actualizarla."
+                        : "La demostración asociada no se puede reproducir en este momento."
+                      : editable
+                        ? "Guarda una demostración y elige el ángulo que mejor te ayude a seguir la técnica."
+                        : "Este ejercicio todavía no tiene una demostración asociada a la rutina."}
                   </p>
-                  <button
-                    className="ep-primary"
-                    type="button"
-                    onClick={() => openEditor(selected)}
-                  >
-                    <Plus size={17} />
-                    {selected ? "Editar enlace" : "Añadir vídeo"}
-                  </button>
+                  {editable && (
+                    <button
+                      className="ep-primary"
+                      type="button"
+                      onClick={() => openEditor(selected)}
+                    >
+                      <Plus size={17} />
+                      {selected ? "Editar enlace" : "Añadir vídeo"}
+                    </button>
+                  )}
+                </div>
+              )}
+              {selected && source && currentFormatVideos.length > 1 && (
+                <div className="ep-view-picker" aria-label="Vistas del ejercicio">
+                  {currentFormatVideos.map((video) => {
+                    const fileId = driveFileId(video.url);
+                    return (
+                      <button
+                        type="button"
+                        key={video.id}
+                        aria-pressed={selected.id === video.id}
+                        aria-label={`Vista ${video.label}`}
+                        onClick={() => changeAngle(video.id)}
+                      >
+                        <span
+                          className="ep-view-thumbnail"
+                          style={
+                            fileId
+                              ? { backgroundImage: `url(https://drive.google.com/thumbnail?id=${fileId}&sz=w240)` }
+                              : undefined
+                          }
+                        >
+                          {!fileId && <Video size={18} />}
+                        </span>
+                        <span>{video.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
               {selected && source?.type === "file" && !playbackError && (
@@ -383,54 +536,31 @@ export function ExercisePlayer({
                 {playbackError}
               </p>
             )}
-            {selected && (
+            {editable && selected && (
               <div className="ep-angle-area">
-                <span className="ep-eyebrow">ELIGE TU VISTA</span>
-                <div
-                  className="ep-angle-tabs"
-                  role="group"
-                  aria-label="Ángulo del vídeo"
-                >
-                  {videos.map((video) => (
-                    <button
-                      type="button"
-                      key={video.id}
-                      aria-pressed={selected.id === video.id}
-                      onClick={() => changeAngle(video.id)}
-                    >
-                      <Video size={15} />
-                      {video.label}
-                    </button>
-                  ))}
+                <span className="ep-eyebrow">GESTIONAR VÍDEO</span>
+                <div className="ep-video-edit-actions">
                   <button
                     type="button"
-                    className="ep-add-angle"
                     onClick={() => openEditor()}
                     aria-label="Añadir otra vista"
                   >
-                    <Plus size={18} />
+                    <Plus size={15} /> Añadir vista
+                  </button>
+                  <button type="button" onClick={() => openEditor(selected)}>
+                    <Pencil size={13} /> Editar {selected.label}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={removeVideo}
+                    aria-label={`Eliminar vista ${selected.label}`}
+                  >
+                    <Trash2 size={14} /> Eliminar
                   </button>
                 </div>
-                <div className="ep-manage-row">
-                  <span>
-                    {selected.orientation === "portrait"
-                      ? "Vídeo vertical"
-                      : "Vídeo horizontal"}
-                  </span>
-                  <div>
-                    <button type="button" onClick={() => openEditor(selected)}>
-                      <Pencil size={13} />
-                      Editar vista
-                    </button>
-                    <button
-                      type="button"
-                      onClick={removeVideo}
-                      aria-label={`Eliminar vista ${selected.label}`}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                </div>
+                <p className="ep-current-view">
+                  Formato automático: {selected.orientation === "portrait" ? "vertical" : "horizontal"}
+                </p>
                 {source?.type === "youtube" && (
                   <a
                     className="ep-external-link"
@@ -447,7 +577,7 @@ export function ExercisePlayer({
                 )}
               </div>
             )}
-            {editorOpen && (
+            {editable && editorOpen && (
               <form className="ep-editor" ref={editorRef} onSubmit={saveVideo}>
                 <div className="ep-editor-heading">
                   <h3>{editingId ? "Editar vista" : "Nueva vista"}</h3>
@@ -508,7 +638,7 @@ export function ExercisePlayer({
                   />
                 </label>
                 <p id={urlHelpId} className="ep-field-help">
-                  Enlace público a MP4, WebM o YouTube. Se guardará para este
+                  Enlace público de Google Drive, MP4, WebM o YouTube. Se guardará para este
                   ejercicio en toda la rutina. El vídeo se muestra completo, sin
                   recortar el movimiento.
                 </p>
@@ -533,15 +663,17 @@ export function ExercisePlayer({
                 </div>
               </form>
             )}
-            {persistenceError && (
+            {editable && persistenceError && (
               <p className="ep-error" role="alert">
                 <AlertCircle size={16} />
                 {persistenceError}
               </p>
             )}
-            <p className="ep-notice" role="status">
-              {notice}
-            </p>
+            {editable && (
+              <p className="ep-notice" role="status">
+                {notice}
+              </p>
+            )}
           </div>
           <aside className="ep-details" aria-label="Detalles del ejercicio">
             <div className="ep-detail-heading">
@@ -568,11 +700,7 @@ export function ExercisePlayer({
                   <Clock3 size={17} />
                   Descanso
                 </dt>
-                <dd>
-                  {exercise.restSeconds === null
-                    ? "Sin especificar"
-                    : `${exercise.restSeconds} s`}
-                </dd>
+                <dd>{fixedRestSeconds === 90 ? "1 min 30 s" : "Según el bloque"}</dd>
               </div>
             </dl>
             <div className="ep-material">
@@ -594,9 +722,39 @@ export function ExercisePlayer({
                 <p>{exercise.notes}</p>
               </div>
             )}
+            {exercise.techniqueExplanation && (
+              <div className="ep-notes"><span className="ep-eyebrow">TÉCNICA</span><p>{exercise.techniqueExplanation}</p></div>
+            )}
+            {!!exercise.techniqueSteps?.length && (
+              <div className="ep-technique"><span className="ep-eyebrow">PASO A PASO</span><ol>{exercise.techniqueSteps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}</ol></div>
+            )}
+            {!!exercise.recommendations?.length && (
+              <div className="ep-technique"><span className="ep-eyebrow">RECOMENDACIONES</span><ul>{exercise.recommendations.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul></div>
+            )}
+            {!editable && onSavePerformance && (
+              <div className="ep-performance">
+                <span className="ep-eyebrow">RESULTADO REAL POR SERIE</span>
+                {exercise.targetWeight != null && <p className="ep-field-help">Carga objetivo: {exercise.targetWeight} {exercise.weightUnit || "kg"}</p>}
+                <div className={`ep-performance-head${exercise.supportsWeight ? " has-weight" : ""}`}><span>Set</span><span>Reps</span>{exercise.supportsWeight && <span>{exercise.weightUnit || "kg"}</span>}<span>RIR</span><span>s/rep</span><span /></div>
+                {setPerformance.map((set, index) => (
+                  <div className={`ep-performance-row${exercise.supportsWeight ? " has-weight" : ""}`} key={set.setNumber}>
+                    <strong>{set.setNumber}</strong>
+                    <input aria-label={`Repeticiones reales de la serie ${set.setNumber}`} type="number" min="0" max="10000" inputMode="numeric" value={set.actualReps ?? ""} onChange={(event) => setSetPerformance((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, actualReps: event.target.value === "" ? null : Number(event.target.value) } : item))} />
+                    {exercise.supportsWeight && <input aria-label={`Peso de la serie ${set.setNumber}`} type="number" min="0" max="99999" step="0.25" inputMode="decimal" value={set.weight ?? ""} onChange={(event) => setSetPerformance((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, weight: event.target.value === "" ? null : Number(event.target.value) } : item))} />}
+                    <input aria-label={`RIR de la serie ${set.setNumber}`} type="number" min="0" max="10" inputMode="numeric" value={set.rir ?? ""} onChange={(event) => setSetPerformance((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, rir: event.target.value === "" ? null : Number(event.target.value) } : item))} />
+                    <input aria-label={`Segundos por repetición de la serie ${set.setNumber}`} type="number" min="0.01" max="600" step="0.1" inputMode="decimal" value={set.secondsPerRep ?? ""} onChange={(event) => setSetPerformance((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, secondsPerRep: event.target.value === "" ? null : Number(event.target.value) } : item))} />
+                    <button type="button" className={`ep-set-check${set.completedAt ? " complete" : ""}`} aria-label={`Completar serie ${set.setNumber}`} onClick={() => completeSet(index)}><Check size={16} /></button>
+                  </div>
+                ))}
+                <button type="button" className="ep-primary ep-save-performance" onClick={savePerformance}><Check size={16} /> Guardar series</button>
+                {restRemaining !== null && fixedRestSeconds > 0 && (
+                  <div className="ep-rest-timer" role="timer"><span>Descanso fijo</span><strong>{String(Math.floor(restRemaining / 60)).padStart(2, "0")}:{String(restRemaining % 60).padStart(2, "0")}</strong><button type="button" onClick={() => setRestRemaining(null)}>Saltar</button></div>
+                )}
+              </div>
+            )}
             <div className="ep-muscles">
               <span className="ep-eyebrow">MÚSCULOS IMPLICADOS</span>
-              <MuscleMap muscles={exercise.muscles} compact />
+              <MuscleMap muscles={exercise.muscles} focus={exercise.muscleFocus} compact />
             </div>
           </aside>
         </div>

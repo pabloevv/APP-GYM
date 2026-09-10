@@ -17,6 +17,10 @@ Puedes copiar `.env.example` como `.env` para cambiar la configuración:
 ```dotenv
 PORT=3001
 CORS_ORIGINS=http://localhost:5173
+GOOGLE_DRIVE_API_KEY=tu_clave_de_api
+HORIZONTAL_FOLDER_ID=1M7P3M_fGk-NcP8nM6I8CWImgM-AD20Y4
+VERTICAL_FOLDER_ID=1guoZ-uIDa5UgMZ_oUuyQal2xhHlIJqn1
+SYNC_VIDEOS_ON_START=true
 ```
 
 `CORS_ORIGINS` admite varios orígenes separados por coma. El valor `*` permite cualquier origen y solo se recomienda para desarrollo.
@@ -24,7 +28,24 @@ CORS_ORIGINS=http://localhost:5173
 ## API v1
 
 - `GET /api/v1/health`: comprueba el estado del servicio.
+- `GET /api/v1/auth/session`: devuelve la sesión o indica que falta el alta inicial.
+- `POST /api/v1/auth/setup`: crea una única cuenta administradora para Pablo.
+- `POST /api/v1/auth/login` y `POST /api/v1/auth/logout`: administran la sesión segura.
 - `GET /api/v1/app-data`: obtiene rutinas y progreso.
 - `PUT /api/v1/app-data`: reemplaza el estado persistido después de validarlo.
+- `GET /api/v1/exercises`: consulta el catálogo normalizado.
+- `POST /api/v1/exercises` y `PUT /api/v1/exercises/:id`: administran ejercicios; requieren rol `admin`.
+- `POST /api/v1/videos/sync`: vuelve a leer Drive y sincroniza todos los vídeos.
 
-El contrato OpenAPI está en `openapi.yaml`. Los datos se guardan en `data/app-data.json`; si no existe, se crea desde `data/default-plan.json`.
+Al arrancar, el backend lee las subcarpetas públicas de Drive, empareja sus nombres con los
+ejercicios (incluidas abreviaturas como `incl.`, `manc.` y `máq.`) y guarda todas las tomas.
+Las rutinas importadas después también reciben automáticamente el catálogo ya cargado. Define
+`SYNC_VIDEOS_ON_START=false` únicamente si quieres ejecutar `npm run sync-videos` de forma manual.
+
+El contrato OpenAPI está en `openapi.yaml`. En Docker, `db/schema.sql` crea el catálogo relacional,
+usuarios, sesiones, rutinas y registros por serie. La proyección JSON compatible se inicializa desde
+`data/app-data.json` o `data/default-plan.json`. Las repeticiones reales, peso, RIR y segundos por
+repetición también quedan en tablas relacionales. El descanso principal de 90 segundos es una regla
+fija de la aplicación, no un dato persistido en la rutina.
+Al ejecutar el backend localmente sin `PGHOST` ni `DATABASE_URL`, se conserva el almacenamiento
+JSON para facilitar el desarrollo.

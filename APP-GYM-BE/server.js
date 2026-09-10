@@ -1,9 +1,17 @@
 import express from "express";
-import { readAppData, writeAppData } from "./data-store.js";
+import { authStatus, login, logout, requireAdmin, requireAuth, setupAdmin } from "./auth.js";
+import { createCatalogExercise, importDriveCatalog, listCatalogExercises, updateCatalogExercise } from "./catalog-store.js";
+import { checkDataStore, closeDataStore, readAppData, writeAppData } from "./data-store.js";
+import { applyDriveVideos, flattenDriveCatalog, loadDriveVideoCatalog, syncDriveVideos } from "./video-sync.js";
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
 const apiPrefix = "/api/v1";
+const driveConfigured = Boolean(
+  process.env.GOOGLE_DRIVE_API_KEY &&
+    (process.env.HORIZONTAL_FOLDER_ID || process.env.VERTICAL_FOLDER_ID),
+);
+let driveCatalog = null;
 const configuredOrigins = (process.env.CORS_ORIGINS || "*")
   .split(",")
   .map((origin) => origin.trim())
@@ -22,10 +30,12 @@ app.use((request, response, next) => {
   const origin = request.headers.origin;
   const allowsAnyOrigin = configuredOrigins.includes("*");
   const originIsAllowed = origin && configuredOrigins.includes(origin);
-  if (allowsAnyOrigin) response.setHeader("Access-Control-Allow-Origin", "*");
+  if (allowsAnyOrigin && origin) response.setHeader("Access-Control-Allow-Origin", origin);
+  else if (allowsAnyOrigin) response.setHeader("Access-Control-Allow-Origin", "*");
   else if (originIsAllowed) response.setHeader("Access-Control-Allow-Origin", origin);
+  response.setHeader("Access-Control-Allow-Credentials", "true");
   response.setHeader("Vary", "Origin");
-  response.setHeader("Access-Control-Allow-Methods", "GET, PUT, OPTIONS");
+  response.setHeader("Access-Control-Allow-Methods", "GET, PUT, POST, OPTIONS");
   response.setHeader("Access-Control-Allow-Headers", "Content-Type");
   if (request.method === "OPTIONS") return response.sendStatus(204);
   next();
@@ -40,24 +50,101 @@ app.get("/", (_request, response) => {
     status: "ok",
     endpoints: [
       `GET ${apiPrefix}/health`,
+      `GET ${apiPrefix}/auth/session`,
       `GET ${apiPrefix}/app-data`,
       `PUT ${apiPrefix}/app-data`,
+      `POST ${apiPrefix}/videos/sync`,
     ],
   });
 });
-app.get(`${apiPrefix}/health`, (_request, response) => response.json({ status: "ok" }));
-app.get(`${apiPrefix}/app-data`, async (_request, response, next) => {
+app.get(`${apiPrefix}/auth/session`, async (request, response, next) => {
   try {
-    response.json(await readAppData());
+    response.json(await authStatus(request));
   } catch (error) {
     next(error);
   }
 });
-app.put(`${apiPrefix}/app-data`, async (request, response, next) => {
+app.post(`${apiPrefix}/auth/setup`, async (request, response, next) => {
   try {
-    response.json(await writeAppData(request.body));
+    response.status(201).json({ user: await setupAdmin(request, response, request.body) });
   } catch (error) {
     response.status(400);
+    next(error);
+  }
+});
+app.post(`${apiPrefix}/auth/login`, async (request, response, next) => {
+  try {
+    response.json({ user: await login(request, response, request.body) });
+  } catch (error) {
+    response.status(401);
+    next(error);
+  }
+});
+app.post(`${apiPrefix}/auth/logout`, async (request, response, next) => {
+  try {
+    await logout(request, response);
+    response.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+});
+app.get(`${apiPrefix}/health`, async (_request, response, next) => {
+  try {
+    const storage = await checkDataStore();
+    response.json({ status: "ok", storage });
+  } catch (error) {
+    response.status(503);
+    next(error);
+  }
+});
+app.get(`${apiPrefix}/app-data`, requireAuth, async (request, response, next) => {
+  try {
+    response.json(await readAppData(request.user.id));
+  } catch (error) {
+    next(error);
+  }
+});
+app.put(`${apiPrefix}/app-data`, requireAuth, async (request, response, next) => {
+  try {
+    let data = request.body;
+    // Las rutinas recién importadas reciben el catálogo ya cargado sin otra acción.
+    if (driveCatalog) data = (await applyDriveVideos(data, driveCatalog)).data;
+    response.json(await writeAppData(data, request.user.id));
+  } catch (error) {
+    response.status(400);
+    next(error);
+  }
+});
+app.post(`${apiPrefix}/videos/sync`, requireAuth, requireAdmin, async (_request, response, next) => {
+  try {
+    const result = await syncDriveVideos();
+    driveCatalog = result.catalog;
+    const database = await importDriveCatalog(flattenDriveCatalog(driveCatalog));
+    response.json({ ...result.report, database });
+  } catch (error) {
+    next(error);
+  }
+});
+app.get(`${apiPrefix}/exercises`, requireAuth, async (request, response, next) => {
+  try {
+    response.json(await listCatalogExercises({ search: request.query.search, status: request.query.status }));
+  } catch (error) {
+    next(error);
+  }
+});
+app.post(`${apiPrefix}/exercises`, requireAuth, requireAdmin, async (request, response, next) => {
+  try {
+    response.status(201).json(await createCatalogExercise(request.body, request.user.id));
+  } catch (error) {
+    response.status(400);
+    next(error);
+  }
+});
+app.put(`${apiPrefix}/exercises/:id`, requireAuth, requireAdmin, async (request, response, next) => {
+  try {
+    response.json(await updateCatalogExercise(request.params.id, request.body, request.user.id));
+  } catch (error) {
+    response.status(error?.message === "El ejercicio no existe." ? 404 : 400);
     next(error);
   }
 });
@@ -88,12 +175,37 @@ server.on("error", (error) => {
 });
 server.on("close", () => console.log("API detenida."));
 
+if (driveConfigured && process.env.SYNC_VIDEOS_ON_START !== "false") {
+  void (async () => {
+    try {
+      driveCatalog = await loadDriveVideoCatalog({
+        apiKey: process.env.GOOGLE_DRIVE_API_KEY,
+        horizontalFolderId: process.env.HORIZONTAL_FOLDER_ID,
+        verticalFolderId: process.env.VERTICAL_FOLDER_ID,
+      });
+      const database = await importDriveCatalog(flattenDriveCatalog(driveCatalog));
+      const result = await syncDriveVideos({ catalog: driveCatalog });
+      console.log(
+        `Drive sincronizado: ${database.folders} carpetas, ${database.videos} vídeos y ${result.report.matchedExercises}/${result.report.uniqueExercises} ejercicios del plan.`,
+      );
+    } catch (error) {
+      console.error("No se pudo sincronizar Google Drive al iniciar:", error);
+    }
+  })();
+}
+
 let shuttingDown = false;
 function shutdown(signal) {
   if (shuttingDown) return;
   shuttingDown = true;
   console.log(`${signal} recibido. Cerrando API y liberando el puerto ${port}…`);
-  server.close(() => process.exit(0));
+  server.close(async () => {
+    try {
+      await closeDataStore();
+    } finally {
+      process.exit(0);
+    }
+  });
   server.closeAllConnections?.();
   setTimeout(() => {
     console.error("Cierre forzado tras 5 segundos.");

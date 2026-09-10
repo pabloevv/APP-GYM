@@ -26,6 +26,7 @@ export interface ExerciseVideo {
 
 export interface Exercise {
   id: string;
+  catalogId?: string;
   name: string;
   sets: number | null;
   reps: string | null;
@@ -37,6 +38,48 @@ export interface Exercise {
   muscles: MuscleGroup[];
   notes: string | null;
   videos: ExerciseVideo[];
+  techniqueExplanation?: string;
+  techniqueSteps?: string[];
+  recommendations?: string[];
+  muscleFocus?: MuscleFocus[];
+  supportsWeight?: boolean;
+  targetWeight?: number | null;
+  weightUnit?: "kg" | "lb";
+}
+
+export interface MuscleFocus {
+  code: MuscleGroup;
+  name?: string;
+  focus: "primary" | "secondary" | "stabilizer";
+  emphasis: number;
+}
+
+export interface CatalogExercise {
+  id: string;
+  name: string;
+  normalizedName: string;
+  techniqueExplanation: string;
+  techniqueSteps: string[];
+  recommendations: string[];
+  material: string[];
+  estimatedMinutes: number;
+  status: "active" | "draft" | "archived";
+  aliases: string[];
+  muscleFocus: MuscleFocus[];
+  muscles: MuscleGroup[];
+  videos: ExerciseVideo[];
+  supportsWeight: boolean;
+  weightUnit: "kg" | "lb";
+}
+
+export interface ExerciseSetPerformance {
+  setNumber: number;
+  actualReps: number | null;
+  weight: number | null;
+  weightUnit: "kg" | "lb";
+  rir: number | null;
+  secondsPerRep: number | null;
+  completedAt?: string;
 }
 
 export interface WorkoutSection {

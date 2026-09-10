@@ -1,23 +1,32 @@
-import { useState } from "react";
-import { ArrowLeft, Plus, Trash2, Save } from "lucide-react";
-import type { Plan, WorkoutDay } from "../types";
+import { useState, type FormEvent } from "react";
+import { ArrowLeft, Check, Pencil, Plus, Trash2, Save } from "lucide-react";
+import type { CatalogExercise, Exercise, Plan, SectionId, WorkoutDay } from "../types";
 import { categories } from "../lib/storage";
 import { createId } from "../lib/id";
+import { Modal } from "./Modal";
 
 export function FullPlanEditor({
   plan: initialPlan,
   onSave,
   onCancel,
-  onDelete
+  onDelete,
+  catalog,
 }: {
   plan: Plan;
   onSave: (plan: Plan) => void;
   onCancel: () => void;
   onDelete: (id: string) => void;
+  catalog: CatalogExercise[];
 }) {
   const [plan, setPlan] = useState<Plan>(initialPlan);
   const [deletingDay, setDeletingDay] = useState<string | null>(null);
   const [deletingPlan, setDeletingPlan] = useState(false);
+  const [deletingExercise, setDeletingExercise] = useState<string | null>(null);
+  const [exerciseEditor, setExerciseEditor] = useState<{
+    dayId: string;
+    sectionId: SectionId;
+    exercise?: Exercise;
+  } | null>(null);
   
   function updateDay(dayId: string, updater: (d: WorkoutDay) => WorkoutDay) {
     setPlan({
@@ -58,6 +67,95 @@ export function FullPlanEditor({
     }));
     setPlan({ ...plan, days: nextDays });
     setDeletingDay(null);
+  }
+
+  function recalculateDay(day: WorkoutDay, sections = day.sections): WorkoutDay {
+    const recalculatedSections = sections.map((section) => ({
+      ...section,
+      estimatedMinutes: section.exercises.reduce(
+        (total, exercise) => total + exercise.estimatedMinutes,
+        0,
+      ),
+      durationIsEstimated: true,
+    }));
+    const exercises = recalculatedSections.flatMap((section) => section.exercises);
+    return {
+      ...day,
+      sections: recalculatedSections,
+      estimatedMinutes: recalculatedSections.reduce(
+        (total, section) => total + section.estimatedMinutes,
+        0,
+      ),
+      durationIsEstimated: true,
+      material: [...new Set(exercises.flatMap((exercise) => exercise.material))],
+      muscles: [...new Set(exercises.flatMap((exercise) => exercise.muscles))],
+      materialIsInferred: exercises.some((exercise) => exercise.materialIsInferred),
+    };
+  }
+
+  function saveExercise(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!exerciseEditor) return;
+    const fields = new FormData(event.currentTarget);
+    const existing = exerciseEditor.exercise;
+    const selected = catalog.find(({ id }) => id === String(fields.get("catalogId")));
+    if (!selected) return;
+    const exercise: Exercise = {
+      id: existing?.id || `exercise-${createId()}`,
+      catalogId: selected.id,
+      name: selected.name,
+      sets: fields.get("sets") ? Number(fields.get("sets")) : null,
+      reps: String(fields.get("reps") || "").trim() || null,
+      restSeconds: null,
+      estimatedMinutes: Number(fields.get("minutes") || 5),
+      durationIsEstimated: true,
+      material: selected.material,
+      materialIsInferred: false,
+      muscles: selected.muscles,
+      notes: String(fields.get("notes") || "").trim() || null,
+      videos: selected.videos,
+      techniqueExplanation: selected.techniqueExplanation,
+      techniqueSteps: selected.techniqueSteps,
+      recommendations: selected.recommendations,
+      muscleFocus: selected.muscleFocus,
+      supportsWeight: selected.supportsWeight,
+      targetWeight: fields.get("targetWeight") ? Number(fields.get("targetWeight")) : null,
+      weightUnit: selected.weightUnit,
+    };
+    if (!exercise.name) return;
+    setPlan({
+      ...plan,
+      days: plan.days.map((day) => {
+        if (day.id !== exerciseEditor.dayId) return day;
+        const sections = day.sections.map((section) => {
+          if (section.id !== exerciseEditor.sectionId) return section;
+          return {
+            ...section,
+            exercises: existing
+              ? section.exercises.map((item) => (item.id === existing.id ? exercise : item))
+              : [...section.exercises, exercise],
+          };
+        });
+        return recalculateDay(day, sections);
+      }),
+    });
+    setExerciseEditor(null);
+  }
+
+  function removeExercise(dayId: string, sectionId: SectionId, exerciseId: string) {
+    setPlan({
+      ...plan,
+      days: plan.days.map((day) => {
+        if (day.id !== dayId) return day;
+        const sections = day.sections.map((section) =>
+          section.id === sectionId
+            ? { ...section, exercises: section.exercises.filter(({ id }) => id !== exerciseId) }
+            : section,
+        );
+        return recalculateDay(day, sections);
+      }),
+    });
+    setDeletingExercise(null);
   }
 
   return (
@@ -143,10 +241,98 @@ export function FullPlanEditor({
               )}
             </div>
             {!day.isRest && (
-              <div style={{ marginTop: '0.8rem', fontSize: '0.85rem', color: '#666' }}>
-                {day.sections.reduce((acc, s) => acc + s.exercises.length, 0)} ejercicios añadidos. 
-                (Usa la vista de tu plan para modificar ejercicios, series y repeticiones).
-              </div>
+              <details className="plan-editor-day-details">
+                <summary>
+                  Gestionar ejercicios ({day.sections.reduce((total, section) => total + section.exercises.length, 0)})
+                </summary>
+                <div className="plan-editor-sections">
+                  {day.sections.map((section) => (
+                  <section key={section.id} className="plan-editor-section">
+                    <header>
+                      <div>
+                        <span>{section.title}</span>
+                        <small>{section.exercises.length} ejercicios</small>
+                      </div>
+                      <button
+                        type="button"
+                        className="icon-button"
+                        aria-label={`Añadir ejercicio a ${section.title} del día ${day.day}`}
+                        onClick={() =>
+                          setExerciseEditor({ dayId: day.id, sectionId: section.id })
+                        }
+                      >
+                        <Plus size={16} />
+                      </button>
+                    </header>
+                    {section.exercises.length ? (
+                      <div className="plan-editor-exercises">
+                        {section.exercises.map((exercise) => {
+                          const deleteKey = `${day.id}:${exercise.id}`;
+                          return (
+                            <div className="plan-editor-exercise" key={exercise.id}>
+                              <div>
+                                <strong>{exercise.name}</strong>
+                                <small>
+                                  {exercise.sets ?? "—"} series · {exercise.reps || "—"} rep. ·{" "}
+                                  {exercise.videos.length} vistas
+                                </small>
+                              </div>
+                              <div className="plan-editor-exercise-actions">
+                                <button
+                                  type="button"
+                                  className="icon-button"
+                                  aria-label={`Editar ${exercise.name}`}
+                                  title="Editar ejercicio"
+                                  onClick={() =>
+                                    setExerciseEditor({
+                                      dayId: day.id,
+                                      sectionId: section.id,
+                                      exercise,
+                                    })
+                                  }
+                                >
+                                  <Pencil size={14} />
+                                </button>
+                                {deletingExercise === deleteKey ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="text-button"
+                                      onClick={() => setDeletingExercise(null)}
+                                    >
+                                      Cancelar
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="text-button danger-text"
+                                      onClick={() => removeExercise(day.id, section.id, exercise.id)}
+                                    >
+                                      Confirmar
+                                    </button>
+                                  </>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="icon-button danger-text"
+                                    aria-label={`Eliminar ${exercise.name}`}
+                                    title="Eliminar ejercicio"
+                                    onClick={() => setDeletingExercise(deleteKey)}
+                                  >
+                                    <Trash2 size={14} />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="plan-editor-empty">Esta sección no tiene ejercicios.</p>
+                    )}
+                    </section>
+                  ))}
+                </div>
+              </details>
             )}
           </div>
         ))}
@@ -177,6 +363,73 @@ export function FullPlanEditor({
           <Save size={18} /> Guardar cambios
         </button>
       </div>
+      {exerciseEditor && (
+        <Modal
+          title={exerciseEditor.exercise ? "Editar ejercicio" : "Añadir ejercicio"}
+          onClose={() => setExerciseEditor(null)}
+        >
+          <form className="exercise-form" onSubmit={saveExercise}>
+            <label className="field">
+              Ejercicio del catálogo
+              <select name="catalogId" required defaultValue={exerciseEditor.exercise?.catalogId || ""}>
+                <option value="" disabled>Selecciona un ejercicio</option>
+                {catalog.filter(({ status }) => status === "active").map((exercise) => (
+                  <option key={exercise.id} value={exercise.id}>{exercise.name}</option>
+                ))}
+              </select>
+            </label>
+            <div className="form-grid">
+              <label className="field">
+                Series
+                <input
+                  name="sets"
+                  type="number"
+                  min="1"
+                  max="100"
+                  defaultValue={exerciseEditor.exercise?.sets || ""}
+                  placeholder="Sin especificar"
+                />
+              </label>
+              <label className="field">
+                Repeticiones
+                <input
+                  name="reps"
+                  maxLength={40}
+                  defaultValue={exerciseEditor.exercise?.reps || ""}
+                  placeholder="Ej. 10–12"
+                />
+              </label>
+              <label className="field">
+                Duración estimada (min)
+                <input
+                  name="minutes"
+                  type="number"
+                  required
+                  min="1"
+                  max="240"
+                  defaultValue={exerciseEditor.exercise?.estimatedMinutes || 5}
+                />
+              </label>
+            </div>
+            <label className="field">Peso objetivo (opcional)
+              <input name="targetWeight" type="number" min="0" max="99999" step="0.25" defaultValue={exerciseEditor.exercise?.targetWeight ?? ""} placeholder="Se usa la unidad configurada en el catálogo" />
+            </label>
+            <label className="field">
+              Notas
+              <textarea
+                name="notes"
+                maxLength={1000}
+                rows={3}
+                defaultValue={exerciseEditor.exercise?.notes || ""}
+                placeholder="Indicaciones de tu plan…"
+              />
+            </label>
+            <button className="primary-button full-width" type="submit">
+              <Check size={17} /> Guardar ejercicio
+            </button>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }

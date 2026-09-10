@@ -1,0 +1,179 @@
+import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
+import { ensureSchema, getPool, postgresEnabled } from "./database.js";
+import { comparablePersonName } from "./exercise-normalizer.js";
+
+const scrypt = promisify(scryptCallback);
+const cookieName = "pulso_session";
+const sessionDays = Math.max(1, Math.min(90, Number(process.env.SESSION_DAYS) || 30));
+const requiredAdminName = comparablePersonName(process.env.ADMIN_FULL_NAME || "Pablo Valenciano Vargas");
+
+function publicUser(row) {
+  return { id: row.id, fullName: row.full_name, username: row.username, role: row.role };
+}
+
+function parseCookies(header = "") {
+  return Object.fromEntries(
+    header.split(";").map((item) => item.trim()).filter(Boolean).map((item) => {
+      const separator = item.indexOf("=");
+      return [decodeURIComponent(item.slice(0, separator)), decodeURIComponent(item.slice(separator + 1))];
+    }),
+  );
+}
+
+function tokenHash(token) {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+async function passwordHash(password) {
+  const salt = randomBytes(16);
+  const derived = await scrypt(password, salt, 64, { N: 16_384, r: 8, p: 1 });
+  return `scrypt$16384$8$1$${salt.toString("base64")}$${Buffer.from(derived).toString("base64")}`;
+}
+
+async function passwordMatches(password, encoded) {
+  try {
+    const [algorithm, n, r, p, salt, expected] = String(encoded).split("$");
+    if (algorithm !== "scrypt") return false;
+    const expectedBuffer = Buffer.from(expected, "base64");
+    const actual = Buffer.from(await scrypt(password, Buffer.from(salt, "base64"), expectedBuffer.length, {
+      N: Number(n), r: Number(r), p: Number(p),
+    }));
+    return expectedBuffer.length === actual.length && timingSafeEqual(expectedBuffer, actual);
+  } catch {
+    return false;
+  }
+}
+
+function secureCookie(request) {
+  return process.env.COOKIE_SECURE === "true" || request.headers["x-forwarded-proto"] === "https";
+}
+
+function setSessionCookie(request, response, token, expiresAt) {
+  response.cookie(cookieName, token, {
+    httpOnly: true,
+    secure: secureCookie(request),
+    sameSite: "strict",
+    path: "/",
+    expires: expiresAt,
+  });
+}
+
+function clearSessionCookie(request, response) {
+  response.clearCookie(cookieName, { httpOnly: true, secure: secureCookie(request), sameSite: "strict", path: "/" });
+}
+
+async function createSession(request, response, userId) {
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + sessionDays * 86_400_000);
+  await getPool().query(
+    `INSERT INTO user_sessions (user_id, token_hash, expires_at, user_agent, ip_address)
+     VALUES ($1,$2,$3,$4,$5)`,
+    [userId, tokenHash(token), expiresAt, String(request.headers["user-agent"] || "").slice(0, 500), request.ip || null],
+  );
+  setSessionCookie(request, response, token, expiresAt);
+}
+
+export async function getRequestUser(request) {
+  if (!postgresEnabled) {
+    return { id: "local-development", fullName: "Pablo Valenciano Vargas", username: "pablo", role: "admin" };
+  }
+  await ensureSchema();
+  const token = parseCookies(request.headers.cookie)[cookieName];
+  if (!token) return null;
+  const result = await getPool().query(
+    `SELECT u.id, u.full_name, u.username, u.role
+       FROM user_sessions s JOIN app_users u ON u.id = s.user_id
+      WHERE s.token_hash = $1 AND s.expires_at > now() AND u.is_active = true`,
+    [tokenHash(token)],
+  );
+  return result.rows[0] ? publicUser(result.rows[0]) : null;
+}
+
+export async function authStatus(request) {
+  if (!postgresEnabled) return { setupRequired: false, user: await getRequestUser(request) };
+  await ensureSchema();
+  const count = await getPool().query("SELECT count(*)::integer AS count FROM app_users");
+  return { setupRequired: count.rows[0].count === 0, user: await getRequestUser(request) };
+}
+
+export async function setupAdmin(request, response, input) {
+  if (!postgresEnabled) throw new Error("La configuración inicial requiere PostgreSQL.");
+  await ensureSchema();
+  const fullName = String(input.fullName || "").trim();
+  const username = String(input.username || "").trim();
+  const password = String(input.password || "");
+  const setupToken = String(input.setupToken || "");
+  const expectedToken = process.env.ADMIN_SETUP_TOKEN || "";
+  if (!expectedToken) throw new Error("Falta ADMIN_SETUP_TOKEN en la configuración del servidor.");
+  const actual = Buffer.from(setupToken);
+  const expected = Buffer.from(expectedToken);
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) throw new Error("El código de configuración no es válido.");
+  if (comparablePersonName(fullName) !== requiredAdminName) throw new Error("El administrador inicial debe ser Pablo Valenciano Vargas.");
+  if (!/^[A-Za-z0-9._-]{3,50}$/.test(username)) throw new Error("El usuario debe tener entre 3 y 50 caracteres válidos.");
+  if (password.length < 12 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password)) {
+    throw new Error("La contraseña debe tener al menos 12 caracteres, mayúscula, minúscula y número.");
+  }
+  const client = await getPool().connect();
+  let user;
+  try {
+    await client.query("BEGIN");
+    await client.query("LOCK TABLE app_users IN EXCLUSIVE MODE");
+    if ((await client.query("SELECT 1 FROM app_users LIMIT 1")).rowCount) throw new Error("La cuenta inicial ya fue creada.");
+    const result = await client.query(
+      `INSERT INTO app_users (full_name, username, password_hash, role)
+       VALUES ($1,$2,$3,'admin') RETURNING id, full_name, username, role`,
+      [fullName, username, await passwordHash(password)],
+    );
+    user = result.rows[0];
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+  await createSession(request, response, user.id);
+  return publicUser(user);
+}
+
+export async function login(request, response, input) {
+  if (!postgresEnabled) return getRequestUser(request);
+  await ensureSchema();
+  const username = String(input.username || "").trim();
+  const result = await getPool().query(
+    "SELECT id, full_name, username, role, password_hash FROM app_users WHERE username = $1 AND is_active = true",
+    [username],
+  );
+  const user = result.rows[0];
+  const valid = user && await passwordMatches(String(input.password || ""), user.password_hash);
+  if (!valid) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    throw new Error("Usuario o contraseña incorrectos.");
+  }
+  await getPool().query("UPDATE app_users SET last_login_at = now() WHERE id = $1", [user.id]);
+  await createSession(request, response, user.id);
+  return publicUser(user);
+}
+
+export async function logout(request, response) {
+  const token = parseCookies(request.headers.cookie)[cookieName];
+  if (postgresEnabled && token) await getPool().query("DELETE FROM user_sessions WHERE token_hash = $1", [tokenHash(token)]);
+  clearSessionCookie(request, response);
+}
+
+export async function requireAuth(request, response, next) {
+  try {
+    const user = await getRequestUser(request);
+    if (!user) return response.status(401).json({ error: "Debes iniciar sesión." });
+    request.user = user;
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
+export function requireAdmin(request, response, next) {
+  if (request.user?.role !== "admin") return response.status(403).json({ error: "Este espacio es exclusivo del administrador." });
+  next();
+}
