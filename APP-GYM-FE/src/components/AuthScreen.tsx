@@ -42,19 +42,20 @@ export function AuthScreen({ status, onAuthenticated }: { status: AuthStatus; on
         <form onSubmit={submit}>
           {status.setupRequired && (
             <label className="field">Nombre completo
-              <span><UserRound size={17} /><input name="fullName" defaultValue="Pablo Valenciano Vargas" required autoComplete="name" /></span>
+              <span><UserRound size={17} /><input name="fullName" defaultValue="Pablo Valenciano" required autoComplete="name" /></span>
             </label>
           )}
           <label className="field">Usuario
-            <span><UserRound size={17} /><input name="username" required minLength={3} maxLength={50} autoComplete="username" /></span>
+            <span><UserRound size={17} /><input name="username" defaultValue={status.setupRequired ? "pabloe2v" : ""} placeholder="pabloe2v" required minLength={3} maxLength={50} autoComplete="username" /></span>
           </label>
           <label className="field">Contraseña
             <span><LockKeyhole size={17} /><input name="password" type="password" required minLength={12} autoComplete={status.setupRequired ? "new-password" : "current-password"} /></span>
+            {status.setupRequired && <small>Mínimo 12 caracteres (incluye mayúscula, minúscula y número).</small>}
           </label>
-          {status.setupRequired && (
+          {status.setupRequired && status.requiresSetupToken && (
             <label className="field">Código de configuración
               <span><LockKeyhole size={17} /><input name="setupToken" type="password" required autoComplete="off" /></span>
-              <small>Es el valor privado de ADMIN_SETUP_TOKEN configurado en Docker.</small>
+              <small>Es el valor privado de ADMIN_SETUP_TOKEN configurado en el servidor.</small>
             </label>
           )}
           {error && <p className="auth-error" role="alert">{error}</p>}

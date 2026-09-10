@@ -1,0 +1,337 @@
+import { useState } from "react";
+import {
+  ArrowLeftRight,
+  ChevronDown,
+  ChevronUp,
+  GripVertical,
+  Layers,
+  Sparkles,
+  X,
+} from "lucide-react";
+import type { CatalogExercise, Exercise } from "../types";
+import {
+  detectEquipment,
+  findAlternativeExercises,
+} from "../lib/exercise-alternatives";
+import { ExerciseThumb } from "./ExerciseThumb";
+import { muscleLabels } from "./MuscleMap";
+import "./reorder-modal.css";
+
+interface ReorderExercisesModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  exercises: Exercise[];
+  catalog: CatalogExercise[];
+  allPlanExercises?: Exercise[];
+  allDayExercises?: Exercise[];
+  onSave: (reordered: Exercise[]) => void;
+  title?: string;
+}
+
+export function ReorderExercisesModal({
+  isOpen,
+  onClose,
+  exercises,
+  catalog,
+  allPlanExercises = [],
+  allDayExercises = [],
+  onSave,
+  title = "Reordenar ejercicios",
+}: ReorderExercisesModalProps) {
+  const [items, setItems] = useState<Exercise[]>(() => [...exercises]);
+  const [replacingIndex, setReplacingIndex] = useState<number | null>(null);
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+
+  if (!isOpen) return null;
+
+  // Move item up
+  const moveUp = (index: number) => {
+    if (index <= 0) return;
+    setItems((current) => {
+      const next = [...current];
+      const temp = next[index - 1];
+      next[index - 1] = next[index];
+      next[index] = temp;
+      return next;
+    });
+  };
+
+  // Move item down
+  const moveDown = (index: number) => {
+    if (index >= items.length - 1) return;
+    setItems((current) => {
+      const next = [...current];
+      const temp = next[index + 1];
+      next[index + 1] = next[index];
+      next[index] = temp;
+      return next;
+    });
+  };
+
+  // Drag and drop handlers
+  const handleDragStart = (index: number) => {
+    setDraggedIndex(index);
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    if (dragOverIndex !== index) {
+      setDragOverIndex(index);
+    }
+  };
+
+  const handleDrop = (index: number) => {
+    if (draggedIndex === null || draggedIndex === index) {
+      setDraggedIndex(null);
+      setDragOverIndex(null);
+      return;
+    }
+
+    setItems((current) => {
+      const next = [...current];
+      const [draggedItem] = next.splice(draggedIndex, 1);
+      next.splice(index, 0, draggedItem);
+      return next;
+    });
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
+
+  // Apply alternative selection
+  const handleSelectAlternative = (candidate: CatalogExercise) => {
+    if (replacingIndex === null) return;
+    setItems((current) => {
+      const next = [...current];
+      const original = next[replacingIndex];
+      next[replacingIndex] = {
+        ...original,
+        catalogId: candidate.id,
+        name: candidate.name,
+        material: candidate.material || [],
+        muscles: candidate.muscles || [],
+        muscleFocus: candidate.muscleFocus || [],
+        videos: candidate.videos || [],
+        techniqueExplanation: candidate.techniqueExplanation,
+        techniqueSteps: candidate.techniqueSteps,
+        recommendations: candidate.recommendations,
+        supportsWeight: candidate.supportsWeight,
+        weightUnit: candidate.weightUnit || original.weightUnit || "kg",
+      };
+      return next;
+    });
+    setReplacingIndex(null);
+  };
+
+  const handleSave = () => {
+    onSave(items);
+    onClose();
+  };
+
+  const exerciseToReplace =
+    replacingIndex !== null ? items[replacingIndex] : null;
+
+  const excludeList =
+    allDayExercises.length > 0 ? allDayExercises : items;
+
+  const alternatives = exerciseToReplace
+    ? findAlternativeExercises(
+        exerciseToReplace,
+        catalog,
+        allPlanExercises,
+        excludeList,
+      )
+    : [];
+
+  return (
+    <div className="ep-reorder-overlay" onClick={onClose}>
+      <div
+        className="ep-reorder-modal"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
+        <header className="ep-reorder-header">
+          <h2>{title}</h2>
+          <button
+            type="button"
+            className="ep-icon-button ep-reorder-close"
+            onClick={onClose}
+            aria-label="Cerrar ventana de reordenar"
+          >
+            <X size={20} />
+          </button>
+        </header>
+
+        <div className="ep-reorder-list">
+          {items.map((ex, index) => {
+            const isDragging = draggedIndex === index;
+            const isDragOver = dragOverIndex === index;
+
+            return (
+              <div
+                key={`${ex.id}-${index}`}
+                className={`ep-reorder-item${isDragging ? " is-dragging" : ""}${isDragOver ? " is-drag-over" : ""}`}
+                draggable
+                onDragStart={() => handleDragStart(index)}
+                onDragOver={(e) => handleDragOver(e, index)}
+                onDrop={() => handleDrop(index)}
+                onDragEnd={() => {
+                  setDraggedIndex(null);
+                  setDragOverIndex(null);
+                }}
+              >
+                <div
+                  className="ep-reorder-handle"
+                  title="Arrastra para reordenar"
+                >
+                  <GripVertical size={18} />
+                </div>
+
+                <div className="ep-reorder-num">{index + 1}</div>
+
+                <div className="ep-reorder-thumb">
+                  <ExerciseThumb exercise={ex} fallbackIconSize={20} />
+                </div>
+
+                <div className="ep-reorder-name-col">
+                  <strong>{ex.name}</strong>
+                  <span className="ep-reorder-badge">
+                    {detectEquipment(ex.name, ex.material)}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  className="ep-reorder-swap-btn"
+                  title="Ver ejercicios alternativos"
+                  aria-label={`Ver ejercicios alternativos para ${ex.name}`}
+                  onClick={() => setReplacingIndex(index)}
+                >
+                  <ArrowLeftRight size={16} />
+                </button>
+
+                <div className="ep-reorder-chevrons">
+                  <button
+                    type="button"
+                    disabled={index === 0}
+                    onClick={() => moveUp(index)}
+                    aria-label={`Mover ${ex.name} hacia arriba`}
+                  >
+                    <ChevronUp size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={index === items.length - 1}
+                    onClick={() => moveDown(index)}
+                    aria-label={`Mover ${ex.name} hacia abajo`}
+                  >
+                    <ChevronDown size={15} />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <footer className="ep-reorder-footer">
+          <button
+            type="button"
+            className="ep-reorder-btn-cancel"
+            onClick={onClose}
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            className="ep-reorder-btn-save"
+            onClick={handleSave}
+          >
+            Guardar
+          </button>
+        </footer>
+
+        {/* Modal de Ejercicios Alternativos */}
+        {exerciseToReplace && (
+          <div
+            className="ep-alternatives-overlay"
+            onClick={() => setReplacingIndex(null)}
+          >
+            <div
+              className="ep-alternatives-modal"
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Ejercicios Alternativos"
+            >
+              <header className="ep-alternatives-header">
+                <div>
+                  <h2>Ejercicios Alternativos</h2>
+                  <p className="ep-alternatives-sub">
+                    Alternativas para{" "}
+                    <strong>{exerciseToReplace.name}</strong>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="ep-icon-button ep-alternatives-close"
+                  onClick={() => setReplacingIndex(null)}
+                  aria-label="Cerrar alternativas"
+                >
+                  <X size={20} />
+                </button>
+              </header>
+
+              <div className="ep-alternatives-list">
+                {alternatives.length > 0 ? (
+                  alternatives.map((alt) => {
+                    const equipment = detectEquipment(alt.name, alt.material);
+
+                    return (
+                      <button
+                        key={alt.id}
+                        type="button"
+                        className="ep-alternative-card"
+                        onClick={() => handleSelectAlternative(alt)}
+                      >
+                        <div className="ep-alternative-thumb">
+                          <ExerciseThumb exercise={alt} fallbackIconSize={22} />
+                        </div>
+                        <div className="ep-alternative-info">
+                          <strong>{alt.name}</strong>
+                          <div className="ep-alternative-meta">
+                            <span className="ep-alt-pill">{equipment}</span>
+                            {alt.muscles && alt.muscles.length > 0 && (
+                              <span className="ep-alt-pill ep-alt-pill--subtle">
+                                {alt.muscles
+                                  .slice(0, 2)
+                                  .map((m) => muscleLabels[m] || m)
+                                  .join(", ")}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="ep-alternative-action">
+                          <Sparkles size={16} />
+                        </div>
+                      </button>
+                    );
+                  })
+                ) : (
+                  <div className="ep-alternatives-empty">
+                    <Layers size={32} />
+                    <p>
+                      No se encontraron alternativas directas en el catálogo
+                      para este ejercicio.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

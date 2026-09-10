@@ -100,24 +100,28 @@ a svg {
   display: flex;
   flex-direction: column;
   border-right: 1px solid var(--line);
-  padding: 35px 21px 21px;
+  padding: 22px 16px 14px;
   background: #151716;
   z-index: 30;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
 }
 .brand {
   font-family: "Manrope", sans-serif;
-  font-size: 34px;
+  font-size: 30px;
   font-weight: 800;
   letter-spacing: -1.5px;
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding-left: 10px;
-  margin-bottom: 62px;
+  gap: 8px;
+  padding-left: 8px;
+  margin-bottom: 22px;
+  flex-shrink: 0;
 }
 .brand-symbol {
-  width: 35px;
-  height: 39px;
+  width: 32px;
+  height: 36px;
   display: grid;
   place-items: center;
   color: var(--green);
@@ -131,21 +135,23 @@ a svg {
   letter-spacing: 1.8px;
   font-weight: 600;
   color: #727a71;
-  padding-left: 16px;
-  margin-bottom: 17px;
+  padding-left: 12px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
 }
 .sidebar nav {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 5px;
+  flex-shrink: 0;
 }
 .nav-item {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 13px;
-  min-height: 49px;
-  padding: 12px 15px;
+  gap: 12px;
+  min-height: 42px;
+  padding: 10px 14px;
   border: 1px solid transparent;
   border-radius: 9px;
   background: transparent;
@@ -170,27 +176,29 @@ a svg {
   margin-left: auto;
 }
 .sidebar-plan {
-  margin: 48px 7px 25px;
-  padding: 20px 15px;
+  margin: 18px 2px 14px;
+  padding: 14px 12px;
   background: linear-gradient(135deg, #20261d, #191c18);
   border: 1px solid #30372b;
   border-radius: 12px;
+  flex-shrink: 0;
 }
 .sidebar-plan-icon {
   color: var(--green);
-  margin-bottom: 14px;
+  margin-bottom: 8px;
 }
 .sidebar-plan p {
   font-family: "Manrope", sans-serif;
-  font-size: 13px;
-  line-height: 1.7;
+  font-size: 12px;
+  line-height: 1.45;
   font-weight: 600;
+  margin: 0;
 }
 .sidebar-plan > span {
   display: block;
   color: #8c9585;
-  font-size: 11px;
-  margin-top: 6px;
+  font-size: 10px;
+  margin-top: 4px;
 }
 .mini-progress {
   height: 4px;
@@ -206,8 +214,8 @@ a svg {
   transition: width 0.4s;
 }
 .sidebar-plan .mini-progress {
-  margin-top: 24px;
-  margin-bottom: 9px;
+  margin-top: 12px;
+  margin-bottom: 6px;
 }
 .sidebar-plan small {
   font-size: 9px;
@@ -215,7 +223,9 @@ a svg {
 }
 .import-nav {
   font-size: 12px;
-  margin-bottom: 22px;
+  min-height: 40px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
 }
 .import-nav > svg:last-child {
   margin-left: auto;
@@ -223,33 +233,36 @@ a svg {
 .sidebar-footer {
   margin-top: auto;
   border-top: 1px solid var(--line);
-  padding-top: 21px;
+  padding-top: 14px;
   display: flex;
   gap: 10px;
   align-items: center;
+  flex-shrink: 0;
 }
 .avatar {
-  width: 33px;
-  height: 33px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: #353d2e;
   color: #d0d7bf;
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 700;
   flex-shrink: 0;
 }
 .sidebar-footer strong {
-  font-size: 10px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
   display: block;
-  margin-bottom: 5px;
+  margin-bottom: 3px;
+  color: #e2e8dd;
 }
 .sidebar-footer > div > span {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 8px;
+  font-size: 9px;
   color: #80877b;
   white-space: nowrap;
 }
@@ -951,10 +964,37 @@ main {
   border: 1px solid #3b4731;
   background: radial-gradient(ellipse at 55% 50%, #425136, #242c20 80%);
   color: #879f70;
+  overflow: hidden;
+  padding: 0;
 }
 .exercise-row:nth-child(2n) .exercise-thumbnail {
   background: radial-gradient(ellipse at 55% 50%, #465043, #282e25 80%);
   color: #90a087;
+}
+.exercise-thumb-box {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: inherit;
+  overflow: hidden;
+}
+.exercise-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.exercise-thumb-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, transparent 45%, rgba(0, 0, 0, 0.6) 100%);
+  pointer-events: none;
+}
+.exercise-thumb-fallback {
+  color: inherit;
 }
 .exercise-number {
   position: absolute;
@@ -3868,4 +3908,33 @@ main {
   .catalog-video-row { grid-template-columns: 1fr 1fr 40px; }
   .catalog-video-row input[aria-label="Enlace del vídeo"] { grid-column: 1 / -1; grid-row: 2; }
   .catalog-video-row .icon-button { grid-column: 3; grid-row: 1; }
+}
+
+.section-intro {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.reorder-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  background: #202621;
+  border: 1px solid #384337;
+  border-radius: 20px;
+  color: #cfd8ca;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+.reorder-trigger-btn:hover {
+  background: #29322a;
+  border-color: #63e5b7;
+  color: #ffffff;
 }

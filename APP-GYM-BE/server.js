@@ -149,6 +149,30 @@ app.put(`${apiPrefix}/exercises/:id`, requireAuth, requireAdmin, async (request,
   }
 });
 
+app.get(`${apiPrefix}/drive/thumbnail/:fileId`, async (request, response) => {
+  const { fileId } = request.params;
+  if (!/^[\w-]+$/.test(fileId)) return response.status(400).end();
+  try {
+    const upstream = await fetch(`https://lh3.googleusercontent.com/d/${fileId}=s320`);
+    if (upstream.ok) {
+      response.setHeader("Content-Type", upstream.headers.get("content-type") || "image/jpeg");
+      response.setHeader("Cache-Control", "public, max-age=86400, immutable");
+      const buffer = Buffer.from(await upstream.arrayBuffer());
+      return response.send(buffer);
+    }
+    const fallback = await fetch(`https://drive.google.com/thumbnail?id=${fileId}&sz=w320`);
+    if (fallback.ok) {
+      response.setHeader("Content-Type", fallback.headers.get("content-type") || "image/jpeg");
+      response.setHeader("Cache-Control", "public, max-age=86400, immutable");
+      const buffer = Buffer.from(await fallback.arrayBuffer());
+      return response.send(buffer);
+    }
+    return response.status(404).end();
+  } catch {
+    response.status(502).end();
+  }
+});
+
 app.use((request, response) => {
   response.status(404).json({ error: `Ruta no encontrada: ${request.method} ${request.originalUrl}` });
 });

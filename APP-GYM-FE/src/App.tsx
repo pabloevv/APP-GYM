@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Activity,
   ArrowDown,
+  ArrowLeftRight,
   ArrowRight,
   BarChart3,
   CalendarDays,
@@ -52,6 +53,8 @@ import { ImportPanel } from "./components/ImportPanel";
 import { Modal } from "./components/Modal";
 import { MuscleMap } from "./components/MuscleMap";
 import { ExercisePlayer } from "./components/ExercisePlayer";
+import { ExerciseThumb } from "./components/ExerciseThumb";
+import { ReorderExercisesModal } from "./components/ReorderExercisesModal";
 import { FullPlanEditor } from "./components/FullPlanEditor";
 import { AuthScreen } from "./components/AuthScreen";
 import { ExerciseCatalogAdmin } from "./components/ExerciseCatalogAdmin";
@@ -81,6 +84,7 @@ function App() {
   const [search, setSearch] = useState("");
   const [finishOpen, setFinishOpen] = useState(false);
   const [planInfoOpen, setPlanInfoOpen] = useState(false);
+  const [dayReorderOpen, setDayReorderOpen] = useState(false);
   const [planEditor, setPlanEditor] = useState<Plan | null>(null);
   const [deletingLibraryPlanId, setDeletingLibraryPlanId] = useState<string | null>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -133,6 +137,9 @@ function App() {
   const section =
     day.sections.find((s) => s.id === activeSection) || day.sections[1];
   const allExercises = day.sections.flatMap((s) => s.exercises);
+  const fullPlanExercises = plan?.days
+    ? plan.days.flatMap((d) => (d.sections || []).flatMap((s) => s.exercises || []))
+    : [];
   const selectedIsDone = Boolean(currentProgress.completedAt);
 
   function notify(message: string) {
@@ -158,6 +165,39 @@ function App() {
       ...data,
       plans: data.plans.map((p) => (p.id === next.id ? next : p)),
     });
+  }
+  function handleUpdateExercises(updatedExercises: Exercise[], sectionId?: string) {
+    const targetSectionId =
+      sectionId ||
+      day.sections.find((s) =>
+        s.exercises.some((e) => updatedExercises.some((u) => u.id === e.id)),
+      )?.id ||
+      section.id;
+
+    const nextSections = day.sections.map((s) => {
+      if (s.id === targetSectionId) {
+        return {
+          ...s,
+          exercises: updatedExercises,
+        };
+      }
+      return s;
+    });
+
+    const allSecExs = nextSections.flatMap((s) => s.exercises);
+    const nextDay = {
+      ...day,
+      sections: nextSections,
+      muscles: [...new Set(allSecExs.flatMap((e) => e.muscles || []))],
+      material: [...new Set(allSecExs.flatMap((e) => e.material || []))],
+    };
+
+    const nextDays = plan.days.map((d) => (d.id === day.id ? nextDay : d));
+    const nextPlan = { ...plan, days: nextDays };
+
+    if (updatePlan(nextPlan)) {
+      notify("Orden de ejercicios actualizado correctamente.");
+    }
   }
   function navigate(next: Page) {
     setPage(next);
@@ -318,7 +358,17 @@ function App() {
           <Plus size={16} />
         </button>
         <div className="sidebar-footer">
-          <span className="avatar">PV</span>
+          <span className="avatar">
+            {currentUser.fullName
+              ? currentUser.fullName
+                  .split(" ")
+                  .filter(Boolean)
+                  .map((w) => w[0])
+                  .join("")
+                  .slice(0, 2)
+                  .toUpperCase()
+              : "PV"}
+          </span>
           <div>
             <strong>{currentUser.fullName}</strong>
             <span>
@@ -626,18 +676,11 @@ function App() {
                         className="start-button"
                         onClick={() => {
                           setStarted(true);
-                          setActiveSection(
-                            day.sections.find((s) => s.exercises.length)?.id ||
-                              "main",
-                          );
-                          setTimeout(
-                            () =>
-                              sectionRef.current?.scrollIntoView({
-                                behavior: "smooth",
-                                block: "start",
-                              }),
-                            30,
-                          );
+                          const allDayExs = day.sections.flatMap((s) => s.exercises);
+                          const nextPending = allDayExs.find((e) => !currentProgress.exercises.includes(e.id)) || allDayExs[0];
+                          if (nextPending) {
+                            setPlayerExercise(nextPending);
+                          }
                         }}
                       >
                         <Play size={18} fill="currentColor" />
@@ -705,6 +748,17 @@ function App() {
                               {section.exercises.length} ejercicios
                             </div>
                           </div>
+                          {section.exercises.length > 1 && (
+                            <button
+                              type="button"
+                              className="reorder-trigger-btn"
+                              title="Reordenar ejercicios o cambiar alternativas"
+                              onClick={() => setDayReorderOpen(true)}
+                            >
+                              <ArrowLeftRight size={14} />
+                              <span>Reordenar</span>
+                            </button>
+                          )}
                         </div>
                         {section.exercises.length ? (
                           <div className="exercise-list">
@@ -722,13 +776,12 @@ function App() {
                                     aria-label={`Ver vídeo de ${exercise.name}`}
                                     onClick={() => setPlayerExercise(exercise)}
                                   >
-                                    <span className="exercise-number">
-                                      {String(index + 1).padStart(2, "0")}
-                                    </span>
-                                    <Dumbbell size={23} strokeWidth={1.4} />
-                                    <span className="thumbnail-play">
-                                      <Play size={9} fill="currentColor" />
-                                    </span>
+                                    <ExerciseThumb
+                                      exercise={exercise}
+                                      number={index + 1}
+                                      showPlayBadge
+                                      fallbackIconSize={23}
+                                    />
                                   </button>
                                   <button
                                     className="exercise-info"
@@ -1419,9 +1472,34 @@ function App() {
           exercise={playerExercise}
           performance={currentProgress.sets?.[playerExercise.id]}
           onSavePerformance={(sets) => saveExercisePerformance(playerExercise, sets)}
-          fixedRestSeconds={section.id === "main" ? 90 : 0}
+          fixedRestSeconds={
+            (day.sections.find((s) => s.exercises.some((e) => e.id === playerExercise.id))?.id || section.id) === "main"
+              ? 90
+              : 0
+          }
           onClose={() => setPlayerExercise(null)}
           editable={false}
+          allExercises={allExercises}
+          catalog={catalog}
+          allPlanExercises={fullPlanExercises}
+          onUpdateExercises={(reordered) => handleUpdateExercises(reordered)}
+          onSelectExercise={(nextEx) => setPlayerExercise(nextEx)}
+          onCompleteDay={finishDay}
+          blockTitle={
+            day.sections.find((s) => s.exercises.some((e) => e.id === playerExercise.id))?.title || "Principal"
+          }
+        />
+      )}
+      {dayReorderOpen && (
+        <ReorderExercisesModal
+          isOpen={dayReorderOpen}
+          onClose={() => setDayReorderOpen(false)}
+          exercises={section.exercises}
+          catalog={catalog}
+          allPlanExercises={fullPlanExercises}
+          allDayExercises={allExercises}
+          onSave={(reordered) => handleUpdateExercises(reordered, section.id)}
+          title={`Reordenar ${section.title.toLowerCase()}`}
         />
       )}
       {finishOpen && (

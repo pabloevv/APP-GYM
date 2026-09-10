@@ -11,6 +11,7 @@ export interface SessionUser {
 export interface AuthStatus {
   setupRequired: boolean;
   user: SessionUser | null;
+  requiresSetupToken?: boolean;
 }
 
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3001/api/v1").replace(/\/$/, "");
@@ -29,7 +30,7 @@ export function fetchAuthStatus() {
   return request<AuthStatus>("/auth/session");
 }
 
-export function setupAdmin(input: { fullName: string; username: string; password: string; setupToken: string }) {
+export function setupAdmin(input: { fullName: string; username: string; password: string; setupToken?: string }) {
   return request<{ user: SessionUser }>("/auth/setup", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
   });

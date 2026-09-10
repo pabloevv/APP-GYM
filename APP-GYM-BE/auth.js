@@ -91,10 +91,14 @@ export async function getRequestUser(request) {
 }
 
 export async function authStatus(request) {
-  if (!postgresEnabled) return { setupRequired: false, user: await getRequestUser(request) };
+  if (!postgresEnabled) return { setupRequired: false, user: await getRequestUser(request), requiresSetupToken: false };
   await ensureSchema();
   const count = await getPool().query("SELECT count(*)::integer AS count FROM app_users");
-  return { setupRequired: count.rows[0].count === 0, user: await getRequestUser(request) };
+  return {
+    setupRequired: count.rows[0].count === 0,
+    user: await getRequestUser(request),
+    requiresSetupToken: Boolean(process.env.ADMIN_SETUP_TOKEN),
+  };
 }
 
 export async function setupAdmin(request, response, input) {
@@ -103,14 +107,32 @@ export async function setupAdmin(request, response, input) {
   const fullName = String(input.fullName || "").trim();
   const username = String(input.username || "").trim();
   const password = String(input.password || "");
-  const setupToken = String(input.setupToken || "");
-  const expectedToken = process.env.ADMIN_SETUP_TOKEN || "";
-  if (!expectedToken) throw new Error("Falta ADMIN_SETUP_TOKEN en la configuración del servidor.");
-  const actual = Buffer.from(setupToken);
-  const expected = Buffer.from(expectedToken);
-  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) throw new Error("El código de configuración no es válido.");
-  if (comparablePersonName(fullName) !== requiredAdminName) throw new Error("El administrador inicial debe ser Pablo Valenciano Vargas.");
-  if (!/^[A-Za-z0-9._-]{3,50}$/.test(username)) throw new Error("El usuario debe tener entre 3 y 50 caracteres válidos.");
+  const setupToken = String(input.setupToken || "").trim();
+  const expectedToken = (process.env.ADMIN_SETUP_TOKEN || "").trim();
+
+  // Si ADMIN_SETUP_TOKEN está configurado en el servidor/Docker, se exige y valida
+  if (expectedToken) {
+    if (!setupToken) throw new Error("Se requiere el código de configuración ADMIN_SETUP_TOKEN.");
+    const actual = Buffer.from(setupToken);
+    const expected = Buffer.from(expectedToken);
+    if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
+      throw new Error("El código de configuración no es válido.");
+    }
+  }
+
+  const normInput = comparablePersonName(fullName);
+  const isValidAdminName =
+    normInput === "pablo valenciano" ||
+    normInput === "pablo valenciano vargas" ||
+    normInput.startsWith("pablo valenciano") ||
+    normInput === requiredAdminName;
+
+  if (!isValidAdminName) {
+    throw new Error("El administrador inicial debe ser Pablo Valenciano.");
+  }
+  if (!/^[A-Za-z0-9._-]{3,50}$/.test(username)) {
+    throw new Error("El usuario debe tener entre 3 y 50 caracteres válidos (letras, números, puntos, guiones).");
+  }
   if (password.length < 12 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password)) {
     throw new Error("La contraseña debe tener al menos 12 caracteres, mayúscula, minúscula y número.");
   }

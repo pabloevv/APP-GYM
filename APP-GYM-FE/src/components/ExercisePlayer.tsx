@@ -1,20 +1,27 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   AlertCircle,
+  ArrowLeft,
+  ArrowLeftRight,
+  ArrowRight,
   ArrowUpRight,
   Check,
   Clock3,
+  Coffee,
   Dumbbell,
   Maximize2,
+  Pause,
   Pencil,
+  Play,
   Plus,
   Repeat2,
   Trash2,
   Video,
   X,
 } from "lucide-react";
-import type { Exercise, ExerciseSetPerformance, ExerciseVideo } from "../types";
+import type { CatalogExercise, Exercise, ExerciseSetPerformance, ExerciseVideo } from "../types";
 import { MuscleMap } from "./MuscleMap";
+import { ReorderExercisesModal } from "./ReorderExercisesModal";
 import { createId } from "../lib/id";
 import "./exercise.css";
 
@@ -26,6 +33,13 @@ interface ExercisePlayerProps {
   performance?: ExerciseSetPerformance[];
   onSavePerformance?: (sets: ExerciseSetPerformance[]) => boolean;
   fixedRestSeconds?: number;
+  allExercises?: Exercise[];
+  onSelectExercise?: (exercise: Exercise) => void;
+  onCompleteDay?: () => void;
+  blockTitle?: string;
+  catalog?: CatalogExercise[];
+  allPlanExercises?: Exercise[];
+  onUpdateExercises?: (exercises: Exercise[]) => void;
 }
 
 type VideoSource = { type: "file" | "youtube" | "drive"; src: string };
@@ -109,6 +123,13 @@ export function ExercisePlayer({
   performance = emptyPerformance,
   onSavePerformance,
   fixedRestSeconds = 0,
+  allExercises,
+  onSelectExercise,
+  onCompleteDay,
+  blockTitle = "Principal",
+  catalog = [],
+  allPlanExercises,
+  onUpdateExercises,
 }: ExercisePlayerProps) {
   const headingId = useId();
   const labelOptionsId = useId();
@@ -132,18 +153,73 @@ export function ExercisePlayer({
   const [playbackError, setPlaybackError] = useState("");
   const [persistenceError, setPersistenceError] = useState("");
   const [notice, setNotice] = useState("");
-  const makePerformance = () => Array.from({ length: Math.max(1, exercise.sets || 1) }, (_, index) =>
-    performance.find((item) => item.setNumber === index + 1) || {
-      setNumber: index + 1,
-      actualReps: null,
-      weight: null,
-      weightUnit: exercise.weightUnit || "kg",
-      rir: null,
-      secondsPerRep: null,
-    },
-  );
+  const [activeTab, setActiveTab] = useState<"registro" | "tecnica" | "historial">("registro");
+  const [lastCompletedIndex, setLastCompletedIndex] = useState<number | null>(null);
+  const [reorderOpen, setReorderOpen] = useState(false);
+
+  const handleSaveReordered = (newExercises: Exercise[]) => {
+    if (onUpdateExercises) {
+      onUpdateExercises(newExercises);
+    }
+    const currentStillExists = newExercises.find((e) => e.id === exercise.id);
+    if (!currentStillExists) {
+      const replacement =
+        currentIndex >= 0 && currentIndex < newExercises.length
+          ? newExercises[currentIndex]
+          : newExercises[0];
+      if (replacement && onSelectExercise) {
+        onSelectExercise(replacement);
+      }
+    }
+  };
+
+  const currentIndex = allExercises
+    ? allExercises.findIndex((item) => item.id === exercise.id)
+    : -1;
+  const totalCount = allExercises ? allExercises.length : 0;
+  const prevExercise =
+    currentIndex > 0 && allExercises ? allExercises[currentIndex - 1] : null;
+  const nextExercise =
+    currentIndex >= 0 && allExercises && currentIndex < totalCount - 1
+      ? allExercises[currentIndex + 1]
+      : null;
+  const progressPercent =
+    totalCount > 0 ? Math.round(((currentIndex + 1) / totalCount) * 100) : 0;
+
+  const parseRoutineReps = (repsStr: string | null) => {
+    if (!repsStr) return 12;
+    const match = repsStr.match(/\d+/);
+    return match ? parseInt(match[0], 10) || 12 : 12;
+  };
+  const defaultReps = parseRoutineReps(exercise.reps);
+
+  const makePerformance = () =>
+    Array.from({ length: Math.max(1, exercise.sets || 1) }, (_, index) => {
+      const existing = performance.find((item) => item.setNumber === index + 1);
+      return (
+        existing || {
+          setNumber: index + 1,
+          actualReps: defaultReps,
+          weight: null,
+          weightUnit: exercise.weightUnit || "kg",
+          rir: null,
+          secondsPerRep: null,
+        }
+      );
+    });
+
   const [setPerformance, setSetPerformance] = useState<ExerciseSetPerformance[]>(makePerformance);
   const [restRemaining, setRestRemaining] = useState<number | null>(null);
+  const [restPaused, setRestPaused] = useState(false);
+  const [elapsedSetSeconds, setElapsedSetSeconds] = useState(0);
+  const [setTimerPaused, setSetTimerPaused] = useState(false);
+  const lastExerciseIdRef = useRef(exercise.id);
+
+  const activeSetIndex = setPerformance.findIndex((s) => !s.completedAt);
+  const allSetsCompleted =
+    setPerformance.length > 0 &&
+    setPerformance.every((s) => Boolean(s.completedAt));
+
   const selected = videos.find((video) => video.id === selectedId) ?? videos[0];
   const source = selected ? resolveVideoUrl(selected.url) : null;
   const currentFormatVideos = selected
@@ -163,15 +239,64 @@ export function ExercisePlayer({
     );
   }, [exercise.id, exercise.videos]);
 
+  // Only re-initialize performance and reset timers when the exercise ID actually changes
   useEffect(() => {
-    setSetPerformance(makePerformance());
-  }, [exercise.id, exercise.sets, exercise.weightUnit, performance]);
+    if (lastExerciseIdRef.current !== exercise.id) {
+      lastExerciseIdRef.current = exercise.id;
+      setSetPerformance(makePerformance());
+      setRestRemaining(null);
+      setRestPaused(false);
+      setLastCompletedIndex(null);
+      setElapsedSetSeconds(0);
+      setSetTimerPaused(false);
+    }
+  }, [exercise.id]);
 
+  // Active set stopwatch (measures how long the user takes doing the set)
   useEffect(() => {
-    if (restRemaining === null || restRemaining <= 0) return;
-    const timer = window.setInterval(() => setRestRemaining((value) => value === null ? null : Math.max(0, value - 1)), 1_000);
+    if (activeSetIndex === -1 || restRemaining !== null || setTimerPaused) return;
+    const timer = window.setInterval(() => {
+      setElapsedSetSeconds((prev) => prev + 1);
+    }, 1000);
     return () => window.clearInterval(timer);
-  }, [restRemaining]);
+  }, [activeSetIndex, restRemaining, setTimerPaused]);
+
+  // Rest countdown timer
+  useEffect(() => {
+    if (restRemaining === null || restRemaining <= 0 || restPaused) return;
+    const timer = window.setInterval(
+      () => setRestRemaining((value) => (value === null ? null : Math.max(0, value - 1))),
+      1_000,
+    );
+    return () => window.clearInterval(timer);
+  }, [restRemaining, restPaused]);
+
+  // Automatic advance to next exercise after rest finishes when exercise is fully completed
+  useEffect(() => {
+    if (restRemaining === 0) {
+      setRestRemaining(null);
+      if (allSetsCompleted) {
+        if (nextExercise && onSelectExercise) {
+          onSelectExercise(nextExercise);
+        } else if (!nextExercise && onCompleteDay) {
+          onCompleteDay();
+          onClose();
+        }
+      }
+    }
+  }, [restRemaining, allSetsCompleted, nextExercise, onSelectExercise, onCompleteDay, onClose]);
+
+  function skipRest() {
+    setRestRemaining(null);
+    if (allSetsCompleted) {
+      if (nextExercise && onSelectExercise) {
+        onSelectExercise(nextExercise);
+      } else if (!nextExercise && onCompleteDay) {
+        onCompleteDay();
+        onClose();
+      }
+    }
+  }
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -386,14 +511,50 @@ export function ExercisePlayer({
     }
   }
 
+  const formatSeconds = (secs: number | null | undefined) => {
+    if (secs == null) return "--";
+    const m = Math.floor(secs / 60);
+    const s = Math.floor(secs % 60);
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  };
+
   function completeSet(index: number) {
-    if (!onSavePerformance) return;
-    const updated = setPerformance.map((set, itemIndex) => itemIndex === index ? { ...set, completedAt: new Date().toISOString() } : set);
-    if (onSavePerformance(updated)) {
-      setSetPerformance(updated);
-      if (fixedRestSeconds > 0) setRestRemaining(fixedRestSeconds);
-      setNotice(`Serie ${index + 1} guardada.`);
+    const secondsTaken =
+      activeSetIndex === index && elapsedSetSeconds > 0
+        ? elapsedSetSeconds
+        : setPerformance[index]?.secondsPerRep || 30;
+    const actualRepsValue = setPerformance[index]?.actualReps ?? defaultReps;
+
+    const updated = setPerformance.map((set, itemIndex) =>
+      itemIndex === index
+        ? {
+            ...set,
+            actualReps: actualRepsValue,
+            secondsPerRep: secondsTaken,
+            completedAt: new Date().toISOString(),
+          }
+        : set,
+    );
+    setSetPerformance(updated);
+    setLastCompletedIndex(index);
+    setElapsedSetSeconds(0);
+    const restSecs = fixedRestSeconds > 0 ? fixedRestSeconds : 90;
+    setRestRemaining(restSecs);
+    setRestPaused(false);
+
+    if (onSavePerformance) {
+      onSavePerformance(updated);
     }
+    const allNowDone = updated.length > 0 && updated.every((s) => Boolean(s.completedAt));
+    if (allNowDone) {
+      setNotice(`¡Ejercicio completado! Descansa antes de pasar al siguiente.`);
+    } else {
+      setNotice(`Serie ${index + 1} completada.`);
+    }
+  }
+
+  function toggleSetTimer() {
+    setSetTimerPaused((prev) => !prev);
   }
 
   return (
@@ -412,20 +573,62 @@ export function ExercisePlayer({
         tabIndex={-1}
       >
         <header className="ep-header">
-          <div>
-            <span className="ep-eyebrow">TU ENTRENAMIENTO</span>
-            <h2 id={headingId}>{exercise.name}</h2>
+          <div className="ep-header-left">
+            {prevExercise && onSelectExercise && (
+              <button
+                type="button"
+                className="ep-icon-button ep-prev-btn"
+                aria-label={`Ejercicio anterior: ${prevExercise.name}`}
+                onClick={() => onSelectExercise(prevExercise)}
+              >
+                <ArrowLeft size={18} />
+              </button>
+            )}
+            <div>
+              <span className="ep-eyebrow">
+                Bloque: <strong>{blockTitle}</strong> {currentIndex >= 0 ? `${currentIndex + 1}º ejer.` : ""}
+              </span>
+              <h2 id={headingId}>{exercise.name}</h2>
+            </div>
           </div>
-          <button
-            ref={closeButtonRef}
-            type="button"
-            className="ep-icon-button ep-close"
-            aria-label="Cerrar ejercicio"
-            onClick={onClose}
-          >
-            <X size={22} />
-          </button>
+          <div className="ep-header-right">
+            {allExercises && allExercises.length > 1 && (
+              <button
+                type="button"
+                className="ep-reorder-trigger-btn"
+                title="Reordenar ejercicios o cambiar por alternativas"
+                onClick={() => setReorderOpen(true)}
+              >
+                <ArrowLeftRight size={15} />
+                <span>Reordenar</span>
+              </button>
+            )}
+            <button
+              ref={closeButtonRef}
+              type="button"
+              className="ep-icon-button ep-close"
+              aria-label="Cerrar ejercicio"
+              onClick={onClose}
+            >
+              <X size={22} />
+            </button>
+          </div>
         </header>
+
+        {totalCount > 0 && (
+          <div className="ep-between-progress">
+            <span className="ep-progress-nums">
+              {String(currentIndex + 1).padStart(2, "0")}|{String(totalCount).padStart(2, "0")}
+            </span>
+            <div className="ep-progress-track">
+              <div
+                className="ep-progress-fill"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+            <span className="ep-progress-pct">{progressPercent}%</span>
+          </div>
+        )}
         <div className="ep-layout">
           <div className="ep-main">
             <div
@@ -676,89 +879,402 @@ export function ExercisePlayer({
             )}
           </div>
           <aside className="ep-details" aria-label="Detalles del ejercicio">
-            <div className="ep-detail-heading">
-              <span className="ep-eyebrow">EL MOVIMIENTO</span>
-              <h3>Conoce tu ejercicio</h3>
+            <div className="ep-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "registro"}
+                className={`ep-tab ${activeTab === "registro" ? "active" : ""}`}
+                onClick={() => setActiveTab("registro")}
+              >
+                Registro
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "tecnica"}
+                className={`ep-tab ${activeTab === "tecnica" ? "active" : ""}`}
+                onClick={() => setActiveTab("tecnica")}
+              >
+                Técnica
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "historial"}
+                className={`ep-tab ${activeTab === "historial" ? "active" : ""}`}
+                onClick={() => setActiveTab("historial")}
+              >
+                Historial
+              </button>
             </div>
-            <dl className="ep-stats">
-              <div>
-                <dt>
-                  <Repeat2 size={17} />
-                  Series
-                </dt>
-                <dd>{exercise.sets ?? "Sin especificar"}</dd>
-              </div>
-              <div>
-                <dt>
-                  <Dumbbell size={17} />
-                  Repeticiones
-                </dt>
-                <dd>{exercise.reps || "Sin especificar"}</dd>
-              </div>
-              <div>
-                <dt>
-                  <Clock3 size={17} />
-                  Descanso
-                </dt>
-                <dd>{fixedRestSeconds === 90 ? "1 min 30 s" : "Según el bloque"}</dd>
-              </div>
-            </dl>
-            <div className="ep-material">
-              <span className="ep-eyebrow">MATERIAL NECESARIO</span>
-              <p>
-                {exercise.material.length
-                  ? exercise.material.join(" · ")
-                  : "Sin especificar"}
-              </p>
-              {exercise.materialIsInferred && (
-                <span className="ep-field-help">
-                  Orientativo según el ejercicio
-                </span>
-              )}
-            </div>
-            {exercise.notes && (
-              <div className="ep-notes">
-                <span className="ep-eyebrow">INDICACIONES DEL PLAN</span>
-                <p>{exercise.notes}</p>
-              </div>
-            )}
-            {exercise.techniqueExplanation && (
-              <div className="ep-notes"><span className="ep-eyebrow">TÉCNICA</span><p>{exercise.techniqueExplanation}</p></div>
-            )}
-            {!!exercise.techniqueSteps?.length && (
-              <div className="ep-technique"><span className="ep-eyebrow">PASO A PASO</span><ol>{exercise.techniqueSteps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}</ol></div>
-            )}
-            {!!exercise.recommendations?.length && (
-              <div className="ep-technique"><span className="ep-eyebrow">RECOMENDACIONES</span><ul>{exercise.recommendations.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul></div>
-            )}
-            {!editable && onSavePerformance && (
-              <div className="ep-performance">
-                <span className="ep-eyebrow">RESULTADO REAL POR SERIE</span>
-                {exercise.targetWeight != null && <p className="ep-field-help">Carga objetivo: {exercise.targetWeight} {exercise.weightUnit || "kg"}</p>}
-                <div className={`ep-performance-head${exercise.supportsWeight ? " has-weight" : ""}`}><span>Set</span><span>Reps</span>{exercise.supportsWeight && <span>{exercise.weightUnit || "kg"}</span>}<span>RIR</span><span>s/rep</span><span /></div>
-                {setPerformance.map((set, index) => (
-                  <div className={`ep-performance-row${exercise.supportsWeight ? " has-weight" : ""}`} key={set.setNumber}>
-                    <strong>{set.setNumber}</strong>
-                    <input aria-label={`Repeticiones reales de la serie ${set.setNumber}`} type="number" min="0" max="10000" inputMode="numeric" value={set.actualReps ?? ""} onChange={(event) => setSetPerformance((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, actualReps: event.target.value === "" ? null : Number(event.target.value) } : item))} />
-                    {exercise.supportsWeight && <input aria-label={`Peso de la serie ${set.setNumber}`} type="number" min="0" max="99999" step="0.25" inputMode="decimal" value={set.weight ?? ""} onChange={(event) => setSetPerformance((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, weight: event.target.value === "" ? null : Number(event.target.value) } : item))} />}
-                    <input aria-label={`RIR de la serie ${set.setNumber}`} type="number" min="0" max="10" inputMode="numeric" value={set.rir ?? ""} onChange={(event) => setSetPerformance((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, rir: event.target.value === "" ? null : Number(event.target.value) } : item))} />
-                    <input aria-label={`Segundos por repetición de la serie ${set.setNumber}`} type="number" min="0.01" max="600" step="0.1" inputMode="decimal" value={set.secondsPerRep ?? ""} onChange={(event) => setSetPerformance((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, secondsPerRep: event.target.value === "" ? null : Number(event.target.value) } : item))} />
-                    <button type="button" className={`ep-set-check${set.completedAt ? " complete" : ""}`} aria-label={`Completar serie ${set.setNumber}`} onClick={() => completeSet(index)}><Check size={16} /></button>
+
+            {activeTab === "registro" && (
+              <>
+                <dl className="ep-stats">
+                  <div>
+                    <dt>
+                      <Repeat2 size={17} />
+                      Series
+                    </dt>
+                    <dd>{exercise.sets ?? "Sin especificar"}</dd>
                   </div>
-                ))}
-                <button type="button" className="ep-primary ep-save-performance" onClick={savePerformance}><Check size={16} /> Guardar series</button>
-                {restRemaining !== null && fixedRestSeconds > 0 && (
-                  <div className="ep-rest-timer" role="timer"><span>Descanso fijo</span><strong>{String(Math.floor(restRemaining / 60)).padStart(2, "0")}:{String(restRemaining % 60).padStart(2, "0")}</strong><button type="button" onClick={() => setRestRemaining(null)}>Saltar</button></div>
+                  <div>
+                    <dt>
+                      <Dumbbell size={17} />
+                      Repeticiones
+                    </dt>
+                    <dd>{exercise.reps || "Sin especificar"}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <Clock3 size={17} />
+                      Descanso
+                    </dt>
+                    <dd>{fixedRestSeconds === 90 ? "1 min 30 s" : "Según el bloque"}</dd>
+                  </div>
+                </dl>
+
+                {!editable && onSavePerformance && (
+                  <div className="ep-performance">
+                    <span className="ep-eyebrow">RESULTADO REAL POR SERIE</span>
+                    {exercise.targetWeight != null && (
+                      <p className="ep-field-help">
+                        Carga objetivo: {exercise.targetWeight} {exercise.weightUnit || "kg"}
+                      </p>
+                    )}
+                    <div className="ep-performance-head">
+                      <span>Set</span>
+                      <span>Reps</span>
+                      <span>KG</span>
+                      <span>RIR</span>
+                      <span />
+                    </div>
+                    {setPerformance.map((set, index) => {
+                      const isActiveSet = activeSetIndex === index && restRemaining === null;
+                      const isRestingThisSet = restRemaining !== null && lastCompletedIndex === index;
+                      const timeDisplay = isActiveSet
+                        ? formatSeconds(elapsedSetSeconds)
+                        : set.completedAt
+                          ? formatSeconds(set.secondsPerRep)
+                          : "--";
+
+                      return (
+                        <div className={`ep-set-card${isActiveSet ? " is-active" : ""}`} key={set.setNumber}>
+                          <div className="ep-performance-row">
+                            <strong>{set.setNumber}</strong>
+                            <input
+                              aria-label={`Repeticiones reales de la serie ${set.setNumber}`}
+                              type="number"
+                              min="0"
+                              max="10000"
+                              inputMode="numeric"
+                              value={set.actualReps ?? defaultReps}
+                              onChange={(event) =>
+                                setSetPerformance((current) =>
+                                  current.map((item, itemIndex) =>
+                                    itemIndex === index
+                                      ? {
+                                          ...item,
+                                          actualReps:
+                                            event.target.value === ""
+                                              ? null
+                                              : Number(event.target.value),
+                                        }
+                                      : item,
+                                  ),
+                                )
+                              }
+                            />
+                            <input
+                              aria-label={`Peso de la serie ${set.setNumber}`}
+                              type="number"
+                              min="0"
+                              max="99999"
+                              step="0.25"
+                              inputMode="decimal"
+                              placeholder="--"
+                              value={set.weight ?? ""}
+                              onChange={(event) =>
+                                setSetPerformance((current) =>
+                                  current.map((item, itemIndex) =>
+                                    itemIndex === index
+                                      ? {
+                                          ...item,
+                                          weight:
+                                            event.target.value === ""
+                                              ? null
+                                              : Number(event.target.value),
+                                        }
+                                      : item,
+                                  ),
+                                )
+                              }
+                            />
+                            <input
+                              aria-label={`RIR de la serie ${set.setNumber}`}
+                              type="number"
+                              min="0"
+                              max="10"
+                              inputMode="numeric"
+                              placeholder="--"
+                              value={set.rir ?? ""}
+                              onChange={(event) =>
+                                setSetPerformance((current) =>
+                                  current.map((item, itemIndex) =>
+                                    itemIndex === index
+                                      ? {
+                                          ...item,
+                                          rir:
+                                            event.target.value === ""
+                                              ? null
+                                              : Number(event.target.value),
+                                        }
+                                      : item,
+                                  ),
+                                )
+                              }
+                            />
+                            <button
+                              type="button"
+                              className={`ep-set-check${set.completedAt ? " complete" : ""}`}
+                              aria-label={`Completar serie ${set.setNumber}`}
+                              onClick={() => completeSet(index)}
+                            >
+                              <Check size={16} />
+                            </button>
+                          </div>
+                          <div className="ep-set-meta-row">
+                            <span className="ep-meta-item" title="Tiempo de entrenamiento">
+                              <Dumbbell size={13} />
+                              <span className={`ep-meta-time${isActiveSet ? " is-active-timer" : ""}`}>
+                                {timeDisplay}
+                              </span>
+                              {isActiveSet && (
+                                <button
+                                  type="button"
+                                  className={`ep-timer-mini-btn${!setTimerPaused ? " active" : ""}`}
+                                  onClick={toggleSetTimer}
+                                  title={setTimerPaused ? "Reanudar cronómetro" : "Pausar cronómetro"}
+                                >
+                                  {setTimerPaused ? <Play size={10} fill="currentColor" /> : <Pause size={10} />}
+                                </button>
+                              )}
+                            </span>
+                            <span className="ep-meta-item" title="Tiempo de descanso">
+                              <Coffee size={13} />
+                              <span className={`ep-meta-time${isRestingThisSet ? " is-resting" : ""}`}>
+                                {isRestingThisSet ? formatSeconds(restRemaining) : "01:30"}
+                              </span>
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      className="ep-primary ep-save-performance"
+                      onClick={savePerformance}
+                    >
+                      <Check size={16} /> Guardar series
+                    </button>
+                    {restRemaining !== null && (
+                      <div
+                        className={`ep-rest-timer${allSetsCompleted ? " ep-rest-timer--exercise-done" : ""}`}
+                        role="timer"
+                      >
+                        <div className="ep-rest-timer-info">
+                          <Coffee size={18} />
+                          <div>
+                            <span>
+                              {allSetsCompleted
+                                ? "Descanso entre ejercicios · Prepárate"
+                                : "Descanso entre series"}
+                            </span>
+                            {allSetsCompleted && nextExercise && (
+                              <small>Siguiente: {nextExercise.name}</small>
+                            )}
+                          </div>
+                        </div>
+                        <strong className="ep-rest-countdown">
+                          {String(Math.floor(restRemaining / 60)).padStart(2, "0")}:
+                          {String(restRemaining % 60).padStart(2, "0")}
+                        </strong>
+                        <div className="ep-rest-actions">
+                          <button
+                            type="button"
+                            className="ep-timer-mini-btn"
+                            onClick={() => setRestPaused((p) => !p)}
+                            title={restPaused ? "Reanudar descanso" : "Pausar descanso"}
+                          >
+                            {restPaused ? (
+                              <Play size={11} fill="currentColor" />
+                            ) : (
+                              <Pause size={11} />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            className="ep-skip-rest-btn"
+                            onClick={skipRest}
+                          >
+                            {allSetsCompleted && nextExercise ? "Empezar ya" : "Saltar"}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {nextExercise && onSelectExercise && (
+                  <div className="ep-navigation-actions">
+                    <button
+                      type="button"
+                      className="ep-skip-btn"
+                      onClick={() => onSelectExercise(nextExercise)}
+                    >
+                      Saltar ejercicio
+                    </button>
+                    <div
+                      className="ep-next-preview"
+                      onClick={() => onSelectExercise(nextExercise)}
+                      role="button"
+                      tabIndex={0}
+                    >
+                      <div className="ep-next-info">
+                        <span className="ep-next-eyebrow">Siguiente ejercicio</span>
+                        <h4>{nextExercise.name}</h4>
+                        <p>
+                          {nextExercise.sets ?? 3} series · {nextExercise.reps || "12 reps"}
+                        </p>
+                      </div>
+                      <ArrowRight size={18} />
+                    </div>
+                  </div>
+                )}
+
+                {allExercises && allExercises.length > 1 && (
+                  <button
+                    type="button"
+                    className="ep-reorder-link-btn"
+                    onClick={() => setReorderOpen(true)}
+                  >
+                    <ArrowLeftRight size={14} /> Reordenar lista de ejercicios / Ver alternativas
+                  </button>
+                )}
+
+                {!nextExercise && onCompleteDay && (
+                  <button
+                    type="button"
+                    className="ep-primary ep-finish-btn"
+                    onClick={() => {
+                      onCompleteDay();
+                      onClose();
+                    }}
+                  >
+                    <Check size={18} /> Finalizar entrenamiento
+                  </button>
+                )}
+              </>
+            )}
+
+            {activeTab === "tecnica" && (
+              <div className="ep-tecnica-content">
+                <div className="ep-muscles">
+                  <span className="ep-eyebrow">MÚSCULOS IMPLICADOS</span>
+                  <MuscleMap muscles={exercise.muscles} focus={exercise.muscleFocus} compact />
+                </div>
+                <div className="ep-material">
+                  <span className="ep-eyebrow">MATERIAL NECESARIO</span>
+                  <p>
+                    {exercise.material.length
+                      ? exercise.material.join(" · ")
+                      : "Sin especificar"}
+                  </p>
+                  {exercise.materialIsInferred && (
+                    <span className="ep-field-help">
+                      Orientativo según el ejercicio
+                    </span>
+                  )}
+                </div>
+                {exercise.notes && (
+                  <div className="ep-notes">
+                    <span className="ep-eyebrow">INDICACIONES DEL PLAN</span>
+                    <p>{exercise.notes}</p>
+                  </div>
+                )}
+                {exercise.techniqueExplanation && (
+                  <div className="ep-notes">
+                    <span className="ep-eyebrow">TÉCNICA</span>
+                    <p>{exercise.techniqueExplanation}</p>
+                  </div>
+                )}
+                {!!exercise.techniqueSteps?.length && (
+                  <div className="ep-technique">
+                    <span className="ep-eyebrow">PASO A PASO</span>
+                    <ol>
+                      {exercise.techniqueSteps.map((step, index) => (
+                        <li key={`${index}-${step}`}>{step}</li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+                {!!exercise.recommendations?.length && (
+                  <div className="ep-technique">
+                    <span className="ep-eyebrow">RECOMENDACIONES</span>
+                    <ul>
+                      {exercise.recommendations.map((item, index) => (
+                        <li key={`${index}-${item}`}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
               </div>
             )}
-            <div className="ep-muscles">
-              <span className="ep-eyebrow">MÚSCULOS IMPLICADOS</span>
-              <MuscleMap muscles={exercise.muscles} focus={exercise.muscleFocus} compact />
-            </div>
+
+            {activeTab === "historial" && (
+              <div className="ep-historial-content">
+                <span className="ep-eyebrow">HISTORIAL DEL EJERCICIO</span>
+                <p className="ep-field-help">
+                  {setPerformance.some((s) => s.completedAt)
+                    ? "Series registradas para esta sesión:"
+                    : "Aún no has registrado series para este ejercicio hoy."}
+                </p>
+                {setPerformance.some((s) => s.completedAt) && (
+                  <div className="ep-historial-list">
+                    {setPerformance
+                      .filter((s) => s.completedAt)
+                      .map((s) => (
+                        <div className="ep-historial-row" key={s.setNumber}>
+                          <span>Serie {s.setNumber}</span>
+                          <strong>{s.actualReps ?? "-"} reps</strong>
+                          <span>{s.weight != null ? `${s.weight} kg` : "--"}</span>
+                          <span>RIR {s.rir ?? "-"}</span>
+                          {s.secondsPerRep != null && (
+                            <small>{Math.round(s.secondsPerRep)} s</small>
+                          )}
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
           </aside>
         </div>
       </section>
+
+      {reorderOpen && (
+        <ReorderExercisesModal
+          isOpen={reorderOpen}
+          onClose={() => setReorderOpen(false)}
+          exercises={allExercises || [exercise]}
+          catalog={catalog}
+          allPlanExercises={allPlanExercises || allExercises || []}
+          allDayExercises={allExercises || []}
+          onSave={handleSaveReordered}
+          title="Reordenar ejercicios"
+        />
+      )}
     </div>
   );
 }

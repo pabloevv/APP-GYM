@@ -75,17 +75,16 @@ function inferMuscles(name: string): MuscleGroup[] {
   const n = normalize(name);
   if (/curl.*isquios/.test(n)) return ["hamstrings"];
   if (/gemelo|soleo/.test(n)) return ["calves"];
-  if (/triceps|press frances/.test(n)) return ["triceps"];
+  if (/triceps|press frances|fondos|dips/.test(n)) return ["triceps"];
   if (/biceps/.test(n)) return ["biceps"];
-  if (/hip thrust|puente de gluteo|abductor/.test(n)) return ["glutes"];
-  if (/aductor/.test(n)) return [];
+  if (/hip thrust|puente.*gluteo|puente|abductor|aductor|multicadera/.test(n)) return ["glutes"];
   if (/peso muerto/.test(n)) return ["hamstrings", "glutes", "back"];
   if (/sentadilla|zancada|step up|hack squat|prensa/.test(n))
     return ["quads", "glutes"];
   if (/cuadriceps/.test(n)) return ["quads"];
-  if (/press militar|elevacion(?:es)? lat|pajaros|deltoides/.test(n))
+  if (/press militar|elevacion(?:es)? lat|pajaros|deltoides|face pull/.test(n))
     return ["shoulders"];
-  if (/remo|jalon|dominadas/.test(n)) return ["back", "biceps"];
+  if (/remo|jalon|dominadas|pull over|pullover/.test(n)) return ["back", "biceps"];
   if (/press|pec deck|flexiones/.test(n)) return ["chest", "triceps"];
   if (/plancha/.test(n)) return ["abs"];
   return [];

@@ -246,7 +246,7 @@ CREATE TABLE IF NOT EXISTS exercise_set_logs (
   weight numeric(7,2) CHECK (weight >= 0),
   weight_unit varchar(4) NOT NULL DEFAULT 'kg' CHECK (weight_unit IN ('kg', 'lb')),
   rir smallint CHECK (rir BETWEEN 0 AND 10),
-  seconds_per_rep numeric(6,2) CHECK (seconds_per_rep > 0 AND seconds_per_rep <= 600),
+  seconds_per_rep numeric(6,2) CHECK (seconds_per_rep >= 0 AND seconds_per_rep <= 600),
   completed_at timestamptz,
   notes varchar(500),
   UNIQUE (workout_session_id, routine_exercise_id, set_number)
