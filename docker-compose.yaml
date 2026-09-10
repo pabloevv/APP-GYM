@@ -4,30 +4,15 @@ services:
   db:
     image: postgres:15-alpine
     restart: always
-    command:
-      - postgres
-      - -c
-      - shared_buffers=64MB
-      - -c
-      - effective_cache_size=256MB
-      - -c
-      - work_mem=2MB
-      - -c
-      - maintenance_work_mem=32MB
-      - -c
-      - max_connections=20
-      - -c
-      - wal_buffers=4MB
-      - -c
-      - temp_buffers=2MB
-      - -c
-      - jit=off
+    command: postgres -c shared_buffers=128MB -c max_connections=20
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-admin}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD in the root .env file}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tu_password_seguro}
       POSTGRES_DB: ${POSTGRES_DB:-app_gym_db}
     volumes:
       - pgdata:/var/lib/postgresql/data
+      # Agregamos esta línea para inyectar el script SQL:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
     mem_limit: 256m
     mem_reservation: 128m
     shm_size: 64mb
@@ -56,18 +41,18 @@ services:
       PGHOST: db
       PGPORT: 5432
       PGUSER: ${POSTGRES_USER:-admin}
-      PGPASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD in the root .env file}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-tu_password_seguro}
       PGDATABASE: ${POSTGRES_DB:-app_gym_db}
       PGPOOL_MAX: 5
-      ADMIN_FULL_NAME: Pablo Valenciano Vargas
-      ADMIN_SETUP_TOKEN: ${ADMIN_SETUP_TOKEN:?Define ADMIN_SETUP_TOKEN in the root .env file}
+      ADMIN_FULL_NAME: Pablo Valenciano
+      ADMIN_SETUP_TOKEN: ${ADMIN_SETUP_TOKEN:-}
       SESSION_DAYS: ${SESSION_DAYS:-30}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       GOOGLE_DRIVE_API_KEY: ${GOOGLE_DRIVE_API_KEY:-}
       HORIZONTAL_FOLDER_ID: ${HORIZONTAL_FOLDER_ID:-1M7P3M_fGk-NcP8nM6I8CWImgM-AD20Y4}
       VERTICAL_FOLDER_ID: ${VERTICAL_FOLDER_ID:-1guoZ-uIDa5UgMZ_oUuyQal2xhHlIJqn1}
-      # El frontend consume /api mediante Nginx; este valor cubre además el acceso local.
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost}
+      # Permite acceso desde cualquier IP, puerto o dominio (no solo localhost)
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
       SYNC_VIDEOS_ON_START: ${SYNC_VIDEOS_ON_START:-true}
     expose:
       - "3001"

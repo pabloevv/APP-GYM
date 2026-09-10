@@ -14,7 +14,22 @@ export interface AuthStatus {
   requiresSetupToken?: boolean;
 }
 
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3001/api/v1").replace(/\/$/, "");
+function getApiBaseUrl(): string {
+  if (import.meta.env.VITE_API_URL) {
+    return import.meta.env.VITE_API_URL.replace(/\/$/, "");
+  }
+  if (typeof window !== "undefined") {
+    // Si corre en puerto 80/443 (producción/Docker detrás de Nginx) o sin puerto, usa la ruta relativa /api/v1
+    if (!window.location.port || window.location.port === "80" || window.location.port === "443") {
+      return "/api/v1";
+    }
+    // Si se accede en desarrollo por IP de red (ej. 192.168.x.x:5173), apunta al puerto 3001 del mismo host
+    return `${window.location.protocol}//${window.location.hostname}:3001/api/v1`;
+  }
+  return "http://localhost:3001/api/v1";
+}
+
+const API_URL = getApiBaseUrl();
 let pendingSave: Promise<unknown> = Promise.resolve();
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {

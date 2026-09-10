@@ -28,15 +28,18 @@ app.use((request, response, next) => {
 
 app.use((request, response, next) => {
   const origin = request.headers.origin;
-  const allowsAnyOrigin = configuredOrigins.includes("*");
-  const originIsAllowed = origin && configuredOrigins.includes(origin);
-  if (allowsAnyOrigin && origin) response.setHeader("Access-Control-Allow-Origin", origin);
-  else if (allowsAnyOrigin) response.setHeader("Access-Control-Allow-Origin", "*");
-  else if (originIsAllowed) response.setHeader("Access-Control-Allow-Origin", origin);
+  const allowsAnyOrigin = configuredOrigins.includes("*") || configuredOrigins.length === 0;
+  const originIsAllowed = origin && (allowsAnyOrigin || configuredOrigins.includes(origin));
+
+  if (origin && (allowsAnyOrigin || originIsAllowed)) {
+    response.setHeader("Access-Control-Allow-Origin", origin);
+  } else if (allowsAnyOrigin) {
+    response.setHeader("Access-Control-Allow-Origin", "*");
+  }
   response.setHeader("Access-Control-Allow-Credentials", "true");
   response.setHeader("Vary", "Origin");
-  response.setHeader("Access-Control-Allow-Methods", "GET, PUT, POST, OPTIONS");
-  response.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  response.setHeader("Access-Control-Allow-Methods", "GET, PUT, POST, DELETE, OPTIONS, HEAD, PATCH");
+  response.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With");
   if (request.method === "OPTIONS") return response.sendStatus(204);
   next();
 });
