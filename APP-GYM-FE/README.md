@@ -45,7 +45,7 @@ La misma API puede ser consumida por esta web, una aplicación móvil, un reloj 
 
 En **Importar rutina**, descarga la plantilla o utiliza una copia del Excel incluido. Selecciona el archivo, revisa los días detectados, asigna un nombre y objetivo, y pulsa **Guardar nueva rutina**. La nueva rutina aparecerá en **Mis rutinas** y se seleccionará como plan activo.
 
-El archivo debe ser `.xlsx`, de hasta **5 MB**, y conservar sus dos filas de encabezado. Las primeras tres columnas identifican el día y después aparecen siete bloques de tres columnas:
+El archivo debe ser `.xlsx`, de hasta **5 MB**, y conservar sus dos filas de encabezado. Las primeras tres columnas identifican el día y después aparecen tantos bloques de tres columnas como necesite la rutina:
 
 | Columnas | Encabezado | Contenido |
 | -------- | ---------- | --------- |
@@ -60,7 +60,7 @@ El archivo debe ser `.xlsx`, de hasta **5 MB**, y conservar sus dos filas de enc
 | S–U | Ejercicio 6 | `Ejercicio`, `Series`, `Repeticiones`. |
 | V–X | Ejercicio 7 | `Ejercicio`, `Series`, `Repeticiones`. |
 
-Cada fila representa un día. Todo ejercicio necesita un número entero de series y sus repeticiones, que pueden ser valores como `12`, `MAX` o `20 s`. Los espacios no utilizados pueden quedar vacíos o usar `-` en el nombre. Los días de `Descanso` no pueden contener ejercicios, series ni repeticiones. Se permiten filas completamente vacías. No se admiten días repetidos, huecos en la numeración ni datos fuera de las 24 columnas.
+Cada fila representa un día y puede tener cualquier cantidad de ejercicios, incluso ninguno. Añade o elimina bloques completos y numéralos consecutivamente (Ejercicio 1, Ejercicio 2, etc.). Las series pueden ser cualquier entero no negativo, sin un máximo fijo; si no están especificadas, deja la celda vacía. Cada ejercicio conserva sus repeticiones, que pueden ser valores como `12`, `MAX` o `20 s`. Los espacios no utilizados pueden quedar vacíos o usar `-` en el nombre. Los días de `Descanso` no pueden contener ejercicios, series ni repeticiones. Se permiten filas completamente vacías. No se admiten días repetidos, huecos en la numeración ni bloques incompletos o datos sin sus encabezados correspondientes.
 
 El nombre de la hoja puede cambiar y el plan puede tener una duración distinta de 84 días, hasta 3660 días. Debe existir una sola hoja con esta estructura. Si existe una hoja **Resumen**, se conserva como metadatos; si falta o sus totales difieren, se avisa y se calculan los totales a partir de los días importados.
 

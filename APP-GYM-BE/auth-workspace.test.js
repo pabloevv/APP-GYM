@@ -75,6 +75,47 @@ test("registration, sessions, private workspaces and legacy migration", { skip: 
       await store.writeAppData(luisData, luis.id);
       assert.equal((await db.getPool().query("SELECT count(*)::int AS count FROM plans WHERE owner_id = $1", [ana.id])).rows[0].count, 1);
     });
+    await t.test("variable exercise counts and series survive saving, reordering and relational projection", async () => {
+      const owner = await auth.register(request, sessionResponse(), { fullName: "Marta Solano", username: "marta_test", password: account.password });
+      const data = await store.readAppData(owner.id);
+      const plan = data.plans[0];
+      const sampleDay = structuredClone(plan.days[0]);
+      const sampleExercise = sampleDay.sections[1].exercises[0];
+      const series = [0, 1, 6, 8, 101, 40000, null, 3];
+      plan.days = [6, 8, 0, 1001].map((count, dayIndex) => ({
+        ...structuredClone(sampleDay), id: `variable-day-${dayIndex}`, day: dayIndex + 1,
+        estimatedMinutes: count * 5,
+        sections: sampleDay.sections.map((section) => ({
+          ...section,
+          estimatedMinutes: section.id === "main" ? count * 5 : 0,
+          exercises: section.id === "main" ? Array.from({ length: count }, (_, index) => ({
+            ...structuredClone(sampleExercise), id: `variable-exercise-${dayIndex}-${index}`, sets: series[index % series.length],
+          })) : [],
+        })),
+      }));
+      const trackedDay = plan.days[1];
+      const trackedExercise = trackedDay.sections[1].exercises[5];
+      data.progress = { [plan.id]: { [trackedDay.id]: { exercises: [], sets: { [trackedExercise.id]: [
+        { setNumber: 101, actualReps: 12, weight: 20, weightUnit: "kg" },
+        { setNumber: 40000, actualReps: 8, weight: 25, weightUnit: "kg" },
+      ] } } } };
+      await store.writeAppData(data, owner.id);
+      plan.days[3].sections[1].exercises.reverse();
+      await store.writeAppData(data, owner.id);
+      const saved = await store.readAppData(owner.id);
+      assert.deepEqual(saved.plans[0].days.map((day) => day.sections[1].exercises.length), [6, 8, 0, 1001]);
+      assert.deepEqual(saved.plans[0].days[1].sections[1].exercises.map((exercise) => exercise.sets), series);
+      const logs = await db.getPool().query("SELECT l.set_number FROM exercise_set_logs l JOIN workout_sessions s ON s.id = l.workout_session_id WHERE s.user_id = $1 ORDER BY l.set_number", [owner.id]);
+      assert.deepEqual(logs.rows.map((row) => Number(row.set_number)), [101, 40000]);
+      const occurrences = await db.getPool().query("SELECT e.sets, e.occurrence_key FROM routine_exercises e JOIN workout_sections s ON s.id = e.workout_section_id JOIN workout_days d ON d.id = s.workout_day_id WHERE d.plan_id = $1 AND d.external_id = $2 ORDER BY e.position", [plan.id, trackedDay.id]);
+      assert.deepEqual(occurrences.rows.map((row) => row.sets == null ? null : Number(row.sets)), series);
+      const duration = await db.getPool().query("SELECT estimated_minutes FROM workout_days WHERE plan_id = $1 AND external_id = $2", [plan.id, plan.days[3].id]);
+      assert.equal(Number(duration.rows[0].estimated_minutes), 5005);
+      // Growing the list must not collide with shifted positions of retained exercises.
+      plan.days[0].sections[1].exercises.unshift(...Array.from({ length: 20 }, (_, i) => ({ ...sampleExercise, id: `inserted-${i}` })));
+      await store.writeAppData(data, owner.id);
+      assert.equal((await store.readAppData(owner.id)).plans[0].days[0].sections[1].exercises.length, 26);
+    });
     await t.test("another user's plan ID cannot overwrite their routine", async () => {
       await assert.rejects(store.writeAppData(anaData, luis.id), /otra cuenta/);
       assert.equal((await store.readAppData(ana.id)).plans[0].name, "Rutina privada de Ana");
