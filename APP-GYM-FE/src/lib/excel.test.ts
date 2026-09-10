@@ -22,6 +22,7 @@ const realBuffer = realFile.buffer.slice(
 function fixture(
   rows: unknown[][],
   edit?: (sheet: WorkSheet) => void,
+  blockCount = 7,
 ): ArrayBuffer {
   const workbook = utils.book_new();
   const expandedRows = rows.map((row) => [
@@ -35,8 +36,8 @@ function fixture(
     ),
   ]);
   const sheet = utils.aoa_to_sheet([
-    Array.from(TEMPLATE_HEADERS),
-    Array.from(TEMPLATE_SUBHEADERS),
+    [...TEMPLATE_HEADERS.slice(0, 3), ...Array.from({ length: blockCount }, (_, index) => [`Ejercicio ${index + 1}`, "", ""]).flat()],
+    [...TEMPLATE_SUBHEADERS.slice(0, 3), ...Array.from({ length: blockCount }, () => ["Ejercicio", "Series", "Repeticiones"]).flat()],
     ...expandedRows,
   ]);
   edit?.(sheet);
@@ -190,7 +191,6 @@ describe("importación de la plantilla de entrenamiento", () => {
       [[1, "Fase 1", "Descanso", "Flexiones"]],
       /Descanso, pero contiene ejercicios/,
     ],
-    [[[1, "Fase 1", "Torso"]], /necesita al menos un ejercicio/],
     [[[1, "Fase 1", "Torso", 42]], /Ejercicio 1 debe contener texto/],
     [[[1, "Fase 1", "Descanso"]], /solo contiene descansos/],
     [[], /no contiene días/],
@@ -222,7 +222,7 @@ describe("importación de la plantilla de entrenamiento", () => {
   it("valida series, repeticiones y detalles sin ejercicio", () => {
     expect(() =>
       parseWorkoutWorkbook(
-        fixture([[1, "Fase 1", "Torso", ["Flexiones", "", 12]]]),
+        fixture([[1, "Fase 1", "Torso", ["Flexiones", -1, 12]]]),
       ),
     ).toThrow(/Series del Ejercicio 1/);
     expect(() =>
@@ -235,6 +235,43 @@ describe("importación de la plantilla de entrenamiento", () => {
         fixture([[1, "Fase 1", "Torso", ["-", 3, 12]]]),
       ),
     ).toThrow(/está vacío, pero contiene Series o Repeticiones/);
+  });
+
+  it.each([0, 1, 6, 7, 8, 12, 300])("importa todos los ejercicios de una plantilla con %i bloques", (count) => {
+    const exercises = Array.from({ length: count }, (_, index) => [`Movimiento ${index + 1}`, index + 1, "12"]);
+    const plan = parseWorkoutWorkbook(fixture([[1, "Fase 1", "Torso", ...exercises]], undefined, count));
+    expect(plan.days[0].sections[1].exercises.map(({ name, sets, reps }) => [name, sets, reps])).toEqual(exercises);
+    expect(plan.days[0].estimatedMinutes).toBe(count * 5);
+  });
+
+  it("admite días con distintas cantidades y huecos entre bloques", () => {
+    const exercises = Array.from({ length: 8 }, (_, index) => [`Movimiento ${index + 1}`, index + 1, "12"]);
+    const plan = parseWorkoutWorkbook(fixture([
+      [1, "Fase 1", "Torso", ...exercises.slice(0, 6)],
+      [2, "Fase 1", "Pierna", ...exercises],
+      [3, "Fase 1", "Pendiente"],
+      [4, "Fase 1", "Torso", "", exercises[0], "", exercises[1]],
+    ], undefined, 8));
+    expect(plan.days.map((day) => day.sections[1].exercises.length)).toEqual([6, 8, 0, 2]);
+  });
+
+  it.each([0, 1, 6, 8, 101, 40000, null])("conserva %s series sin aplicar un mínimo o máximo fijo", (sets) => {
+    const plan = parseWorkoutWorkbook(fixture([[1, "Fase 1", "Torso", ["Flexiones", sets, 12]]]));
+    expect(plan.days[0].sections[1].exercises[0].sets).toBe(sets);
+  });
+
+  it.each([-1, 2.5, "tres", Number.MAX_SAFE_INTEGER + 1])("rechaza cantidades de series inválidas: %s", (sets) => {
+    expect(() => parseWorkoutWorkbook(fixture([[1, "Fase 1", "Torso", ["Flexiones", sets, 12]]]))).toThrow(/Series del Ejercicio 1/);
+  });
+
+  it("detecta errores en los bloques posteriores al séptimo", () => {
+    const rows = [[1, "Fase 1", "Torso", ...Array.from({ length: 12 }, () => ["Flexiones", 3, 12])]];
+    expect(() => parseWorkoutWorkbook(fixture(rows, (sheet) => {
+      sheet.Y3 = { t: "e", v: 0x07 };
+    }, 12))).toThrow(/Y3 contiene un error/);
+    expect(() => parseWorkoutWorkbook(fixture(rows, (sheet) => {
+      sheet.Y2.v = "Otra columna";
+    }, 12))).toThrow(/bloque 8/);
   });
 
   it("rechaza archivos corruptos, vacíos, CSV renombrados y archivos excesivos", () => {

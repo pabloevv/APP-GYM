@@ -35,10 +35,8 @@ export const ESTIMATION_NOTE =
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_PLAN_DAYS = 3660;
 const HEADER_ROWS = 2;
-const EXERCISE_COUNT = 7;
 const EXERCISE_START_COLUMN = 3;
 const COLUMNS_PER_EXERCISE = 3;
-const TEMPLATE_COLUMN_COUNT = TEMPLATE_HEADERS.length;
 const normalize = (value: unknown) =>
   String(value ?? "")
     .trim()
@@ -92,7 +90,7 @@ function inferMuscles(name: string): MuscleGroup[] {
 
 function makeExercise(
   name: string,
-  sets: number,
+  sets: number | null,
   reps: string,
   day: number,
   slot: number,
@@ -149,17 +147,16 @@ function safeText(value: unknown, label: string, row: number): string {
   return value.trim();
 }
 
-function safeSets(value: unknown, exercise: number, row: number): number {
+function safeSets(value: unknown, exercise: number, row: number): number | null {
+  if (isEmpty(value)) return null;
   const sets = Number(value);
   if (
-    isEmpty(value) ||
     (typeof value !== "number" && !/^\d+$/.test(String(value).trim())) ||
     !Number.isSafeInteger(sets) ||
-    sets < 1 ||
-    sets > 100
+    sets < 0
   ) {
     throw new Error(
-      `Fila ${row}: Series del Ejercicio ${exercise} debe ser un número entero entre 1 y 100.`,
+      `Fila ${row}: Series del Ejercicio ${exercise} debe ser un número entero no negativo, o quedar vacío si no se especifica.`,
     );
   }
   return sets;
@@ -185,32 +182,42 @@ function validateSheetBounds(sheet: WorkSheet): number {
     throw new Error(
       `El plan es demasiado largo. Se admiten hasta ${MAX_PLAN_DAYS} días.`,
     );
-  if (bounds.e.c > 30)
-    throw new Error(
-      "La hoja contiene demasiadas columnas. Usa las 24 columnas de la nueva plantilla.",
-    );
   return bounds.e.r;
 }
 
-function validateCells(sheet: WorkSheet, lastRow: number) {
-  for (let row = 0; row <= lastRow; row += 1) {
-    for (let col = 0; col < TEMPLATE_COLUMN_COUNT; col += 1) {
-      const cell = sheet[utils.encode_cell({ r: row, c: col })];
-      if (cell?.t === "e")
-        throw new Error(
-          `La celda ${utils.encode_cell({ r: row, c: col })} contiene un error de Excel. Corrígelo antes de importar.`,
-        );
-      if (cell?.f && cell.v == null)
-        throw new Error(
-          `La celda ${utils.encode_cell({ r: row, c: col })} contiene una fórmula sin resultado. Guarda el archivo en Excel antes de importarlo.`,
-        );
+function exerciseColumnCount(sheet: WorkSheet): number {
+  // Ignore formatting-only columns, but never silently discard populated cells.
+  let lastColumn = EXERCISE_START_COLUMN - 1;
+  for (const [address, cell] of Object.entries(sheet)) {
+    if (address.startsWith("!") || (!cell.f && cell.t !== "e" && isEmpty(cell.v))) continue;
+    lastColumn = Math.max(lastColumn, utils.decode_cell(address).c);
+  }
+  const exerciseColumns = lastColumn + 1 - EXERCISE_START_COLUMN;
+  if (exerciseColumns % COLUMNS_PER_EXERCISE !== 0) {
+    throw new Error("Hay datos fuera de la plantilla. Cada bloque debe incluir Ejercicio, Series y Repeticiones.");
+  }
+  const count = exerciseColumns / COLUMNS_PER_EXERCISE;
+  for (let index = 0; index < count; index += 1) {
+    const column = EXERCISE_START_COLUMN + index * COLUMNS_PER_EXERCISE;
+    if (
+      normalize(valueAt(sheet, 0, column)) !== `ejercicio ${index + 1}` ||
+      normalize(valueAt(sheet, 1, column)) !== "ejercicio" ||
+      normalize(valueAt(sheet, 1, column + 1)) !== "series" ||
+      normalize(valueAt(sheet, 1, column + 2)) !== "repeticiones"
+    ) {
+      throw new Error(`Revisa los encabezados de la nueva plantilla en el bloque ${index + 1}: Ejercicio ${index + 1}, Ejercicio, Series y Repeticiones.`);
     }
-    for (let col = TEMPLATE_COLUMN_COUNT; col <= 30; col += 1) {
-      if (!isEmpty(valueAt(sheet, row, col)))
-        throw new Error(
-          `Fila ${row + 1}: hay datos fuera de la plantilla. Usa únicamente los siete bloques de Ejercicio, Series y Repeticiones.`,
-        );
-    }
+  }
+  return count;
+}
+
+function validateCells(sheet: WorkSheet) {
+  for (const [address, cell] of Object.entries(sheet)) {
+    if (address.startsWith("!")) continue;
+    if (cell.t === "e")
+      throw new Error(`La celda ${address} contiene un error de Excel. Corrígelo antes de importar.`);
+    if (cell.f && cell.v == null)
+      throw new Error(`La celda ${address} contiene una fórmula sin resultado. Guarda el archivo en Excel antes de importarlo.`);
   }
 }
 
@@ -234,7 +241,7 @@ function extractSummary(
     );
 }
 
-/** Reads the supplied 24-column workbook locally. No data is uploaded. */
+/** Reads all exercise blocks in the workbook locally. No data is uploaded. */
 export function parseWorkoutWorkbook(
   buffer: ArrayBuffer,
   name = "Rutina importada.xlsx",
@@ -275,23 +282,11 @@ export function parseWorkoutWorkbook(
     const baseHeadersMatch = TEMPLATE_HEADERS.slice(0, 3).every(
       (header, col) => normalize(valueAt(sheet, 0, col)) === normalize(header),
     );
-    const exerciseHeadersMatch = Array.from(
-      { length: EXERCISE_COUNT },
-      (_, index) => {
-        const column = EXERCISE_START_COLUMN + index * COLUMNS_PER_EXERCISE;
-        return (
-          normalize(valueAt(sheet, 0, column)) === `ejercicio ${index + 1}` &&
-          normalize(valueAt(sheet, 1, column)) === "ejercicio" &&
-          normalize(valueAt(sheet, 1, column + 1)) === "series" &&
-          normalize(valueAt(sheet, 1, column + 2)) === "repeticiones"
-        );
-      },
-    ).every(Boolean);
-    return baseHeadersMatch && exerciseHeadersMatch;
+    return baseHeadersMatch;
   });
   if (matchingSheets.length === 0) {
     throw new Error(
-      "La hoja debe usar los encabezados de la nueva plantilla: Día, Fase, Tipo de Entrenamiento y siete bloques de Ejercicio, Series y Repeticiones.",
+      "La hoja debe usar los encabezados de la nueva plantilla: Día, Fase, Tipo de Entrenamiento y bloques de Ejercicio, Series y Repeticiones.",
     );
   }
   if (matchingSheets.length > 1)
@@ -311,11 +306,13 @@ export function parseWorkoutWorkbook(
     );
   }
   const lastRow = validateSheetBounds(sheet);
-  validateCells(sheet, lastRow);
+  validateCells(sheet);
+  const exerciseCount = exerciseColumnCount(sheet);
+  const columnCount = EXERCISE_START_COLUMN + exerciseCount * COLUMNS_PER_EXERCISE;
   const days: WorkoutDay[] = [];
   const seen = new Set<number>();
   for (let row = HEADER_ROWS; row <= lastRow; row += 1) {
-    const values = Array.from({ length: TEMPLATE_COLUMN_COUNT }, (_, column) =>
+    const values = Array.from({ length: columnCount }, (_, column) =>
       valueAt(sheet, row, column),
     );
     if (values.every(isEmpty)) continue;
@@ -342,7 +339,7 @@ export function parseWorkoutWorkbook(
     const type = safeText(values[2], "Tipo de Entrenamiento", row + 1);
     const isRest = normalize(type) === "descanso";
     const exercises: Exercise[] = [];
-    for (let index = 0; index < EXERCISE_COUNT; index += 1) {
+    for (let index = 0; index < exerciseCount; index += 1) {
       const column = EXERCISE_START_COLUMN + index * COLUMNS_PER_EXERCISE;
       const exerciseName = values[column];
       const setsValue = values[column + 1];
@@ -367,10 +364,6 @@ export function parseWorkoutWorkbook(
     if (isRest && exercises.length > 0)
       throw new Error(
         `Fila ${row + 1}: el día ${day} está marcado como Descanso, pero contiene ejercicios. Revisa el tipo de entrenamiento.`,
-      );
-    if (!isRest && exercises.length === 0)
-      throw new Error(
-        `Fila ${row + 1}: el día ${day} es de entrenamiento y necesita al menos un ejercicio.`,
       );
     days.push({
       id: `day-${day}`,

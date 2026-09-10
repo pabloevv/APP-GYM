@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { ArrowLeft, Dumbbell, Pencil, Plus, RefreshCw, Save, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, Pencil, Plus, RefreshCw, Save, Search, Trash2 } from "lucide-react";
 import type { CatalogExercise, ExerciseVideo, MuscleFocus, MuscleGroup } from "../types";
 import { createCatalogExercise, fetchAdminCatalog, syncDriveVideos, updateCatalogExercise } from "../lib/api";
 import { createId } from "../lib/id";
 import { muscleLabels } from "./MuscleMap";
+import { ExerciseThumb } from "./ExerciseThumb";
 
 const muscleCodes = Object.keys(muscleLabels) as MuscleGroup[];
 const emptyExercise = (): CatalogExercise => ({
@@ -102,7 +103,7 @@ export function ExerciseCatalogAdmin({ onBack }: { onBack: () => void }) {
     <div className="page-enter catalog-admin">
       <div className="page-title">
         <div>
-          <div className="eyebrow">SOLO PABLO VALENCIANO VARGAS</div>
+          <div className="eyebrow">ADMINISTRACIÓN DE EJERCICIOS</div>
           <h1>Catálogo de ejercicios<span className="heading-dot">.</span></h1>
           <p>{catalog.length} ejercicios normalizados con técnica, anatomía y vídeos.</p>
         </div>
@@ -136,7 +137,14 @@ export function ExerciseCatalogAdmin({ onBack }: { onBack: () => void }) {
           {filtered.map((exercise) => (
             <article className="panel catalog-card" key={exercise.id}>
               <span className={`tiny-pill ${exercise.status}`}>{exercise.status}</span>
-              <Dumbbell size={22} />
+              <button
+                type="button"
+                className="catalog-card-thumbnail"
+                aria-label={`Editar ${exercise.name}`}
+                onClick={() => setEditing(structuredClone(exercise))}
+              >
+                <ExerciseThumb exercise={exercise} showPlayBadge={exercise.videos.length > 0} fallbackIconSize={36} fallbackLabel="Sin vista previa" />
+              </button>
               <h2>{exercise.name}</h2>
               <p>{exercise.techniqueExplanation || "Técnica pendiente de documentar."}</p>
               <div>

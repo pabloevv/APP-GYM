@@ -50,6 +50,13 @@ function numeric(value, minimum, maximum, fallback = null) {
   return Number.isFinite(parsed) && parsed >= minimum && parsed <= maximum ? parsed : fallback;
 }
 
+function nonNegativeInteger(value, label, fallback = null) {
+  if (value == null || value === "") return fallback;
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed < 0) throw new Error(`${label} debe ser un número entero no negativo.`);
+  return parsed;
+}
+
 async function seedExerciseDetails(client, exerciseId, exercise) {
   for (const [index, code] of (exercise.muscles || []).entries()) {
     await client.query(
@@ -113,7 +120,7 @@ async function syncRelationalState(client, data, userId = null) {
            phase = EXCLUDED.phase, workout_type = EXCLUDED.workout_type, is_rest = EXCLUDED.is_rest,
            estimated_minutes = EXCLUDED.estimated_minutes, duration_is_estimated = EXCLUDED.duration_is_estimated,
            material = EXCLUDED.material, material_is_inferred = EXCLUDED.material_is_inferred RETURNING id`,
-        [plan.id, day.id, day.day, day.week, day.phase || "", day.type || "", Boolean(day.isRest), numeric(day.estimatedMinutes, 0, 1440, 0), Boolean(day.durationIsEstimated), day.material || [], Boolean(day.materialIsInferred)],
+        [plan.id, day.id, day.day, day.week, day.phase || "", day.type || "", Boolean(day.isRest), nonNegativeInteger(day.estimatedMinutes, "La duración del día", 0), Boolean(day.durationIsEstimated), day.material || [], Boolean(day.materialIsInferred)],
       );
       const dayDatabaseId = dayResult.rows[0].id;
       retainedDays.push(dayDatabaseId);
@@ -124,10 +131,12 @@ async function syncRelationalState(client, data, userId = null) {
            VALUES ($1,$2,$3,$4,$5,$6)
            ON CONFLICT (workout_day_id, section_key) DO UPDATE SET title = EXCLUDED.title, position = EXCLUDED.position,
              estimated_minutes = EXCLUDED.estimated_minutes, duration_is_estimated = EXCLUDED.duration_is_estimated RETURNING id`,
-          [dayDatabaseId, section.id, section.title, sectionIndex + 1, numeric(section.estimatedMinutes, 0, 1440, 0), Boolean(section.durationIsEstimated)],
+          [dayDatabaseId, section.id, section.title, sectionIndex + 1, nonNegativeInteger(section.estimatedMinutes, "La duración de la sección", 0), Boolean(section.durationIsEstimated)],
         );
         const sectionId = sectionResult.rows[0].id;
-        await client.query("UPDATE routine_exercises SET position = position + 1000 WHERE workout_section_id = $1", [sectionId]);
+        await client.query(`UPDATE routine_exercises SET position = position +
+          (SELECT COALESCE(MAX(position), 0) + $2 + 1 FROM routine_exercises WHERE workout_section_id = $1)
+          WHERE workout_section_id = $1`, [sectionId, section.exercises.length]);
         const retainedOccurrences = [];
         for (const [exerciseIndex, exercise] of section.exercises.entries()) {
           const resolved = await resolveExercise(client, exercise.name, exercise, userId);
@@ -141,7 +150,7 @@ async function syncRelationalState(client, data, userId = null) {
                target_weight = EXCLUDED.target_weight, weight_unit = EXCLUDED.weight_unit,
                estimated_minutes = EXCLUDED.estimated_minutes, duration_is_estimated = EXCLUDED.duration_is_estimated,
                notes = EXCLUDED.notes RETURNING id`,
-            [sectionId, resolved.id, occurrenceKey, exerciseIndex + 1, numeric(exercise.sets, 1, 100), exercise.reps || null, numeric(exercise.targetWeight, 0, 99_999), exercise.weightUnit === "lb" ? "lb" : "kg", numeric(exercise.estimatedMinutes, 1, 240, 5), Boolean(exercise.durationIsEstimated), exercise.notes || null],
+            [sectionId, resolved.id, occurrenceKey, exerciseIndex + 1, nonNegativeInteger(exercise.sets, "La cantidad de series"), exercise.reps || null, numeric(exercise.targetWeight, 0, 99_999), exercise.weightUnit === "lb" ? "lb" : "kg", numeric(exercise.estimatedMinutes, 1, 240, 5), Boolean(exercise.durationIsEstimated), exercise.notes || null],
           );
           retainedOccurrences.push(occurrence.rows[0].id);
           occurrenceIds.set(`${plan.id}:${day.id}:${exercise.id}`, occurrence.rows[0].id);
@@ -183,7 +192,7 @@ async function syncRelationalState(client, data, userId = null) {
         const routineExerciseId = occurrenceIds.get(`${planId}:${externalDayId}:${exerciseId}`);
         if (!routineExerciseId || !Array.isArray(sets)) continue;
         for (const set of sets) {
-          const setNumber = numeric(set.setNumber, 1, 100);
+          const setNumber = nonNegativeInteger(set.setNumber, "El número de serie");
           if (!setNumber) continue;
           await client.query(
             `INSERT INTO exercise_set_logs (workout_session_id, routine_exercise_id, set_number, actual_reps, weight, weight_unit, rir, seconds_per_rep, completed_at)

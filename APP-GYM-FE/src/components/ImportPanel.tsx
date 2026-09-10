@@ -366,8 +366,9 @@ export function ImportPanel({
             </span>
             <h3>Una plantilla. Muchos objetivos.</h3>
             <p>
-              Conserva las columnas y cambia el contenido para crear tus
-              próximos planes.
+              Añade o elimina bloques de Ejercicio, Series y Repeticiones según tu
+              rutina. Cada día puede tener una cantidad distinta de ejercicios.
+              Las series no tienen un límite fijo; déjalas vacías si no se especifican.
             </p>
             <a
               className="secondary-button full-width"
@@ -380,7 +381,7 @@ export function ImportPanel({
               <span>Día</span>
               <span>Fase</span>
               <span>Tipo de Entrenamiento</span>
-              <span>Ejercicio 1–7</span>
+              <span>Ejercicio 1, 2, 3…</span>
               <span>Series</span>
               <span>Repeticiones</span>
             </div>

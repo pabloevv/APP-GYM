@@ -194,7 +194,7 @@ export function ExercisePlayer({
   const defaultReps = parseRoutineReps(exercise.reps);
 
   const makePerformance = () =>
-    Array.from({ length: Math.max(1, exercise.sets || 1) }, (_, index) => {
+    Array.from({ length: exercise.sets ?? 1 }, (_, index) => {
       const existing = performance.find((item) => item.setNumber === index + 1);
       return (
         existing || {

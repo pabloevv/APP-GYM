@@ -304,3 +304,23 @@ BEGIN
     VALUES (3, 'Private workspace for each account');
   END IF;
 END $$;
+
+-- Lift fixed exercise/series limits without changing existing routines or logs.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM schema_migrations WHERE version = 4) THEN
+    ALTER TABLE routine_exercises DROP CONSTRAINT IF EXISTS routine_exercises_sets_check;
+    ALTER TABLE routine_exercises ALTER COLUMN sets TYPE bigint;
+    ALTER TABLE routine_exercises ADD CONSTRAINT routine_exercises_sets_check CHECK (sets >= 0);
+    ALTER TABLE routine_exercises ALTER COLUMN position TYPE bigint;
+    ALTER TABLE exercise_set_logs ALTER COLUMN set_number TYPE bigint;
+    ALTER TABLE workout_days DROP CONSTRAINT IF EXISTS workout_days_estimated_minutes_check;
+    ALTER TABLE workout_days ALTER COLUMN estimated_minutes TYPE bigint;
+    ALTER TABLE workout_days ADD CONSTRAINT workout_days_estimated_minutes_check CHECK (estimated_minutes >= 0);
+    ALTER TABLE workout_sections DROP CONSTRAINT IF EXISTS workout_sections_estimated_minutes_check;
+    ALTER TABLE workout_sections ALTER COLUMN estimated_minutes TYPE bigint;
+    ALTER TABLE workout_sections ADD CONSTRAINT workout_sections_estimated_minutes_check CHECK (estimated_minutes >= 0);
+    INSERT INTO schema_migrations (version, description)
+    VALUES (4, 'Cantidades variables de ejercicios y series');
+  END IF;
+END $$;

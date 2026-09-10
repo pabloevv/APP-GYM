@@ -384,9 +384,9 @@ export function FullPlanEditor({
                 <input
                   name="sets"
                   type="number"
-                  min="1"
-                  max="100"
-                  defaultValue={exerciseEditor.exercise?.sets || ""}
+                  min="0"
+                  step="1"
+                  defaultValue={exerciseEditor.exercise?.sets ?? ""}
                   placeholder="Sin especificar"
                 />
               </label>
