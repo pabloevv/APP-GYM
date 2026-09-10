@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { ArrowLeft, Dumbbell, Pencil, Plus, Save, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, Dumbbell, Pencil, Plus, RefreshCw, Save, Search, Trash2 } from "lucide-react";
 import type { CatalogExercise, ExerciseVideo, MuscleFocus, MuscleGroup } from "../types";
-import { createCatalogExercise, fetchAdminCatalog, updateCatalogExercise } from "../lib/api";
+import { createCatalogExercise, fetchAdminCatalog, syncDriveVideos, updateCatalogExercise } from "../lib/api";
 import { createId } from "../lib/id";
 import { muscleLabels } from "./MuscleMap";
 
@@ -19,10 +19,29 @@ export function ExerciseCatalogAdmin({ onBack }: { onBack: () => void }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(true);
+  const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
     void fetchAdminCatalog().then(setCatalog).catch((cause) => setError(cause instanceof Error ? cause.message : "No se pudo cargar el catálogo.")).finally(() => setBusy(false));
   }, []);
+
+  async function handleSyncVideos() {
+    setSyncing(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await syncDriveVideos();
+      setNotice(
+        `Vídeos sincronizados con éxito: ${result.database?.videos || 0} vídeos en BD, ${result.exerciseInstancesUpdated} ejercicios actualizados.`,
+      );
+      const updated = await fetchAdminCatalog();
+      setCatalog(updated);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudieron sincronizar los vídeos de Drive.");
+    } finally {
+      setSyncing(false);
+    }
+  }
 
   const filtered = useMemo(() => {
     const value = search.trim().toLocaleLowerCase("es");
@@ -79,5 +98,59 @@ export function ExerciseCatalogAdmin({ onBack }: { onBack: () => void }) {
     </div>
   );
 
-  return <div className="page-enter catalog-admin"><div className="page-title"><div><div className="eyebrow">SOLO PABLO VALENCIANO VARGAS</div><h1>Catálogo de ejercicios<span className="heading-dot">.</span></h1><p>{catalog.length} ejercicios normalizados con técnica, anatomía y vídeos.</p></div><div className="page-title-actions"><button className="text-button" onClick={onBack}><ArrowLeft size={16} /> Volver</button><button className="primary-button" onClick={() => setEditing(emptyExercise())}><Plus size={17} /> Nuevo ejercicio</button></div></div><label className="search-field catalog-search"><Search size={17} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar ejercicio o alias" /></label>{error && <p className="auth-error" role="alert">{error}</p>}{busy ? <p>Cargando catálogo…</p> : <div className="catalog-grid">{filtered.map((exercise) => <article className="panel catalog-card" key={exercise.id}><span className={`tiny-pill ${exercise.status}`}>{exercise.status}</span><Dumbbell size={22} /><h2>{exercise.name}</h2><p>{exercise.techniqueExplanation || "Técnica pendiente de documentar."}</p><div><span>{exercise.muscles.length} músculos</span><span>{exercise.videos.length} vídeos</span>{exercise.supportsWeight && <span>Peso · {exercise.weightUnit}</span>}</div><button className="secondary-button full-width" onClick={() => setEditing(structuredClone(exercise))}><Pencil size={15} /> Editar ficha</button></article>)}</div>}</div>;
+  return (
+    <div className="page-enter catalog-admin">
+      <div className="page-title">
+        <div>
+          <div className="eyebrow">SOLO PABLO VALENCIANO VARGAS</div>
+          <h1>Catálogo de ejercicios<span className="heading-dot">.</span></h1>
+          <p>{catalog.length} ejercicios normalizados con técnica, anatomía y vídeos.</p>
+        </div>
+        <div className="page-title-actions">
+          <button className="text-button" onClick={onBack}><ArrowLeft size={16} /> Volver</button>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={handleSyncVideos}
+            disabled={syncing || busy}
+            title="Sincronizar carpetas y vídeos desde Google Drive"
+          >
+            <RefreshCw size={16} className={syncing ? "spin" : ""} />
+            {syncing ? "Sincronizando vídeos…" : "Sincronizar vídeos Drive"}
+          </button>
+          <button className="primary-button" onClick={() => setEditing(emptyExercise())}>
+            <Plus size={17} /> Nuevo ejercicio
+          </button>
+        </div>
+      </div>
+      <label className="search-field catalog-search">
+        <Search size={17} />
+        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar ejercicio o alias" />
+      </label>
+      {error && <p className="auth-error" role="alert">{error}</p>}
+      {notice && <p className="catalog-notice" role="status" style={{ marginBottom: "1.5rem" }}>{notice}</p>}
+      {busy ? (
+        <p>Cargando catálogo…</p>
+      ) : (
+        <div className="catalog-grid">
+          {filtered.map((exercise) => (
+            <article className="panel catalog-card" key={exercise.id}>
+              <span className={`tiny-pill ${exercise.status}`}>{exercise.status}</span>
+              <Dumbbell size={22} />
+              <h2>{exercise.name}</h2>
+              <p>{exercise.techniqueExplanation || "Técnica pendiente de documentar."}</p>
+              <div>
+                <span>{exercise.muscles.length} músculos</span>
+                <span>{exercise.videos.length} vídeos</span>
+                {exercise.supportsWeight && <span>Peso · {exercise.weightUnit}</span>}
+              </div>
+              <button className="secondary-button full-width" onClick={() => setEditing(structuredClone(exercise))}>
+                <Pencil size={15} /> Editar ficha
+              </button>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }

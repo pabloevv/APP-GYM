@@ -61,6 +61,15 @@ export function logout() {
   return request<void>("/auth/logout", { method: "POST" });
 }
 
+export function syncDriveVideos() {
+  return request<{
+    uniqueExercises: number;
+    matchedExercises: number;
+    exerciseInstancesUpdated: number;
+    database: { folders: number; videos: number };
+  }>("/videos/sync", { method: "POST" });
+}
+
 export function fetchCatalog() {
   return request<CatalogExercise[]>("/exercises?status=active");
 }

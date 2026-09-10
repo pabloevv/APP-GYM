@@ -3898,7 +3898,21 @@ main {
 .catalog-videos h3 { margin: 0; }
 .catalog-videos p { color: var(--muted); font-size: 12px; }
 .catalog-video-row { display: grid; grid-template-columns: 130px 150px minmax(220px, 1fr) 40px; gap: 8px; margin-top: 8px; }
-.catalog-notice { color: var(--green); }
+.catalog-notice {
+  padding: 12px 14px;
+  border: 1px solid rgba(179, 255, 0, .35);
+  border-radius: 8px;
+  color: var(--green);
+  background: rgba(179, 255, 0, .08);
+  font-weight: 500;
+}
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.spin {
+  animation: spin 1s linear infinite;
+}
 .catalog-form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 25px; }
 @media (max-width: 980px) { .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 650px) {
