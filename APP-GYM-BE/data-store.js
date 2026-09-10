@@ -50,13 +50,14 @@ function numeric(value, minimum, maximum, fallback = null) {
   return Number.isFinite(parsed) && parsed >= minimum && parsed <= maximum ? parsed : fallback;
 }
 
-async function seedExerciseDetails(client, exerciseId, exercise, created) {
-  if (!created) return;
+async function seedExerciseDetails(client, exerciseId, exercise) {
   for (const [index, code] of (exercise.muscles || []).entries()) {
     await client.query(
       `INSERT INTO exercise_muscles (exercise_id, muscle_id, focus, emphasis)
        SELECT $1, id, $3, $4 FROM muscles WHERE code = $2
-       ON CONFLICT (exercise_id, muscle_id) DO NOTHING`,
+       ON CONFLICT (exercise_id, muscle_id) DO UPDATE SET
+         focus = EXCLUDED.focus,
+         emphasis = EXCLUDED.emphasis`,
       [exerciseId, code, index === 0 ? "primary" : "secondary", index === 0 ? 100 : 70],
     );
   }
@@ -66,8 +67,21 @@ async function seedExerciseDetails(client, exerciseId, exercise, created) {
     await client.query(
       `INSERT INTO exercise_videos (exercise_id, drive_file_id, label, orientation, source, url)
        VALUES ($1, $2, $3, $4, $5, $6)
-       ON CONFLICT (drive_file_id) WHERE drive_file_id IS NOT NULL DO NOTHING`,
-      [exerciseId, driveFileId, String(video.label || "Frontal").slice(0, 80), video.orientation === "portrait" ? "portrait" : "landscape", driveFileId ? "drive" : /youtu/.test(video.url || "") ? "youtube" : "file", video.url],
+       ON CONFLICT (drive_file_id) WHERE drive_file_id IS NOT NULL
+       DO UPDATE SET exercise_id = EXCLUDED.exercise_id,
+                     label = EXCLUDED.label,
+                     orientation = EXCLUDED.orientation,
+                     url = EXCLUDED.url,
+                     is_active = true,
+                     updated_at = now()`,
+      [
+        exerciseId,
+        driveFileId,
+        String(video.label || "Frontal").slice(0, 80),
+        video.orientation === "portrait" ? "portrait" : "landscape",
+        driveFileId ? "drive" : /youtu/.test(video.url || "") ? "youtube" : "file",
+        video.url,
+      ],
     );
   }
 }
@@ -114,7 +128,7 @@ async function syncRelationalState(client, data, userId = null) {
         const retainedOccurrences = [];
         for (const [exerciseIndex, exercise] of section.exercises.entries()) {
           const resolved = await resolveExercise(client, exercise.name, exercise, userId);
-          await seedExerciseDetails(client, resolved.id, exercise, resolved.created);
+          await seedExerciseDetails(client, resolved.id, exercise);
           const occurrenceKey = String(exercise.id || `${resolved.id}-${exerciseIndex + 1}`).slice(0, 180);
           const occurrence = await client.query(
             `INSERT INTO routine_exercises (workout_section_id, exercise_id, occurrence_key, position, sets, reps, target_weight, weight_unit, estimated_minutes, duration_is_estimated, notes)
@@ -200,11 +214,19 @@ async function hydrateFromCatalog(data) {
             const exercise = byName.get(normaliseExerciseName(occurrence.name));
             if (!exercise) return occurrence;
             return {
-              ...occurrence, catalogId: exercise.id, name: exercise.name, material: exercise.material,
-              materialIsInferred: false, muscles: exercise.muscles, videos: exercise.videos,
-              techniqueExplanation: exercise.techniqueExplanation, techniqueSteps: exercise.techniqueSteps,
-              recommendations: exercise.recommendations, muscleFocus: exercise.muscleFocus,
-              supportsWeight: exercise.supportsWeight, weightUnit: occurrence.weightUnit || exercise.weightUnit,
+              ...occurrence,
+              catalogId: exercise.id,
+              name: exercise.name,
+              material: exercise.material?.length ? exercise.material : (occurrence.material || []),
+              materialIsInferred: false,
+              muscles: exercise.muscles?.length ? exercise.muscles : (occurrence.muscles || []),
+              videos: exercise.videos?.length ? exercise.videos : (occurrence.videos || []),
+              techniqueExplanation: exercise.techniqueExplanation || occurrence.techniqueExplanation || "",
+              techniqueSteps: exercise.techniqueSteps?.length ? exercise.techniqueSteps : (occurrence.techniqueSteps || []),
+              recommendations: exercise.recommendations?.length ? exercise.recommendations : (occurrence.recommendations || []),
+              muscleFocus: exercise.muscleFocus?.length ? exercise.muscleFocus : (occurrence.muscleFocus || []),
+              supportsWeight: exercise.supportsWeight ?? occurrence.supportsWeight ?? false,
+              weightUnit: occurrence.weightUnit || exercise.weightUnit || "kg",
             };
           }),
         }));

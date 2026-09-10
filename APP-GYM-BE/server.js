@@ -120,9 +120,13 @@ app.put(`${apiPrefix}/app-data`, requireAuth, async (request, response, next) =>
 });
 app.post(`${apiPrefix}/videos/sync`, requireAuth, requireAdmin, async (_request, response, next) => {
   try {
-    const result = await syncDriveVideos();
-    driveCatalog = result.catalog;
+    driveCatalog = await loadDriveVideoCatalog({
+      apiKey: process.env.GOOGLE_DRIVE_API_KEY,
+      horizontalFolderId: process.env.HORIZONTAL_FOLDER_ID,
+      verticalFolderId: process.env.VERTICAL_FOLDER_ID,
+    });
     const database = await importDriveCatalog(flattenDriveCatalog(driveCatalog));
+    const result = await syncDriveVideos({ catalog: driveCatalog });
     response.json({ ...result.report, database });
   } catch (error) {
     next(error);

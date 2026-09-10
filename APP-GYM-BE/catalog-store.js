@@ -79,7 +79,46 @@ export async function resolveExercise(client, name, defaults = {}, createdBy = n
 }
 
 export async function listCatalogExercises({ search = "", status = "active" } = {}) {
-  if (!postgresEnabled) return [];
+  if (!postgresEnabled) {
+    try {
+      const { readAppData } = await import("./data-store.js");
+      const appData = await readAppData();
+      const map = new Map();
+      for (const plan of appData.plans || []) {
+        for (const day of plan.days || []) {
+          for (const section of day.sections || []) {
+            for (const exercise of section.exercises || []) {
+              const key = normaliseExerciseName(exercise.name);
+              if (!map.has(key)) {
+                map.set(key, {
+                  id: exercise.catalogId || exercise.id || key,
+                  name: exercise.name,
+                  normalizedName: key,
+                  techniqueExplanation: exercise.techniqueExplanation || "",
+                  techniqueSteps: exercise.techniqueSteps || [],
+                  recommendations: exercise.recommendations || [],
+                  material: exercise.material || [],
+                  supportsWeight: exercise.supportsWeight ?? false,
+                  weightUnit: exercise.weightUnit || "kg",
+                  estimatedMinutes: exercise.estimatedMinutes || 5,
+                  status: "active",
+                  aliases: [],
+                  muscles: exercise.muscles || [],
+                  muscleFocus: exercise.muscleFocus || [],
+                  videos: exercise.videos || [],
+                });
+              }
+            }
+          }
+        }
+      }
+      const list = [...map.values()].sort((a, b) => a.name.localeCompare(b.name, "es"));
+      const query = text(search).toLowerCase();
+      return query ? list.filter((e) => e.name.toLowerCase().includes(query)) : list;
+    } catch {
+      return [];
+    }
+  }
   await ensureSchema();
   const client = getPool();
   const pattern = `%${text(search, 180)}%`;
@@ -317,55 +356,72 @@ export async function importDriveCatalog(entries) {
   const client = await getPool().connect();
   let created = 0;
   let videoCount = 0;
+  let folderCount = 0;
   try {
     await client.query("BEGIN");
     const run = await client.query("INSERT INTO drive_sync_runs DEFAULT VALUES RETURNING id");
+    const runId = run.rows[0].id;
     for (const entry of entries) {
-      const resolved = await resolveExercise(client, entry.folderName);
-      if (resolved.created) created += 1;
-      const folder = await client.query(
-        `INSERT INTO drive_folders
-           (drive_folder_id, root_folder_id, folder_name, normalized_name, orientation,
-            exercise_id, web_url, last_synced_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, now())
-         ON CONFLICT (drive_folder_id, orientation) DO UPDATE SET
-           root_folder_id = EXCLUDED.root_folder_id, folder_name = EXCLUDED.folder_name,
-           normalized_name = EXCLUDED.normalized_name, exercise_id = EXCLUDED.exercise_id,
-           web_url = EXCLUDED.web_url, last_synced_at = now()
-         RETURNING id`,
-        [
-          entry.folderId,
-          entry.rootFolderId,
-          entry.folderName,
-          resolved.normalizedName,
-          entry.orientation,
-          resolved.id,
-          `https://drive.google.com/drive/folders/${entry.folderId}`,
-        ],
-      );
-      for (const video of entry.videos) {
-        videoCount += 1;
-        await client.query(
-          `INSERT INTO exercise_videos
-             (exercise_id, drive_folder_ref, drive_file_id, label, orientation, source, url)
-           VALUES ($1, $2, $3, $4, $5, 'drive', $6)
-           ON CONFLICT (drive_file_id) WHERE drive_file_id IS NOT NULL
-           DO UPDATE SET exercise_id = EXCLUDED.exercise_id,
-                         drive_folder_ref = EXCLUDED.drive_folder_ref,
-                         label = EXCLUDED.label, orientation = EXCLUDED.orientation,
-                         url = EXCLUDED.url, is_active = true, updated_at = now()`,
-          [resolved.id, folder.rows[0].id, video.fileId, video.label, entry.orientation, video.url],
+      try {
+        await client.query("SAVEPOINT entry_sp");
+        const resolved = await resolveExercise(client, entry.folderName);
+        if (resolved.created) created += 1;
+        const folder = await client.query(
+          `INSERT INTO drive_folders
+             (drive_folder_id, root_folder_id, folder_name, normalized_name, orientation,
+              exercise_id, web_url, last_synced_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, now())
+           ON CONFLICT (drive_folder_id, orientation) DO UPDATE SET
+             root_folder_id = EXCLUDED.root_folder_id, folder_name = EXCLUDED.folder_name,
+             normalized_name = EXCLUDED.normalized_name, exercise_id = EXCLUDED.exercise_id,
+             web_url = EXCLUDED.web_url, last_synced_at = now()
+           RETURNING id`,
+          [
+            entry.folderId,
+            entry.rootFolderId,
+            entry.folderName,
+            resolved.normalizedName,
+            entry.orientation,
+            resolved.id,
+            `https://drive.google.com/drive/folders/${entry.folderId}`,
+          ],
         );
+        folderCount += 1;
+        for (const video of entry.videos) {
+          videoCount += 1;
+          await client.query(
+            `INSERT INTO exercise_videos
+               (exercise_id, drive_folder_ref, drive_file_id, label, orientation, source, url)
+             VALUES ($1, $2, $3, $4, $5, 'drive', $6)
+             ON CONFLICT (drive_file_id) WHERE drive_file_id IS NOT NULL
+             DO UPDATE SET exercise_id = COALESCE(exercise_videos.exercise_id, EXCLUDED.exercise_id),
+                           drive_folder_ref = EXCLUDED.drive_folder_ref,
+                           label = EXCLUDED.label, orientation = EXCLUDED.orientation,
+                           url = EXCLUDED.url, is_active = true, updated_at = now()`,
+            [
+              resolved.id,
+              folder.rows[0].id,
+              video.fileId,
+              String(video.label || "Frontal").slice(0, 80),
+              entry.orientation,
+              video.url,
+            ],
+          );
+        }
+        await client.query("RELEASE SAVEPOINT entry_sp");
+      } catch (entryError) {
+        await client.query("ROLLBACK TO SAVEPOINT entry_sp");
+        console.warn(`Error al sincronizar carpeta de Drive "${entry.folderName}":`, entryError.message);
       }
     }
     await client.query(
       `UPDATE drive_sync_runs SET finished_at = now(), folders_found = $2,
               videos_found = $3, exercises_created = $4, status = 'completed'
         WHERE id = $1`,
-      [run.rows[0].id, entries.length, videoCount, created],
+      [runId, folderCount, videoCount, created],
     );
     await client.query("COMMIT");
-    return { folders: entries.length, videos: videoCount, created };
+    return { folders: folderCount, videos: videoCount, created };
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;
