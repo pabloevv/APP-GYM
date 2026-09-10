@@ -74,6 +74,7 @@ function App() {
   const [page, setPage] = useState<Page>("plan");
   const [toast, setToast] = useState("");
   const [storageError, setStorageError] = useState("");
+  const [signingOut, setSigningOut] = useState(false);
   const [dayNumber, setDayNumber] = useState(1);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [calendarFilter, setCalendarFilter] = useState("all");
@@ -107,18 +108,49 @@ function App() {
     setSession({ setupRequired: false, user });
     setData(loaded);
     setCatalog(exercises);
+    setStorageError("");
     const activePlan = loaded.plans.find((plan) => plan.id === loaded.activePlanId) || loaded.plans[0];
     setDayNumber(activePlan.days.find((day) => !loaded.progress[activePlan.id]?.[day.id]?.completedAt)?.day || 1);
   }
 
   if (!session) return <main className="app-shell"><p className="storage-error">{storageError || "Comprobando acceso…"}</p></main>;
-  if (!session.user) return <AuthScreen status={session} onAuthenticated={(user) => void loadWorkspace(user).catch((cause) => setStorageError(cause instanceof Error ? cause.message : "No se pudo cargar tu espacio."))} />;
+  if (!session.user) return <AuthScreen status={session} onAuthenticated={loadWorkspace} />;
 
   if (!storedData) {
     return <main className="app-shell"><p className="storage-error">{storageError || "Cargando tus rutinas…"}</p></main>;
   }
   const data = storedData;
   const currentUser = session.user;
+  const userInitials = currentUser.fullName.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
+
+  async function signOut() {
+    setSigningOut(true);
+    try {
+      await logout();
+      ++saveVersion.current;
+      setData(null);
+      setCatalog([]);
+      setSession({ setupRequired: false, user: null });
+      setPage("plan");
+      setStorageError("");
+      setToast("");
+      setSearch("");
+      setLibraryFilter("all");
+      setStarted(false);
+      setPlayerExercise(null);
+      setPlanEditor(null);
+      setCalendarOpen(false);
+      setFinishOpen(false);
+      setPlanInfoOpen(false);
+      setDayReorderOpen(false);
+      setDeletingLibraryPlanId(null);
+      setActiveSection("main");
+    } catch (cause) {
+      setStorageError(cause instanceof Error ? cause.message : "No se pudo cerrar sesión.");
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   const plan =
     data.plans.find((p) => p.id === data.activePlanId) || data.plans[0];
@@ -148,6 +180,7 @@ function App() {
     toastTimer.current = setTimeout(() => setToast(""), 6000);
   }
   function persist(next: AppData) {
+    if (signingOut) return false;
     const version = ++saveVersion.current;
     setData(next);
     setStorageError("");
@@ -323,6 +356,8 @@ function App() {
             <button
               key={item.id}
               className={`nav-item ${page === item.id ? "active" : ""}`}
+              aria-label={item.title}
+              title={item.title}
               onClick={() => navigate(item.id)}
               aria-current={page === item.id ? "page" : undefined}
             >
@@ -351,6 +386,8 @@ function App() {
         </div>
         <button
           className={`nav-item import-nav ${page === "import" ? "active" : ""}`}
+          aria-label="Importar rutina"
+          title="Importar rutina"
           onClick={() => navigate("import")}
         >
           <Upload size={20} />
@@ -359,15 +396,7 @@ function App() {
         </button>
         <div className="sidebar-footer">
           <span className="avatar">
-            {currentUser.fullName
-              ? currentUser.fullName
-                  .split(" ")
-                  .filter(Boolean)
-                  .map((w) => w[0])
-                  .join("")
-                  .slice(0, 2)
-                  .toUpperCase()
-              : "PV"}
+            {userInitials}
           </span>
           <div>
             <strong>{currentUser.fullName}</strong>
@@ -375,7 +404,7 @@ function App() {
               <span className="status-dot" /> Sincronizado con la API
             </span>
           </div>
-          <button className="icon-button" title="Cerrar sesión" aria-label="Cerrar sesión" onClick={() => void logout().finally(() => { setSession({ setupRequired: false, user: null }); setData(null); })}><LogOut size={16} /></button>
+          <button className="icon-button" title="Cerrar sesión" aria-label="Cerrar sesión" disabled={signingOut} onClick={() => void signOut()}><LogOut size={16} /></button>
         </div>
       </aside>
 
@@ -410,7 +439,8 @@ function App() {
               }).format(new Date())}
             </span>
             <span className="topbar-divider" />
-            <span className="small-avatar">PV</span>
+            <span className="small-avatar" title={currentUser.fullName} aria-label={currentUser.fullName}>{userInitials}</span>
+            <button className="icon-button mobile-logout" title="Cerrar sesión" aria-label="Cerrar sesión" disabled={signingOut} onClick={() => void signOut()}><LogOut size={19} /></button>
           </div>
         </header>
         <main id="main-content">

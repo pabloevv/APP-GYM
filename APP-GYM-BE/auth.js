@@ -1,12 +1,10 @@
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { ensureSchema, getPool, postgresEnabled } from "./database.js";
-import { comparablePersonName } from "./exercise-normalizer.js";
 
 const scrypt = promisify(scryptCallback);
 const cookieName = "pulso_session";
 const sessionDays = Math.max(1, Math.min(90, Number(process.env.SESSION_DAYS) || 30));
-const requiredAdminName = comparablePersonName(process.env.ADMIN_FULL_NAME || "Pablo Valenciano Vargas");
 
 function publicUser(row) {
   return { id: row.id, fullName: row.full_name, username: row.username, role: row.role };
@@ -76,7 +74,7 @@ async function createSession(request, response, userId) {
 
 export async function getRequestUser(request) {
   if (!postgresEnabled) {
-    return { id: "local-development", fullName: "Pablo Valenciano Vargas", username: "pablo", role: "admin" };
+    return null;
   }
   await ensureSchema();
   const token = parseCookies(request.headers.cookie)[cookieName];
@@ -91,7 +89,7 @@ export async function getRequestUser(request) {
 }
 
 export async function authStatus(request) {
-  if (!postgresEnabled) return { setupRequired: false, user: await getRequestUser(request), requiresSetupToken: false };
+  if (!postgresEnabled) throw new Error("Configura PostgreSQL para registrar usuarios e iniciar sesión.");
   await ensureSchema();
   const count = await getPool().query("SELECT count(*)::integer AS count FROM app_users");
   return {
@@ -101,17 +99,39 @@ export async function authStatus(request) {
   };
 }
 
-export async function setupAdmin(request, response, input) {
-  if (!postgresEnabled) throw new Error("La configuración inicial requiere PostgreSQL.");
-  await ensureSchema();
+function validateAccount(input) {
   const fullName = String(input.fullName || "").trim();
   const username = String(input.username || "").trim();
   const password = String(input.password || "");
+  if (fullName.length < 3 || fullName.length > 150) {
+    throw new Error("El nombre debe tener entre 3 y 150 caracteres.");
+  }
+  if (!/^[A-Za-z0-9._-]{3,50}$/.test(username)) {
+    throw new Error("El usuario debe tener entre 3 y 50 caracteres válidos (letras, números, puntos, guiones).");
+  }
+  if (password.length < 12 || password.length > 256 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password)) {
+    throw new Error("La contraseña debe tener entre 12 y 256 caracteres, mayúscula, minúscula y número.");
+  }
+  return { fullName, username, password };
+}
+
+export async function setupAdmin(request, response, input) {
+  return createAccount(request, response, input, true);
+}
+
+export async function register(request, response, input) {
+  return createAccount(request, response, input, false);
+}
+
+async function createAccount(request, response, input, initialAdmin) {
+  if (!postgresEnabled) throw new Error("La configuración inicial requiere PostgreSQL.");
+  await ensureSchema();
+  const { fullName, username, password } = validateAccount(input);
   const setupToken = String(input.setupToken || "").trim();
   const expectedToken = (process.env.ADMIN_SETUP_TOKEN || "").trim();
 
   // Si ADMIN_SETUP_TOKEN está configurado en el servidor/Docker, se exige y valida
-  if (expectedToken) {
+  if (initialAdmin && expectedToken) {
     if (!setupToken) throw new Error("Se requiere el código de configuración ADMIN_SETUP_TOKEN.");
     const actual = Buffer.from(setupToken);
     const expected = Buffer.from(expectedToken);
@@ -120,37 +140,25 @@ export async function setupAdmin(request, response, input) {
     }
   }
 
-  const normInput = comparablePersonName(fullName);
-  const isValidAdminName =
-    normInput === "pablo valenciano" ||
-    normInput === "pablo valenciano vargas" ||
-    normInput.startsWith("pablo valenciano") ||
-    normInput === requiredAdminName;
-
-  if (!isValidAdminName) {
-    throw new Error("El administrador inicial debe ser Pablo Valenciano.");
-  }
-  if (!/^[A-Za-z0-9._-]{3,50}$/.test(username)) {
-    throw new Error("El usuario debe tener entre 3 y 50 caracteres válidos (letras, números, puntos, guiones).");
-  }
-  if (password.length < 12 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password)) {
-    throw new Error("La contraseña debe tener al menos 12 caracteres, mayúscula, minúscula y número.");
-  }
+  const encodedPassword = await passwordHash(password);
   const client = await getPool().connect();
   let user;
   try {
     await client.query("BEGIN");
     await client.query("LOCK TABLE app_users IN EXCLUSIVE MODE");
-    if ((await client.query("SELECT 1 FROM app_users LIMIT 1")).rowCount) throw new Error("La cuenta inicial ya fue creada.");
+    const hasUsers = (await client.query("SELECT 1 FROM app_users LIMIT 1")).rowCount > 0;
+    if (initialAdmin && hasUsers) throw new Error("La cuenta inicial ya fue creada. Usa Crear cuenta o inicia sesión.");
+    if (!initialAdmin && !hasUsers) throw new Error("Primero debe configurarse la cuenta administradora inicial.");
     const result = await client.query(
       `INSERT INTO app_users (full_name, username, password_hash, role)
-       VALUES ($1,$2,$3,'admin') RETURNING id, full_name, username, role`,
-      [fullName, username, await passwordHash(password)],
+       VALUES ($1,$2,$3,$4) RETURNING id, full_name, username, role`,
+      [fullName, username, encodedPassword, initialAdmin ? "admin" : "member"],
     );
     user = result.rows[0];
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
+    if (error.code === "23505") throw new Error("Ese nombre de usuario ya está registrado. Elige otro o inicia sesión.");
     throw error;
   } finally {
     client.release();
@@ -160,7 +168,7 @@ export async function setupAdmin(request, response, input) {
 }
 
 export async function login(request, response, input) {
-  if (!postgresEnabled) return getRequestUser(request);
+  if (!postgresEnabled) throw new Error("El inicio de sesión requiere PostgreSQL.");
   await ensureSchema();
   const username = String(input.username || "").trim();
   const result = await getPool().query(

@@ -1,5 +1,5 @@
 import express from "express";
-import { authStatus, login, logout, requireAdmin, requireAuth, setupAdmin } from "./auth.js";
+import { authStatus, login, logout, register, requireAdmin, requireAuth, setupAdmin } from "./auth.js";
 import { createCatalogExercise, importDriveCatalog, listCatalogExercises, updateCatalogExercise } from "./catalog-store.js";
 import { checkDataStore, closeDataStore, readAppData, writeAppData } from "./data-store.js";
 import { applyDriveVideos, flattenDriveCatalog, loadDriveVideoCatalog, syncDriveVideos } from "./video-sync.js";
@@ -70,6 +70,14 @@ app.get(`${apiPrefix}/auth/session`, async (request, response, next) => {
 app.post(`${apiPrefix}/auth/setup`, async (request, response, next) => {
   try {
     response.status(201).json({ user: await setupAdmin(request, response, request.body) });
+  } catch (error) {
+    response.status(400);
+    next(error);
+  }
+});
+app.post(`${apiPrefix}/auth/register`, async (request, response, next) => {
+  try {
+    response.status(201).json({ user: await register(request, response, request.body) });
   } catch (error) {
     response.status(400);
     next(error);

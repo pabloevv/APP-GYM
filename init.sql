@@ -282,3 +282,25 @@ ON CONFLICT (version) DO NOTHING;
 INSERT INTO schema_migrations (version, description)
 VALUES (2, 'Peso opcional, repeticiones reales, RIR y tiempo por repetición')
 ON CONFLICT (version) DO NOTHING;
+
+-- Keep the previous administrator's workspace and isolate all subsequent accounts.
+CREATE TABLE IF NOT EXISTS user_app_state (
+  user_id uuid PRIMARY KEY REFERENCES app_users(id) ON DELETE CASCADE,
+  payload jsonb NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+DO $$
+DECLARE legacy_user_id uuid;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM schema_migrations WHERE version = 3) THEN
+    SELECT id INTO legacy_user_id FROM app_users WHERE role = 'admin' ORDER BY created_at, id LIMIT 1;
+    IF legacy_user_id IS NOT NULL THEN
+      INSERT INTO user_app_state (user_id, payload)
+      SELECT legacy_user_id, payload FROM app_state WHERE id = 1
+      ON CONFLICT (user_id) DO NOTHING;
+      UPDATE plans SET owner_id = legacy_user_id WHERE owner_id IS NULL;
+    END IF;
+    INSERT INTO schema_migrations (version, description)
+    VALUES (3, 'Private workspace for each account');
+  END IF;
+END $$;

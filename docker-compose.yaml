@@ -44,7 +44,6 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:-tu_password_seguro}
       PGDATABASE: ${POSTGRES_DB:-app_gym_db}
       PGPOOL_MAX: 5
-      ADMIN_FULL_NAME: Pablo Valenciano
       ADMIN_SETUP_TOKEN: ${ADMIN_SETUP_TOKEN:-}
       SESSION_DAYS: ${SESSION_DAYS:-30}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}

@@ -57,7 +57,14 @@ export function login(input: { username: string; password: string }) {
   });
 }
 
-export function logout() {
+export function register(input: { fullName: string; username: string; password: string }) {
+  return request<{ user: SessionUser }>("/auth/register", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
+  });
+}
+
+export async function logout() {
+  await pendingSave.catch(() => undefined);
   return request<void>("/auth/logout", { method: "POST" });
 }
 

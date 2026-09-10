@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Activity, LockKeyhole, UserRound } from "lucide-react";
 import type { AuthStatus, SessionUser } from "../lib/api";
-import { login, setupAdmin } from "../lib/api";
+import { login, register, setupAdmin } from "../lib/api";
 
-export function AuthScreen({ status, onAuthenticated }: { status: AuthStatus; onAuthenticated: (user: SessionUser) => void }) {
+export function AuthScreen({ status, onAuthenticated }: { status: AuthStatus; onAuthenticated: (user: SessionUser) => void | Promise<void> }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<"register" | "login">("register");
+  const creating = mode === "register";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -13,8 +15,11 @@ export function AuthScreen({ status, onAuthenticated }: { status: AuthStatus; on
     setError("");
     const values = new FormData(event.currentTarget);
     try {
-      const result = status.setupRequired
-        ? await setupAdmin({
+      if (creating && values.get("password") !== values.get("confirmPassword")) {
+        throw new Error("Las contraseñas no coinciden.");
+      }
+      const result = creating
+        ? await (status.setupRequired ? setupAdmin : register)({
             fullName: String(values.get("fullName") || ""),
             username: String(values.get("username") || ""),
             password: String(values.get("password") || ""),
@@ -24,9 +29,9 @@ export function AuthScreen({ status, onAuthenticated }: { status: AuthStatus; on
             username: String(values.get("username") || ""),
             password: String(values.get("password") || ""),
           });
-      onAuthenticated(result.user);
+      await onAuthenticated(result.user);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo iniciar sesión.");
+      setError(cause instanceof Error ? cause.message : "No se pudo completar el acceso.");
     } finally {
       setBusy(false);
     }
@@ -37,32 +42,42 @@ export function AuthScreen({ status, onAuthenticated }: { status: AuthStatus; on
       <section className="auth-card">
         <span className="brand-symbol"><Activity size={28} strokeWidth={2.8} /></span>
         <div className="eyebrow">PULSO TRAINING</div>
-        <h1>{status.setupRequired ? "Crea tu acceso inicial" : "Bienvenido de nuevo"}</h1>
-        <p>{status.setupRequired ? "Este primer acceso configura la cuenta privada de administración." : "Entra para continuar tu entrenamiento."}</p>
-        <form onSubmit={submit}>
-          {status.setupRequired && (
+        <h1>{creating ? "Crea tu cuenta" : "Bienvenido de nuevo"}</h1>
+        <p>{creating ? "Organiza tus rutinas y guarda tu progreso en tu propio espacio." : "Entra para continuar tu entrenamiento."}</p>
+        <form key={mode} onSubmit={submit} aria-busy={busy}>
+          {creating && (
             <label className="field">Nombre completo
-              <span><UserRound size={17} /><input name="fullName" defaultValue="Pablo Valenciano" required autoComplete="name" /></span>
+              <span><UserRound size={17} /><input name="fullName" placeholder="Tu nombre completo" required minLength={3} maxLength={150} autoComplete="name" disabled={busy} /></span>
             </label>
           )}
           <label className="field">Usuario
-            <span><UserRound size={17} /><input name="username" defaultValue={status.setupRequired ? "pabloe2v" : ""} placeholder="pabloe2v" required minLength={3} maxLength={50} autoComplete="username" /></span>
+            <span><UserRound size={17} /><input name="username" placeholder="Elige tu usuario" required minLength={3} maxLength={50} autoComplete="username" autoCapitalize="none" spellCheck={false} disabled={busy} /></span>
           </label>
           <label className="field">Contraseña
-            <span><LockKeyhole size={17} /><input name="password" type="password" required minLength={12} autoComplete={status.setupRequired ? "new-password" : "current-password"} /></span>
-            {status.setupRequired && <small>Mínimo 12 caracteres (incluye mayúscula, minúscula y número).</small>}
+            <span><LockKeyhole size={17} /><input name="password" aria-label="Contraseña" aria-describedby={creating ? "auth-password-help" : undefined} type="password" required minLength={creating ? 12 : undefined} maxLength={256} autoComplete={creating ? "new-password" : "current-password"} disabled={busy} /></span>
+            {creating && <small id="auth-password-help">Mínimo 12 caracteres (incluye mayúscula, minúscula y número).</small>}
           </label>
-          {status.setupRequired && status.requiresSetupToken && (
+          {creating && <label className="field">Confirmar contraseña
+            <span><LockKeyhole size={17} /><input name="confirmPassword" type="password" required minLength={12} maxLength={256} autoComplete="new-password" disabled={busy} /></span>
+          </label>}
+          {creating && status.setupRequired && status.requiresSetupToken && (
             <label className="field">Código de configuración
               <span><LockKeyhole size={17} /><input name="setupToken" type="password" required autoComplete="off" /></span>
-              <small>Es el valor privado de ADMIN_SETUP_TOKEN configurado en el servidor.</small>
+              <small>Usa el código de configuración proporcionado por quien instaló la aplicación.</small>
             </label>
           )}
           {error && <p className="auth-error" role="alert">{error}</p>}
           <button className="primary-button full-width" disabled={busy}>
-            {busy ? "Comprobando…" : status.setupRequired ? "Crear cuenta de Pablo" : "Iniciar sesión"}
+            {busy ? "Comprobando…" : creating ? "Crear cuenta" : "Iniciar sesión"}
           </button>
         </form>
+        <div className="auth-switch">
+          <p>{creating ? "¿Ya tienes una cuenta?" : "¿Es tu primera vez aquí?"}</p>
+          <button className="text-button" type="button" disabled={busy} onClick={() => {
+            setMode(creating ? "login" : "register");
+            setError("");
+          }}>{creating ? "Iniciar sesión" : "Crear cuenta"}</button>
+        </div>
       </section>
     </main>
   );

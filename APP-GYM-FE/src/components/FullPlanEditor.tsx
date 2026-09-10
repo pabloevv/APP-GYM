@@ -194,7 +194,7 @@ export function FullPlanEditor({
         </div>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
         <h3 style={{ margin: 0 }}>Días del plan ({plan.days.length})</h3>
         <button className="secondary-button" onClick={addDay}>
           <Plus size={16} /> Añadir día
@@ -205,7 +205,7 @@ export function FullPlanEditor({
         {plan.days.map((day) => (
           <div key={day.id} className="panel" style={{ padding: '1.5rem', borderLeft: day.isRest ? '4px solid #8e8e93' : '4px solid var(--green)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-              <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flex: '1 1 auto', minWidth: '280px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flex: '1 1 auto', minWidth: 0, flexWrap: 'wrap' }}>
                 <strong style={{ minWidth: '60px', marginTop: '10px' }}>Día {day.day}</strong>
                 <div className="field" style={{ flex: '1 1 120px', margin: 0 }}>
                   <select 

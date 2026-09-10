@@ -92,14 +92,17 @@ async function syncRelationalState(client, data, userId = null) {
   const occurrenceIds = new Map();
   for (const plan of data.plans) {
     planIds.push(plan.id);
-    await client.query(
+    const ownedPlan = await client.query(
       `INSERT INTO plans (id, owner_id, name, description, category, source_file, imported_at, metadata)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb)
        ON CONFLICT (id) DO UPDATE SET owner_id = COALESCE(plans.owner_id, EXCLUDED.owner_id), name = EXCLUDED.name,
          description = EXCLUDED.description, category = EXCLUDED.category, source_file = EXCLUDED.source_file,
-         imported_at = EXCLUDED.imported_at, metadata = EXCLUDED.metadata, updated_at = now()`,
+         imported_at = EXCLUDED.imported_at, metadata = EXCLUDED.metadata, updated_at = now()
+       WHERE plans.owner_id = EXCLUDED.owner_id
+       RETURNING id`,
       [plan.id, userId, plan.name, plan.description || "", plan.category || "muscle", plan.sourceFile || null, plan.importedAt || null, JSON.stringify(plan.metadata || {})],
     );
+    if (!ownedPlan.rowCount) throw new Error("La rutina pertenece a otra cuenta.");
     await client.query("UPDATE workout_days SET day_number = day_number + 10000 WHERE plan_id = $1", [plan.id]);
     const retainedDays = [];
     for (const day of plan.days) {
@@ -128,7 +131,7 @@ async function syncRelationalState(client, data, userId = null) {
         const retainedOccurrences = [];
         for (const [exerciseIndex, exercise] of section.exercises.entries()) {
           const resolved = await resolveExercise(client, exercise.name, exercise, userId);
-          await seedExerciseDetails(client, resolved.id, exercise);
+          if (resolved.created) await seedExerciseDetails(client, resolved.id, exercise);
           const occurrenceKey = String(exercise.id || `${resolved.id}-${exerciseIndex + 1}`).slice(0, 180);
           const occurrence = await client.query(
             `INSERT INTO routine_exercises (workout_section_id, exercise_id, occurrence_key, position, sets, reps, target_weight, weight_unit, estimated_minutes, duration_is_estimated, notes)
@@ -148,7 +151,7 @@ async function syncRelationalState(client, data, userId = null) {
     }
     await client.query("DELETE FROM workout_days WHERE plan_id = $1 AND NOT (id = ANY($2::uuid[]))", [plan.id, retainedDays]);
   }
-  await client.query("DELETE FROM plans WHERE NOT (id = ANY($1::varchar[]))", [planIds]);
+  await client.query("DELETE FROM plans WHERE owner_id = $2 AND NOT (id = ANY($1::varchar[]))", [planIds, userId]);
   if (!userId) return;
   await client.query(
     `INSERT INTO user_preferences (user_id, active_plan_id, updated_at) VALUES ($1,$2,now())
@@ -240,39 +243,36 @@ async function hydrateFromCatalog(data) {
 async function readPostgresData(userId = null) {
   await ensureSchema();
   const pool = getPool();
-  let existing = await pool.query("SELECT payload FROM app_state WHERE id = 1");
-  if (!existing.rows[0]) {
-    const seed = await readSeedData();
-    const client = await pool.connect();
-    try {
-      await client.query("BEGIN");
-      await syncRelationalState(client, seed, userId);
-      await client.query("INSERT INTO app_state (id, payload) VALUES (1, $1::jsonb)", [JSON.stringify(seed)]);
-      await client.query("COMMIT");
-    } catch (error) {
-      await client.query("ROLLBACK");
-      throw error;
-    } finally {
-      client.release();
-    }
-    existing = { rows: [{ payload: seed }] };
-  } else {
-    const hasPlans = (await pool.query("SELECT 1 FROM plans LIMIT 1")).rowCount > 0;
-    const hasUserProjection = !userId || (await pool.query("SELECT 1 FROM user_preferences WHERE user_id = $1", [userId])).rowCount > 0;
-    if (hasPlans && hasUserProjection) return hydrateFromCatalog(normalise(existing.rows[0].payload));
-    const client = await pool.connect();
-    try {
-      await client.query("BEGIN");
-      await syncRelationalState(client, normalise(existing.rows[0].payload), userId);
-      await client.query("COMMIT");
-    } catch (error) {
-      await client.query("ROLLBACK");
-      throw error;
-    } finally {
-      client.release();
-    }
+  // The legacy state remains a template for video synchronization, never a shared workspace.
+  if (!userId) {
+    const existing = await pool.query("SELECT payload FROM app_state WHERE id = 1");
+    return hydrateFromCatalog(existing.rows[0] ? normalise(existing.rows[0].payload) : await readSeedData());
   }
-  return hydrateFromCatalog(normalise(existing.rows[0].payload));
+  const client = await pool.connect();
+  let data;
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT id FROM app_users WHERE id = $1 FOR UPDATE", [userId]);
+    const existing = await client.query("SELECT payload FROM user_app_state WHERE user_id = $1", [userId]);
+    if (existing.rows[0]) {
+      data = normalise(existing.rows[0].payload);
+      const projected = await client.query("SELECT 1 FROM user_preferences WHERE user_id = $1", [userId]);
+      if (!projected.rowCount) await syncRelationalState(client, data, userId);
+    } else {
+      const plan = JSON.parse(await readFile(defaultPlanFile, "utf8"));
+      plan.id = randomUUID();
+      data = normalise({ version: 1, plans: [plan], activePlanId: plan.id, progress: {} });
+      await syncRelationalState(client, data, userId);
+      await client.query("INSERT INTO user_app_state (user_id, payload) VALUES ($1,$2::jsonb)", [userId, JSON.stringify(data)]);
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+  return hydrateFromCatalog(data);
 }
 
 export async function readAppData(userId = null) {
@@ -294,12 +294,21 @@ export async function writeAppData(data, userId = null) {
   const client = await getPool().connect();
   try {
     await client.query("BEGIN");
-    await syncRelationalState(client, safeData, userId);
-    await client.query(
-      `INSERT INTO app_state (id, payload, updated_at) VALUES (1,$1::jsonb,now())
-       ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
-      [JSON.stringify(safeData)],
-    );
+    if (userId) {
+      await client.query("SELECT id FROM app_users WHERE id = $1 FOR UPDATE", [userId]);
+      await syncRelationalState(client, safeData, userId);
+      await client.query(
+        `INSERT INTO user_app_state (user_id, payload, updated_at) VALUES ($1,$2::jsonb,now())
+         ON CONFLICT (user_id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
+        [userId, JSON.stringify(safeData)],
+      );
+    } else {
+      await client.query(
+        `INSERT INTO app_state (id, payload, updated_at) VALUES (1,$1::jsonb,now())
+         ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
+        [JSON.stringify(safeData)],
+      );
+    }
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");

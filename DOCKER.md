@@ -16,7 +16,7 @@ Copy-Item .env.docker.example .env
 
 Cambia obligatoriamente `POSTGRES_PASSWORD` y `ADMIN_SETUP_TOKEN` por valores largos, aleatorios
 y privados antes de publicar el servidor. El segundo es un código de un solo uso que la pantalla
-inicial solicitará al crear la cuenta de **Pablo Valenciano Vargas**.
+inicial solicitará al crear la primera cuenta administradora.
 
 El backend seguirá leyendo las credenciales de Drive desde `APP-GYM-BE/.env`. Como mínimo deben
 existir:

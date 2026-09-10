@@ -13,12 +13,40 @@ paths:
           description: Estado de autenticación
   /auth/setup:
     post:
-      summary: Crea la cuenta administradora inicial de Pablo
+      summary: Crea la cuenta administradora inicial
       responses:
         "201":
           description: Cuenta creada y sesión iniciada
         "400":
           description: Datos o código de configuración inválidos
+  /auth/register:
+    post:
+      summary: Crea una cuenta personal con rol member e inicia sesión
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, username, password]
+              properties:
+                fullName:
+                  type: string
+                  minLength: 3
+                  maxLength: 150
+                username:
+                  type: string
+                  pattern: '^[A-Za-z0-9._-]{3,50}$'
+                password:
+                  type: string
+                  minLength: 12
+                  maxLength: 256
+                  description: Debe incluir mayúscula, minúscula y número
+      responses:
+        "201":
+          description: Cuenta creada y sesión iniciada
+        "400":
+          description: Datos inválidos, usuario ocupado o configuración inicial pendiente
   /auth/login:
     post:
       summary: Inicia una sesión mediante usuario y contraseña
