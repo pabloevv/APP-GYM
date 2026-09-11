@@ -48,7 +48,7 @@ services:
       ADMIN_SETUP_TOKEN: ${ADMIN_SETUP_TOKEN:-}
       SESSION_DAYS: ${SESSION_DAYS:-30}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
-      GOOGLE_DRIVE_API_KEY: ${GOOGLE_DRIVE_API_KEY:-AIzaSyA-1OSBftqXj7jl-Mma3CNOJaHwpiINGgk}
+      GOOGLE_DRIVE_API_KEY: ${GOOGLE_DRIVE_API_KEY}
       HORIZONTAL_FOLDER_ID: ${HORIZONTAL_FOLDER_ID:-1M7P3M_fGk-NcP8nM6I8CWImgM-AD20Y4}
       VERTICAL_FOLDER_ID: ${VERTICAL_FOLDER_ID:-1guoZ-uIDa5UgMZ_oUuyQal2xhHlIJqn1}
       # Permite acceso desde cualquier IP, puerto o dominio (no solo localhost)
