@@ -4,7 +4,7 @@ services:
   db:
     image: postgres:15-alpine
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+      - "127.0.0.1:5433:5432"
     restart: always
     command: postgres -c shared_buffers=128MB -c max_connections=20
     environment:
