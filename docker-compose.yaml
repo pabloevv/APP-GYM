@@ -74,8 +74,9 @@ services:
         - fetch('http://127.0.0.1:3001/api/v1/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))
       interval: 15s
       timeout: 5s
-      retries: 5
-      start_period: 30s
+      # La API puede inicializar esquema PostgreSQL y sincronización Drive al arrancar.
+      start_period: 90s
+      retries: 10
     logging:
       driver: json-file
       options:

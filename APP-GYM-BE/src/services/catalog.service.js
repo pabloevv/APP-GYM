@@ -81,7 +81,7 @@ export async function resolveExercise(client, name, defaults = {}, createdBy = n
 export async function listCatalogExercises({ search = "", status = "active" } = {}) {
   if (!postgresEnabled) {
     try {
-      const { readAppData } = await import("./data-store.js");
+      const { readAppData } = await import("./workspace.service.js");
       const appData = await readAppData();
       const map = new Map();
       for (const plan of appData.plans || []) {
