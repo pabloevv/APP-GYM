@@ -11,10 +11,10 @@ import {
   UploadCloud,
   X,
 } from "lucide-react";
-import type { Plan, PlanCategory } from "../types";
-import { categories } from "../lib/storage";
-import { createId } from "../lib/id";
-import { createEmptyPlan } from "../lib/planCreator";
+import type { Plan, PlanCategory } from "../../types";
+import { categories } from "../../lib/storage";
+import { createId } from "../../lib/id";
+import { createEmptyPlan } from "../../lib/planCreator";
 
 export function ImportPanel({
   onSave,
@@ -55,7 +55,7 @@ export function ImportPanel({
     }
     setBusy(true);
     try {
-      const { parseWorkoutWorkbook } = await import("../lib/excel");
+      const { parseWorkoutWorkbook } = await import("../../lib/excel");
       const parsed = parseWorkoutWorkbook(
         await file.arrayBuffer(),
         file.name.replace(/\.xlsx$/i, "").replaceAll("_", " "),

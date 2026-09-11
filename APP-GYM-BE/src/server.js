@@ -1,8 +1,8 @@
 import express from "express";
-import { authStatus, login, logout, register, requireAdmin, requireAuth, setupAdmin } from "./auth.js";
-import { createCatalogExercise, importDriveCatalog, listCatalogExercises, updateCatalogExercise } from "./catalog-store.js";
-import { checkDataStore, closeDataStore, readAppData, writeAppData } from "./data-store.js";
-import { applyDriveVideos, flattenDriveCatalog, loadDriveVideoCatalog, syncDriveVideos } from "./video-sync.js";
+import { authStatus, login, logout, register, requireAdmin, requireAuth, setupAdmin } from "./services/auth.service.js";
+import { createCatalogExercise, importDriveCatalog, listCatalogExercises, updateCatalogExercise } from "./services/catalog.service.js";
+import { checkDataStore, closeDataStore, readAppData, writeAppData } from "./services/workspace.service.js";
+import { applyDriveVideos, flattenDriveCatalog, loadDriveVideoCatalog, syncDriveVideos } from "./services/video-sync.service.js";
 
 const app = express();
 const port = Number(process.env.PORT || 3001);

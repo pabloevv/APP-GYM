@@ -1,6 +1,6 @@
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import { ensureSchema, getPool, postgresEnabled } from "./database.js";
+import { ensureSchema, getPool, postgresEnabled } from "../config/database.js";
 
 const scrypt = promisify(scryptCallback);
 const cookieName = "pulso_session";

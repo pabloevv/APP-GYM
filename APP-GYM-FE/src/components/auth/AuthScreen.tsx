@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Activity, LockKeyhole, UserRound } from "lucide-react";
-import type { AuthStatus, SessionUser } from "../lib/api";
-import { login, register, setupAdmin } from "../lib/api";
+import type { AuthStatus, SessionUser } from "../../services/api.service";
+import { login, register, setupAdmin } from "../../services/api.service";
 
 export function AuthScreen({ status, onAuthenticated }: { status: AuthStatus; onAuthenticated: (user: SessionUser) => void | Promise<void> }) {
   const [error, setError] = useState("");

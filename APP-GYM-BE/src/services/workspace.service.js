@@ -2,13 +2,13 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
-import { listCatalogExercises, resolveExercise } from "./catalog-store.js";
-import { closeDatabase, ensureSchema, getPool, postgresEnabled } from "./database.js";
-import { normaliseExerciseName } from "./exercise-normalizer.js";
+import { listCatalogExercises, resolveExercise } from "./catalog.service.js";
+import { closeDatabase, ensureSchema, getPool, postgresEnabled } from "../config/database.js";
+import { normaliseExerciseName } from "../utils/exercise-normalizer.js";
 
 const directory = dirname(fileURLToPath(import.meta.url));
-const databaseFile = join(directory, "data", "app-data.json");
-const defaultPlanFile = join(directory, "data", "default-plan.json");
+const databaseFile = join(directory, "..", "..", "data", "app-data.json");
+const defaultPlanFile = join(directory, "..", "..", "data", "default-plan.json");
 
 function isPlan(plan) {
   return Boolean(plan && typeof plan.id === "string" && typeof plan.name === "string" && Array.isArray(plan.days) && plan.days.length > 0);

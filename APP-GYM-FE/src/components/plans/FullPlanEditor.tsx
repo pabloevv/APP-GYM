@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, Check, Pencil, Plus, Trash2, Save } from "lucide-react";
-import type { CatalogExercise, Exercise, Plan, SectionId, WorkoutDay } from "../types";
-import { categories } from "../lib/storage";
-import { createId } from "../lib/id";
-import { Modal } from "./Modal";
+import type { CatalogExercise, Exercise, Plan, SectionId, WorkoutDay } from "../../types";
+import { categories } from "../../lib/storage";
+import { createId } from "../../lib/id";
+import { Modal } from "../ui/Modal";
 
 export function FullPlanEditor({
   plan: initialPlan,

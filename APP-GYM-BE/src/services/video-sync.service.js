@@ -1,7 +1,7 @@
-import { readAppData, writeAppData } from "./data-store.js";
-import { normaliseExerciseName } from "./exercise-normalizer.js";
+import { readAppData, writeAppData } from "./workspace.service.js";
+import { normaliseExerciseName } from "../utils/exercise-normalizer.js";
 
-export { normaliseExerciseName } from "./exercise-normalizer.js";
+export { normaliseExerciseName } from "../utils/exercise-normalizer.js";
 
 const DRIVE_FOLDER_MIME = "application/vnd.google-apps.folder";
 const VIDEO_MIME_PREFIX = "video/";

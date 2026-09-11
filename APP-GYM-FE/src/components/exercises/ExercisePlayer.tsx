@@ -19,10 +19,10 @@ import {
   Video,
   X,
 } from "lucide-react";
-import type { CatalogExercise, Exercise, ExerciseSetPerformance, ExerciseVideo } from "../types";
-import { MuscleMap } from "./MuscleMap";
+import type { CatalogExercise, Exercise, ExerciseSetPerformance, ExerciseVideo } from "../../types";
+import { MuscleMap } from "../training/MuscleMap";
 import { ReorderExercisesModal } from "./ReorderExercisesModal";
-import { createId } from "../lib/id";
+import { createId } from "../../lib/id";
 import "./exercise.css";
 
 interface ExercisePlayerProps {

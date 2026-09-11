@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import Model, { type IExerciseData } from "react-body-highlighter";
-import type { MuscleFocus, MuscleGroup } from "../types";
-import "./exercise.css";
+import type { MuscleFocus, MuscleGroup } from "../../types";
+import "../exercises/exercise.css";
 
 export const muscleLabels: Record<MuscleGroup, string> = {
   chest: "Pecho",

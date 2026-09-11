@@ -21,14 +21,10 @@ import {
   Leaf,
   ListChecks,
   LogOut,
-  Pencil,
   Play,
   Plus,
-  Search,
-  ShieldCheck,
   Target,
   Trophy,
-  Trash2,
   Upload,
   X,
   Zap,
@@ -41,37 +37,33 @@ import type {
   SectionId,
   WorkoutDay,
 } from "./types";
-import {
-  categories,
-  categoryLabel,
-  formatDuration,
-} from "./lib/storage";
+import { categoryLabel, formatDuration } from "./lib/storage";
 import type { AppData } from "./lib/storage";
-import { fetchAdminCatalog, fetchAppData, fetchAuthStatus, logout, saveAppData } from "./lib/api";
-import type { AuthStatus, SessionUser } from "./lib/api";
-import { ImportPanel } from "./components/ImportPanel";
-import { Modal } from "./components/Modal";
-import { MuscleMap } from "./components/MuscleMap";
-import { ExercisePlayer } from "./components/ExercisePlayer";
-import { ExerciseThumb } from "./components/ExerciseThumb";
-import { ReorderExercisesModal } from "./components/ReorderExercisesModal";
-import { FullPlanEditor } from "./components/FullPlanEditor";
-import { AuthScreen } from "./components/AuthScreen";
-import { ExerciseCatalogAdmin } from "./components/ExerciseCatalogAdmin";
+import { fetchAdminCatalog, fetchAppData, fetchAuthStatus, logout, saveAppData } from "./services/api.service";
+import type { AuthStatus, SessionUser } from "./services/api.service";
+import { ImportPanel } from "./components/plans/ImportPanel";
+import { Modal } from "./components/ui/Modal";
+import { MuscleMap } from "./components/training/MuscleMap";
+import { ExercisePlayer } from "./components/exercises/ExercisePlayer";
+import { ExerciseThumb } from "./components/exercises/ExerciseThumb";
+import { ReorderExercisesModal } from "./components/exercises/ReorderExercisesModal";
+import { FullPlanEditor } from "./components/plans/FullPlanEditor";
+import { AuthScreen } from "./components/auth/AuthScreen";
+import { ExerciseCatalogAdmin } from "./components/exercises/ExerciseCatalogAdmin";
+import { ProgressPage } from "./pages/ProgressPage";
+import { RoutinesPage } from "./pages/RoutinesPage";
+import { historyIndex, readRoute, routePath, type AppRoute, type Page } from "./routes/app-routes";
 
-type Page = "plan" | "library" | "progress" | "import" | "edit-plan" | "exercises";
 const sectionDescriptions = {
   warmup: "Prepara tu cuerpo para moverte.",
   main: "Aquí es donde construyes tu progreso.",
   cooldown: "Baja el ritmo. Recupera el equilibrio.",
 };
-const normalize = (value: string) => value.trim().toLocaleLowerCase("es");
-
 function App() {
   const [session, setSession] = useState<AuthStatus | null>(null);
   const [storedData, setData] = useState<AppData | null>(null);
   const [catalog, setCatalog] = useState<CatalogExercise[]>([]);
-  const [page, setPage] = useState<Page>("plan");
+  const [route, setRoute] = useState<AppRoute>(readRoute);
   const [toast, setToast] = useState("");
   const [storageError, setStorageError] = useState("");
   const [signingOut, setSigningOut] = useState(false);
@@ -80,7 +72,6 @@ function App() {
   const [calendarFilter, setCalendarFilter] = useState("all");
   const [activeSection, setActiveSection] = useState<SectionId>("main");
   const [started, setStarted] = useState(false);
-  const [playerExercise, setPlayerExercise] = useState<Exercise | null>(null);
   const [libraryFilter, setLibraryFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [finishOpen, setFinishOpen] = useState(false);
@@ -91,6 +82,24 @@ function App() {
   const sectionRef = useRef<HTMLDivElement>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveVersion = useRef(0);
+
+  const page = route.page;
+
+  useEffect(() => {
+    window.history.replaceState(
+      { ...(window.history.state || {}), pulsoIndex: historyIndex() },
+      "",
+      routePath(readRoute()),
+    );
+    const handlePopState = () => {
+      const next = readRoute();
+      setRoute(next);
+      if (next.day) setDayNumber(next.day);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
 
   useEffect(() => {
     void fetchAuthStatus()
@@ -110,7 +119,12 @@ function App() {
     setCatalog(exercises);
     setStorageError("");
     const activePlan = loaded.plans.find((plan) => plan.id === loaded.activePlanId) || loaded.plans[0];
-    setDayNumber(activePlan.days.find((day) => !loaded.progress[activePlan.id]?.[day.id]?.completedAt)?.day || 1);
+    const requestedDay = readRoute().day;
+    setDayNumber(
+      activePlan.days.find((day) => day.day === requestedDay)?.day ||
+        activePlan.days.find((day) => !loaded.progress[activePlan.id]?.[day.id]?.completedAt)?.day ||
+        1,
+    );
   }
 
   if (!session) return <main className="app-shell"><p className="storage-error">{storageError || "Comprobando acceso…"}</p></main>;
@@ -131,13 +145,12 @@ function App() {
       setData(null);
       setCatalog([]);
       setSession({ setupRequired: false, user: null });
-      setPage("plan");
+      navigate("plan", { replace: true });
       setStorageError("");
       setToast("");
       setSearch("");
       setLibraryFilter("all");
       setStarted(false);
-      setPlayerExercise(null);
       setPlanEditor(null);
       setCalendarOpen(false);
       setFinishOpen(false);
@@ -169,6 +182,9 @@ function App() {
   const section =
     day.sections.find((s) => s.id === activeSection) || day.sections[1];
   const allExercises = day.sections.flatMap((s) => s.exercises);
+  const playerExercise = route.exerciseId
+    ? allExercises.find((exercise) => exercise.id === route.exerciseId) || null
+    : null;
   const fullPlanExercises = plan?.days
     ? plan.days.flatMap((d) => (d.sections || []).flatMap((s) => s.exercises || []))
     : [];
@@ -232,16 +248,26 @@ function App() {
       notify("Orden de ejercicios actualizado correctamente.");
     }
   }
-  function navigate(next: Page) {
-    setPage(next);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  function navigate(
+    next: Page,
+    options: { day?: number; exerciseId?: string; planId?: string; replace?: boolean; scroll?: boolean } = {},
+  ) {
+    const nextRoute: AppRoute = {
+      page: next,
+      ...(next === "plan" && { day: options.day ?? dayNumber, exerciseId: options.exerciseId }),
+      ...(next === "edit-plan" && { planId: options.planId }),
+    };
+    const state = { ...(window.history.state || {}), pulsoIndex: options.replace ? historyIndex() : historyIndex() + 1 };
+    window.history[options.replace ? "replaceState" : "pushState"](state, "", routePath(nextRoute));
+    setRoute(nextRoute);
+    if (options.scroll !== false) window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function selectDay(next: WorkoutDay) {
     setDayNumber(next.day);
     setStarted(false);
     setActiveSection("main");
     setCalendarOpen(false);
-    setPage("plan");
+    navigate("plan", { day: next.day });
   }
   function selectPlan(next: Plan) {
     if (persist({ ...data, activePlanId: next.id })) {
@@ -250,8 +276,7 @@ function App() {
           ?.day || 1,
       );
       setStarted(false);
-      setPage("plan");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      navigate("plan", { day: next.days.find((d) => !data.progress[next.id]?.[d.id]?.completedAt)?.day || 1 });
     }
   }
   function saveImported(next: Plan) {
@@ -261,7 +286,7 @@ function App() {
       return false;
     setDayNumber(1);
     setStarted(false);
-    setPage("plan");
+    navigate("plan", { day: 1 });
     setActiveSection("main");
     notify(`«${next.name}» se guardó en tus rutinas.`);
     window.scrollTo({ top: 0 });
@@ -709,7 +734,7 @@ function App() {
                           const allDayExs = day.sections.flatMap((s) => s.exercises);
                           const nextPending = allDayExs.find((e) => !currentProgress.exercises.includes(e.id)) || allDayExs[0];
                           if (nextPending) {
-                            setPlayerExercise(nextPending);
+                            navigate("plan", { day: day.day, exerciseId: nextPending.id, scroll: false });
                           }
                         }}
                       >
@@ -804,7 +829,7 @@ function App() {
                                   <button
                                     className="exercise-thumbnail"
                                     aria-label={`Ver vídeo de ${exercise.name}`}
-                                    onClick={() => setPlayerExercise(exercise)}
+                                    onClick={() => navigate("plan", { day: day.day, exerciseId: exercise.id, scroll: false })}
                                   >
                                     <ExerciseThumb
                                       exercise={exercise}
@@ -815,7 +840,7 @@ function App() {
                                   </button>
                                   <button
                                     className="exercise-info"
-                                    onClick={() => setPlayerExercise(exercise)}
+                                    onClick={() => navigate("plan", { day: day.day, exerciseId: exercise.id, scroll: false })}
                                   >
                                     <h4>{exercise.name}</h4>
                                     <p>
@@ -959,354 +984,49 @@ function App() {
           )}
 
           {page === "library" && (
-            <div className="page-enter">
-              <div className="page-title">
-                <div>
-                  <div className="eyebrow">
-                    DIFERENTES OBJETIVOS. EL MISMO IMPULSO.
-                  </div>
-                  <h1>
-                    Mis rutinas<span className="heading-dot">.</span>
-                  </h1>
-                  <p>Todos tus planes, en un solo lugar.</p>
-                </div>
-                <button
-                  className="primary-button"
-                  onClick={() => navigate("import")}
-                >
-                  <Plus size={18} /> Nueva rutina
-                </button>
-              </div>
-              <div className="library-toolbar">
-                <div className="category-filters">
-                  <button
-                    className={libraryFilter === "all" ? "active" : ""}
-                    onClick={() => setLibraryFilter("all")}
-                  >
-                    Todas <span>{data.plans.length}</span>
-                  </button>
-                  {categories.map((c) => (
-                    <button
-                      className={libraryFilter === c.id ? "active" : ""}
-                      key={c.id}
-                      onClick={() => setLibraryFilter(c.id)}
-                    >
-                      {c.label}
-                    </button>
-                  ))}
-                </div>
-                <label className="search-field">
-                  <Search size={17} />
-                  <input
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Buscar rutina"
-                    aria-label="Buscar rutina"
-                  />
-                </label>
-              </div>
-              <div className="library-grid">
-                {data.plans
-                  .filter(
-                    (p) =>
-                      (libraryFilter === "all" ||
-                        p.category === libraryFilter) &&
-                      normalize(p.name).includes(normalize(search)),
-                  )
-                  .map((p) => {
-                    const done = p.days.filter(
-                      (d) => data.progress[p.id]?.[d.id]?.completedAt,
-                    ).length;
-                    return (
-                      <article className="library-card panel" key={p.id}>
-                        <div className="library-card-image">
-                          <img
-                            src={
-                              p.category === "home"
-                                ? "/images/training.jpg"
-                                : "/images/gym.jpg"
-                            }
-                            alt=""
-                          />
-                          <span className="pill">
-                            {categoryLabel(p.category)}
-                          </span>
-                          {p.id === plan.id && (
-                            <span className="active-plan-badge">
-                              <span /> Plan activo
-                            </span>
-                          )}
-                        </div>
-                        <div className="library-card-content">
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                            <div style={{ paddingRight: '0.5rem' }}>
-                              <span className="eyebrow">
-                                {Math.ceil(p.days.length / 7)} SEMANAS ·{" "}
-                                {p.days.length} DÍAS
-                              </span>
-                              <h2>{p.name}</h2>
-                            </div>
-                            <div style={{ display: 'flex', gap: '0.5rem' }}>
-                              {deletingLibraryPlanId === p.id ? (
-                                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                                  <button
-                                    className="text-button"
-                                    onClick={() => setDeletingLibraryPlanId(null)}
-                                    style={{ fontSize: '0.8rem', padding: '0.2rem 0.5rem' }}
-                                  >
-                                    Cancelar
-                                  </button>
-                                  <button
-                                    className="primary-button"
-                                    onClick={() => {
-                                      if (data.plans.length === 1) {
-                                        notify("La última rutina no se puede eliminar.");
-                                        setDeletingLibraryPlanId(null);
-                                        return;
-                                      }
-                                      const nextPlans = data.plans.filter(planItem => planItem.id !== p.id);
-                                      const nextActiveId = data.activePlanId === p.id ? nextPlans[0].id : data.activePlanId;
-                                      
-                                      if (persist({ ...data, plans: nextPlans, activePlanId: nextActiveId })) {
-                                        notify("Rutina eliminada.");
-                                        setDeletingLibraryPlanId(null);
-                                      }
-                                    }}
-                                    style={{ backgroundColor: '#ff3b30', fontSize: '0.8rem', padding: '0.4rem 0.8rem' }}
-                                  >
-                                    Confirmar
-                                  </button>
-                                </div>
-                              ) : (
-                                <button
-                                  className="icon-button"
-                                  onClick={() => setDeletingLibraryPlanId(p.id)}
-                                  aria-label={`Eliminar ${p.name}`}
-                                  title="Eliminar rutina"
-                                  style={{ color: '#ff3b30' }}
-                                >
-                                  <Trash2 size={18} />
-                                </button>
-                              )}
-                              <button
-                                className="icon-button"
-                                onClick={() => {
-                                  setPlanEditor(p);
-                                  navigate("edit-plan");
-                                }}
-                                aria-label={`Editar ${p.name}`}
-                                title="Editar rutina"
-                              >
-                                <Pencil size={18} />
-                              </button>
-                            </div>
-                          </div>
-                          <p>{p.description}</p>
-                          <div className="library-progress-label">
-                            <span>{done} días completados</span>
-                            <strong>
-                              {Math.round((done / p.days.length) * 100)}%
-                            </strong>
-                          </div>
-                          <div className="mini-progress">
-                            <i
-                              style={{
-                                width: `${(done / p.days.length) * 100}%`,
-                              }}
-                            />
-                          </div>
-                          <button
-                            className="secondary-button full-width"
-                            onClick={() => selectPlan(p)}
-                          >
-                            {p.id === plan.id
-                              ? "Continuar mi plan"
-                              : "Elegir esta rutina"}
-                            <ArrowRight size={17} />
-                          </button>
-                        </div>
-                      </article>
-                    );
-                  })}
-                <button
-                  className="new-routine-card"
-                  onClick={() => navigate("import")}
-                >
-                  <span>
-                    <Plus size={28} />
-                  </span>
-                  <h3>
-                    Tu próximo objetivo
-                    <br />
-                    empieza aquí.
-                  </h3>
-                  <p>Importa un Excel y crea una nueva rutina.</p>
-                  <strong>
-                    Importar rutina <ArrowRight size={16} />
-                  </strong>
-                </button>
-              </div>
-              {data.plans.filter(
-                (p) =>
-                  (libraryFilter === "all" || p.category === libraryFilter) &&
-                  normalize(p.name).includes(normalize(search)),
-              ).length === 0 && (
-                <p className="empty-filter">
-                  No hay rutinas con estos filtros. Importa una o selecciona
-                  otra categoría.
-                </p>
-              )}
-              <div className="library-note">
-                <ShieldCheck size={19} />
-                <p>
-                  Tus rutinas y tu progreso se guardan en el servidor y están
-                  disponibles para cualquier cliente autorizado de la API.
-                </p>
-              </div>
-            </div>
+            <RoutinesPage
+              data={data}
+              activePlan={plan}
+              filter={libraryFilter}
+              search={search}
+              deletingPlanId={deletingLibraryPlanId}
+              onFilterChange={setLibraryFilter}
+              onSearchChange={setSearch}
+              onImport={() => navigate("import")}
+              onSelectPlan={selectPlan}
+              onEditPlan={(nextPlan) => {
+                setPlanEditor(nextPlan);
+                navigate("edit-plan", { planId: nextPlan.id });
+              }}
+              onDeleteRequest={setDeletingLibraryPlanId}
+              onDelete={(nextPlan) => {
+                if (data.plans.length === 1) {
+                  notify("La última rutina no se puede eliminar.");
+                  setDeletingLibraryPlanId(null);
+                  return;
+                }
+                const nextPlans = data.plans.filter((planItem) => planItem.id !== nextPlan.id);
+                const activePlanId = data.activePlanId === nextPlan.id ? nextPlans[0].id : data.activePlanId;
+                if (persist({ ...data, plans: nextPlans, activePlanId })) {
+                  notify("Rutina eliminada.");
+                  setDeletingLibraryPlanId(null);
+                }
+              }}
+            />
           )}
 
           {page === "progress" && (
-            <div className="page-enter">
-              <div className="page-title">
-                <div>
-                  <div className="eyebrow">CADA PASO DEJA HUELLA</div>
-                  <h1>
-                    Mi progreso<span className="heading-dot">.</span>
-                  </h1>
-                  <p>{plan.name}</p>
-                </div>
-                <button
-                  className="secondary-button"
-                  onClick={() => setCalendarOpen(true)}
-                >
-                  <CalendarDays size={17} /> Ver calendario
-                </button>
-              </div>
-              <div className="stat-grid">
-                <div className="panel stat-card">
-                  <span>
-                    <Trophy size={21} />
-                  </span>
-                  <strong>
-                    {completedTraining.length}
-                    <small> / {trainingDays.length}</small>
-                  </strong>
-                  <p>Entrenamientos completados</p>
-                </div>
-                <div className="panel stat-card">
-                  <span>
-                    <Clock3 size={21} />
-                  </span>
-                  <strong>
-                    {formatDuration(
-                      completedTraining.reduce(
-                        (sum, d) => sum + d.estimatedMinutes,
-                        0,
-                      ),
-                    )}
-                  </strong>
-                  <p>Tiempo estimado acumulado</p>
-                </div>
-                <div className="panel stat-card">
-                  <span>
-                    <Target size={21} />
-                  </span>
-                  <strong>
-                    {percentage}
-                    <small>%</small>
-                  </strong>
-                  <p>Del camino recorrido</p>
-                </div>
-              </div>
-              <section className="panel progress-overview">
-                <div className="card-heading">
-                  <h2>Un día a la vez</h2>
-                  <span className="muted-note">
-                    {completedDays.length} de {plan.days.length} días
-                  </span>
-                </div>
-                <div className="progress-heatmap">
-                  {plan.days.map((d) => (
-                    <button
-                      title={`Día ${d.day}: ${d.type}`}
-                      aria-label={`Ver día ${d.day}${progress[d.id]?.completedAt ? " completado" : ""}`}
-                      key={d.id}
-                      className={`${progress[d.id]?.completedAt ? "done" : ""} ${d.isRest ? "rest" : ""}`}
-                      onClick={() => selectDay(d)}
-                    >
-                      {d.day}
-                    </button>
-                  ))}
-                </div>
-                <div className="calendar-legend">
-                  <span>
-                    <i className="legend-done" />
-                    Completado
-                  </span>
-                  <span>
-                    <i />
-                    Pendiente
-                  </span>
-                  <span>
-                    <i className="legend-rest" />
-                    Descanso
-                  </span>
-                </div>
-              </section>
-              <section className="panel history-section">
-                <h2>Tu historial</h2>
-                {completedDays.length ? (
-                  [...completedDays]
-                    .sort((a, b) =>
-                      (progress[b.id]?.completedAt || "").localeCompare(
-                        progress[a.id]?.completedAt || "",
-                      ),
-                    )
-                    .map((d) => (
-                      <button
-                        className="history-row"
-                        key={d.id}
-                        onClick={() => selectDay(d)}
-                      >
-                        <span className="history-check">
-                          <Check size={20} />
-                        </span>
-                        <div>
-                          <strong>
-                            Día {d.day} · {d.type}
-                          </strong>
-                          <span>
-                            {new Intl.DateTimeFormat("es", {
-                              day: "numeric",
-                              month: "long",
-                              year: "numeric",
-                            }).format(new Date(progress[d.id].completedAt!))}
-                          </span>
-                        </div>
-                        <span className="history-time">
-                          {d.isRest
-                            ? "Descanso"
-                            : `${formatDuration(d.estimatedMinutes)} est.`}
-                        </span>
-                        <ChevronRight size={18} />
-                      </button>
-                    ))
-                ) : (
-                  <div className="history-empty">
-                    <Activity size={35} />
-                    <h3>Tu historia está por empezar.</h3>
-                    <p>Completa tu primera sesión y verás tus avances aquí.</p>
-                    <button
-                      className="primary-button"
-                      onClick={() => navigate("plan")}
-                    >
-                      Ir a mi entrenamiento <ArrowRight size={17} />
-                    </button>
-                  </div>
-                )}
-              </section>
-            </div>
+            <ProgressPage
+              plan={plan}
+              progress={progress}
+              completedDays={completedDays}
+              completedTraining={completedTraining}
+              trainingDays={trainingDays}
+              percentage={percentage}
+              onOpenCalendar={() => setCalendarOpen(true)}
+              onSelectDay={selectDay}
+              onGoToPlan={() => navigate("plan")}
+            />
           )}
           {page === "import" && (
             <ImportPanel
@@ -1314,9 +1034,9 @@ function App() {
               onBack={() => navigate("library")}
             />
           )}
-          {page === "edit-plan" && planEditor && (
+          {page === "edit-plan" && (planEditor || data.plans.find((p) => p.id === route.planId)) && (
             <FullPlanEditor
-              plan={planEditor}
+              plan={planEditor || data.plans.find((p) => p.id === route.planId)!}
               catalog={catalog}
               onSave={(edited) => {
                 if (updatePlan(edited)) {
@@ -1507,13 +1227,16 @@ function App() {
               ? 90
               : 0
           }
-          onClose={() => setPlayerExercise(null)}
+          onClose={() => {
+            if (historyIndex() > 0) window.history.back();
+            else navigate("plan", { day: day.day, replace: true, scroll: false });
+          }}
           editable={false}
           allExercises={allExercises}
           catalog={catalog}
           allPlanExercises={fullPlanExercises}
           onUpdateExercises={(reordered) => handleUpdateExercises(reordered)}
-          onSelectExercise={(nextEx) => setPlayerExercise(nextEx)}
+          onSelectExercise={(nextEx) => navigate("plan", { day: day.day, exerciseId: nextEx.id, scroll: false })}
           onCompleteDay={finishDay}
           blockTitle={
             day.sections.find((s) => s.exercises.some((e) => e.id === playerExercise.id))?.title || "Principal"

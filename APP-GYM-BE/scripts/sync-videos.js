@@ -1,4 +1,4 @@
-import { syncDriveVideos } from "../video-sync.js";
+import { syncDriveVideos } from "../src/services/video-sync.service.js";
 
 try {
   console.log("Sincronizando vídeos desde Google Drive…");

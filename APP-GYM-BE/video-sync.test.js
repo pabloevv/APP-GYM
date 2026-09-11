@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { matchExerciseFolders, normaliseExerciseName } from "./video-sync.js";
+import { matchExerciseFolders, normaliseExerciseName } from "./src/services/video-sync.service.js";
 
 const folders = [
   { id: "1", name: "PRESS BANCA HORIZONTAL MANCUERNAS" },

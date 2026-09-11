@@ -29,7 +29,7 @@ export function getPool() {
 export async function ensureSchema() {
   if (!postgresEnabled) return;
   if (!schemaPromise) {
-    schemaPromise = readFile(join(directory, "db", "schema.sql"), "utf8")
+    schemaPromise = readFile(join(directory, "..", "..", "db", "schema.sql"), "utf8")
       .then((sql) => getPool().query(sql))
       .catch((error) => {
         schemaPromise = undefined;

@@ -8,13 +8,13 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import type { CatalogExercise, Exercise } from "../types";
+import type { CatalogExercise, Exercise } from "../../types";
 import {
   detectEquipment,
   findAlternativeExercises,
-} from "../lib/exercise-alternatives";
+} from "../../lib/exercise-alternatives";
 import { ExerciseThumb } from "./ExerciseThumb";
-import { muscleLabels } from "./MuscleMap";
+import { muscleLabels } from "../training/MuscleMap";
 import "./reorder-modal.css";
 
 interface ReorderExercisesModalProps {

@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "prestart": "node --env-file-if-exists=.env scripts/free-port.js",
-    "start": "node --env-file-if-exists=.env server.js",
-    "dev": "node --env-file-if-exists=.env --watch server.js",
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --env-file-if-exists=.env --watch src/server.js",
     "stop": "node --env-file-if-exists=.env scripts/free-port.js",
     "sync-videos": "node --env-file-if-exists=.env scripts/sync-videos.js",
     "test": "node --test"

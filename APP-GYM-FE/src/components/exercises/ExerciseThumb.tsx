@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Dumbbell, Play } from "lucide-react";
-import type { CatalogExercise, Exercise } from "../types";
+import type { CatalogExercise, Exercise } from "../../types";
 import {
   getDirectDriveThumbnail,
   getExerciseThumbnail,
-} from "../lib/exercise-alternatives";
+} from "../../lib/exercise-alternatives";
 
 interface ExerciseThumbProps {
   exercise: Exercise | CatalogExercise;

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowLeft, Pencil, Plus, RefreshCw, Save, Search, Trash2 } from "lucide-react";
-import type { CatalogExercise, ExerciseVideo, MuscleFocus, MuscleGroup } from "../types";
-import { createCatalogExercise, fetchAdminCatalog, syncDriveVideos, updateCatalogExercise } from "../lib/api";
-import { createId } from "../lib/id";
-import { muscleLabels } from "./MuscleMap";
+import type { CatalogExercise, ExerciseVideo, MuscleFocus, MuscleGroup } from "../../types";
+import { createCatalogExercise, fetchAdminCatalog, syncDriveVideos, updateCatalogExercise } from "../../services/api.service";
+import { createId } from "../../lib/id";
+import { muscleLabels } from "../training/MuscleMap";
 import { ExerciseThumb } from "./ExerciseThumb";
 
 const muscleCodes = Object.keys(muscleLabels) as MuscleGroup[];

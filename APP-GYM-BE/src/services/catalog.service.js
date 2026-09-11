@@ -1,5 +1,5 @@
-import { ensureSchema, getPool, postgresEnabled } from "./database.js";
-import { normaliseExerciseName } from "./exercise-normalizer.js";
+import { ensureSchema, getPool, postgresEnabled } from "../config/database.js";
+import { normaliseExerciseName } from "../utils/exercise-normalizer.js";
 
 const allowedMuscles = new Set([
   "chest",
