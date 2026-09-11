@@ -854,6 +854,18 @@ main {
 .start-button:hover {
   background: #ceff9e;
 }
+.routine-cover-actions {
+  position: absolute;
+  bottom: 19px;
+  left: 23px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.routine-cover-actions .start-button {
+  position: static;
+}
 .section-card {
   border-radius: 12px;
   scroll-margin-top: 20px;
@@ -2232,6 +2244,40 @@ main {
 .modal-cancel {
   margin-top: 14px;
 }
+.cancel-workout-button {
+  width: fit-content;
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 119, 107, 0.5);
+  border-radius: 8px;
+  color: #ffb0a8;
+  background: rgba(83, 27, 24, 0.6);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cancel-workout-button:hover {
+  border-color: #ff776b;
+  color: #fff0ee;
+  background: #682c28;
+}
+.cancel-workout-modal p {
+  margin: 0;
+  color: #ffc0b9;
+}
+.danger-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  border: 1px solid #ff776b;
+  border-radius: 9px;
+  color: #fff5f3;
+  background: #a33d35;
+  font-weight: 800;
+  cursor: pointer;
+}
+.danger-button:hover { background: #c44a40; }
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

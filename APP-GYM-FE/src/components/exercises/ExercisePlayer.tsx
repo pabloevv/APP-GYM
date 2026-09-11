@@ -23,6 +23,8 @@ import type { CatalogExercise, Exercise, ExerciseSetPerformance, ExerciseVideo }
 import { MuscleMap } from "../training/MuscleMap";
 import { ReorderExercisesModal } from "./ReorderExercisesModal";
 import { createId } from "../../lib/id";
+import type { PersonalRecord } from "../../lib/personal-record";
+import { elapsedSeconds, remainingSeconds } from "../../lib/workout-timer";
 import "./exercise.css";
 
 interface ExercisePlayerProps {
@@ -31,7 +33,9 @@ interface ExercisePlayerProps {
   editable?: boolean;
   onSaveVideos?: (videos: ExerciseVideo[]) => boolean;
   performance?: ExerciseSetPerformance[];
+  personalRecord?: PersonalRecord | null;
   onSavePerformance?: (sets: ExerciseSetPerformance[]) => boolean;
+  timersActive?: boolean;
   fixedRestSeconds?: number;
   allExercises?: Exercise[];
   onSelectExercise?: (exercise: Exercise) => void;
@@ -121,7 +125,9 @@ export function ExercisePlayer({
   editable = false,
   onSaveVideos,
   performance = emptyPerformance,
+  personalRecord = null,
   onSavePerformance,
+  timersActive = false,
   fixedRestSeconds = 0,
   allExercises,
   onSelectExercise,
@@ -199,11 +205,11 @@ export function ExercisePlayer({
       return (
         existing || {
           setNumber: index + 1,
-          actualReps: defaultReps,
-          weight: null,
-          weightUnit: exercise.weightUnit || "kg",
-          rir: null,
-          secondsPerRep: null,
+          actualReps: personalRecord?.actualReps ?? null,
+          weight: personalRecord?.weight ?? null,
+          weightUnit: personalRecord?.weightUnit || exercise.weightUnit || "kg",
+          rir: personalRecord?.rir ?? null,
+          secondsPerRep: personalRecord?.secondsPerRep ?? null,
         }
       );
     });
@@ -214,6 +220,8 @@ export function ExercisePlayer({
   const [elapsedSetSeconds, setElapsedSetSeconds] = useState(0);
   const [setTimerPaused, setSetTimerPaused] = useState(false);
   const lastExerciseIdRef = useRef(exercise.id);
+  const setTimerStartedAtRef = useRef<number | null>(null);
+  const restEndsAtRef = useRef<number | null>(null);
 
   const activeSetIndex = setPerformance.findIndex((s) => !s.completedAt);
   const allSetsCompleted =
@@ -249,27 +257,63 @@ export function ExercisePlayer({
       setLastCompletedIndex(null);
       setElapsedSetSeconds(0);
       setSetTimerPaused(false);
+      setTimerStartedAtRef.current = timersActive ? Date.now() : null;
+      restEndsAtRef.current = null;
     }
-  }, [exercise.id]);
+  }, [exercise.id, timersActive]);
 
-  // Active set stopwatch (measures how long the user takes doing the set)
-  useEffect(() => {
-    if (activeSetIndex === -1 || restRemaining !== null || setTimerPaused) return;
-    const timer = window.setInterval(() => {
-      setElapsedSetSeconds((prev) => prev + 1);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [activeSetIndex, restRemaining, setTimerPaused]);
+  function readElapsedSetSeconds() {
+    const startedAt = setTimerStartedAtRef.current;
+    return startedAt === null ? elapsedSetSeconds : elapsedSeconds(startedAt);
+  }
 
-  // Rest countdown timer
+  function refreshElapsedSetTimer() {
+    const elapsed = readElapsedSetSeconds();
+    setElapsedSetSeconds(elapsed);
+    return elapsed;
+  }
+
+  function refreshRestTimer() {
+    const endsAt = restEndsAtRef.current;
+    const remaining = endsAt === null ? restRemaining : remainingSeconds(endsAt);
+    setRestRemaining(remaining);
+    return remaining;
+  }
+
+  // Derive displayed time from timestamps. Browser timers can pause in background.
   useEffect(() => {
-    if (restRemaining === null || restRemaining <= 0 || restPaused) return;
-    const timer = window.setInterval(
-      () => setRestRemaining((value) => (value === null ? null : Math.max(0, value - 1))),
-      1_000,
-    );
-    return () => window.clearInterval(timer);
-  }, [restRemaining, restPaused]);
+    if (!timersActive || activeSetIndex === -1 || restRemaining !== null || setTimerPaused) {
+      setTimerStartedAtRef.current = null;
+      return;
+    }
+    if (setTimerStartedAtRef.current === null) {
+      setTimerStartedAtRef.current = Date.now() - elapsedSetSeconds * 1_000;
+    }
+    const refresh = () => refreshElapsedSetTimer();
+    refresh();
+    const timer = window.setInterval(refresh, 1_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [timersActive, activeSetIndex, restRemaining, setTimerPaused]);
+
+  // Rest deadline keeps counting even when browser stops intervals in background.
+  useEffect(() => {
+    if (!timersActive || restRemaining === null || restRemaining <= 0 || restPaused) return;
+    if (restEndsAtRef.current === null) {
+      restEndsAtRef.current = Date.now() + restRemaining * 1_000;
+    }
+    const refresh = () => refreshRestTimer();
+    refresh();
+    const timer = window.setInterval(refresh, 1_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [timersActive, restRemaining, restPaused]);
 
   // Automatic advance to next exercise after rest finishes when exercise is fully completed
   useEffect(() => {
@@ -287,6 +331,7 @@ export function ExercisePlayer({
   }, [restRemaining, allSetsCompleted, nextExercise, onSelectExercise, onCompleteDay, onClose]);
 
   function skipRest() {
+    restEndsAtRef.current = null;
     setRestRemaining(null);
     if (allSetsCompleted) {
       if (nextExercise && onSelectExercise) {
@@ -500,14 +545,8 @@ export function ExercisePlayer({
 
   function savePerformance() {
     if (!onSavePerformance) return;
-    const completedAt = new Date().toISOString();
-    const updated = setPerformance.map((set) => ({
-      ...set,
-      completedAt: set.actualReps !== null || set.weight !== null ? completedAt : undefined,
-    }));
-    if (onSavePerformance(updated)) {
-      setSetPerformance(updated);
-      setNotice("Series reales guardadas.");
+    if (onSavePerformance(setPerformance)) {
+      setNotice("Cambios guardados. Marca ✓ al terminar cada serie.");
     }
   }
 
@@ -519,13 +558,14 @@ export function ExercisePlayer({
   };
 
   function completeSet(index: number) {
+    const currentElapsed = readElapsedSetSeconds();
     const secondsTaken =
-      activeSetIndex === index && elapsedSetSeconds > 0
-        ? elapsedSetSeconds
+      activeSetIndex === index && currentElapsed > 0
+        ? currentElapsed
         : setPerformance[index]?.secondsPerRep || 30;
     const actualRepsValue = setPerformance[index]?.actualReps ?? defaultReps;
 
-    const updated = setPerformance.map((set, itemIndex) =>
+    let updated = setPerformance.map((set, itemIndex) =>
       itemIndex === index
         ? {
             ...set,
@@ -535,12 +575,34 @@ export function ExercisePlayer({
           }
         : set,
     );
+    const nextSet = updated[index + 1];
+    if (nextSet && !nextSet.completedAt) {
+      const completedSet = updated[index];
+      updated = updated.map((set, itemIndex) =>
+        itemIndex === index + 1
+          ? {
+              ...set,
+              actualReps: set.actualReps ?? completedSet.actualReps,
+              weight: set.weight ?? completedSet.weight,
+              weightUnit:
+                set.weight === null && completedSet.weight !== null
+                  ? completedSet.weightUnit
+                  : set.weightUnit,
+              rir: set.rir ?? completedSet.rir,
+            }
+          : set,
+      );
+    }
     setSetPerformance(updated);
     setLastCompletedIndex(index);
     setElapsedSetSeconds(0);
-    const restSecs = fixedRestSeconds > 0 ? fixedRestSeconds : 90;
-    setRestRemaining(restSecs);
-    setRestPaused(false);
+    setTimerStartedAtRef.current = null;
+    if (timersActive) {
+      const restSecs = fixedRestSeconds > 0 ? fixedRestSeconds : 90;
+      restEndsAtRef.current = Date.now() + restSecs * 1_000;
+      setRestRemaining(restSecs);
+      setRestPaused(false);
+    }
 
     if (onSavePerformance) {
       onSavePerformance(updated);
@@ -554,7 +616,21 @@ export function ExercisePlayer({
   }
 
   function toggleSetTimer() {
-    setSetTimerPaused((prev) => !prev);
+    if (!setTimerPaused) {
+      refreshElapsedSetTimer();
+      setTimerStartedAtRef.current = null;
+    }
+    setSetTimerPaused((paused) => !paused);
+  }
+
+  function toggleRestTimer() {
+    if (!restPaused) {
+      refreshRestTimer();
+      restEndsAtRef.current = null;
+    } else if (restRemaining !== null) {
+      restEndsAtRef.current = Date.now() + restRemaining * 1_000;
+    }
+    setRestPaused((paused) => !paused);
   }
 
   return (
@@ -943,6 +1019,14 @@ export function ExercisePlayer({
                         Carga objetivo: {exercise.targetWeight} {exercise.weightUnit || "kg"}
                       </p>
                     )}
+                    {personalRecord && (
+                      <p className="ep-personal-record" role="status">
+                        <strong>Tu récord personal</strong>
+                        <span>
+                          {personalRecord.actualReps ?? "–"} reps · {personalRecord.weight ?? "–"} {personalRecord.weightUnit} · RIR {personalRecord.rir ?? "–"}
+                        </span>
+                      </p>
+                    )}
                     <div className="ep-performance-head">
                       <span>Set</span>
                       <span>Reps</span>
@@ -951,8 +1035,12 @@ export function ExercisePlayer({
                       <span />
                     </div>
                     {setPerformance.map((set, index) => {
-                      const isActiveSet = activeSetIndex === index && restRemaining === null;
+                      const isActiveSet = timersActive && activeSetIndex === index && restRemaining === null;
                       const isRestingThisSet = restRemaining !== null && lastCompletedIndex === index;
+                      const isPersonalReference = Boolean(
+                        !set.completedAt &&
+                        (personalRecord || setPerformance[index - 1]?.completedAt),
+                      );
                       const timeDisplay = isActiveSet
                         ? formatSeconds(elapsedSetSeconds)
                         : set.completedAt
@@ -960,7 +1048,7 @@ export function ExercisePlayer({
                           : "--";
 
                       return (
-                        <div className={`ep-set-card${isActiveSet ? " is-active" : ""}`} key={set.setNumber}>
+                        <div className={`ep-set-card${isActiveSet ? " is-active" : ""}${isPersonalReference ? " is-reference" : ""}`} key={set.setNumber}>
                           <div className="ep-performance-row">
                             <strong>{set.setNumber}</strong>
                             <input
@@ -969,7 +1057,8 @@ export function ExercisePlayer({
                               min="0"
                               max="10000"
                               inputMode="numeric"
-                              value={set.actualReps ?? defaultReps}
+                              placeholder={String(defaultReps)}
+                              value={set.actualReps ?? ""}
                               onChange={(event) =>
                                 setSetPerformance((current) =>
                                   current.map((item, itemIndex) =>
@@ -1044,6 +1133,11 @@ export function ExercisePlayer({
                               <Check size={16} />
                             </button>
                           </div>
+                          {isPersonalReference && (
+                            <span className="ep-set-reference">
+                              {personalRecord ? "Referencia personal" : "Valores de serie anterior"} · Serie pendiente
+                            </span>
+                          )}
                           <div className="ep-set-meta-row">
                             <span className="ep-meta-item" title="Tiempo de entrenamiento">
                               <Dumbbell size={13} />
@@ -1076,7 +1170,7 @@ export function ExercisePlayer({
                       className="ep-primary ep-save-performance"
                       onClick={savePerformance}
                     >
-                      <Check size={16} /> Guardar series
+                      <Check size={16} /> Guardar cambios
                     </button>
                     {restRemaining !== null && (
                       <div
@@ -1104,7 +1198,7 @@ export function ExercisePlayer({
                           <button
                             type="button"
                             className="ep-timer-mini-btn"
-                            onClick={() => setRestPaused((p) => !p)}
+                            onClick={toggleRestTimer}
                             title={restPaused ? "Reanudar descanso" : "Pausar descanso"}
                           >
                             {restPaused ? (

@@ -856,6 +856,19 @@
   border-top: 1px solid var(--ep-line);
 }
 .ep-performance .ep-field-help { margin: 0; }
+.ep-personal-record {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid #327ba6;
+  border-radius: 9px;
+  color: #a9ddff;
+  background: linear-gradient(135deg, #102537, #111b23);
+  font-size: 11px;
+}
+.ep-personal-record strong { color: #d6f0ff; }
 .ep-performance-head {
   display: grid;
   grid-template-columns: 32px 1fr 1fr 50px 38px;
@@ -941,6 +954,21 @@
 .ep-set-card.is-active {
   border-color: #38483c;
   background: #141a16;
+}
+.ep-set-card.is-reference {
+  border-color: #327ba6;
+  background: linear-gradient(135deg, #10212e, #121a1a);
+}
+.ep-set-card.is-reference .ep-performance-row input {
+  border-color: #326487;
+  color: #b5e2fb;
+  background: #0b1922;
+}
+.ep-set-reference {
+  padding-left: 42px;
+  color: #7ecdf6;
+  font-size: 10px;
+  font-weight: 700;
 }
 .ep-meta-time {
   font-variant-numeric: tabular-nums;
@@ -1131,4 +1159,3 @@
 .ep-historial-row strong {
   color: var(--ep-accent);
 }
-

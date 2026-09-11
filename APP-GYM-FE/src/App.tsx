@@ -38,6 +38,7 @@ import type {
   WorkoutDay,
 } from "./types";
 import { categoryLabel, formatDuration } from "./lib/storage";
+import { findPersonalRecord } from "./lib/personal-record";
 import type { AppData } from "./lib/storage";
 import { fetchAdminCatalog, fetchAppData, fetchAuthStatus, logout, saveAppData } from "./services/api.service";
 import type { AuthStatus, SessionUser } from "./services/api.service";
@@ -71,10 +72,10 @@ function App() {
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [calendarFilter, setCalendarFilter] = useState("all");
   const [activeSection, setActiveSection] = useState<SectionId>("main");
-  const [started, setStarted] = useState(false);
   const [libraryFilter, setLibraryFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [finishOpen, setFinishOpen] = useState(false);
+  const [cancelWorkoutOpen, setCancelWorkoutOpen] = useState(false);
   const [planInfoOpen, setPlanInfoOpen] = useState(false);
   const [dayReorderOpen, setDayReorderOpen] = useState(false);
   const [planEditor, setPlanEditor] = useState<Plan | null>(null);
@@ -150,10 +151,10 @@ function App() {
       setToast("");
       setSearch("");
       setLibraryFilter("all");
-      setStarted(false);
       setPlanEditor(null);
       setCalendarOpen(false);
       setFinishOpen(false);
+      setCancelWorkoutOpen(false);
       setPlanInfoOpen(false);
       setDayReorderOpen(false);
       setDeletingLibraryPlanId(null);
@@ -179,11 +180,15 @@ function App() {
   const totalWeeks = Math.ceil(plan.days.length / 7);
   const weekDays = plan.days.filter((d) => d.week === week);
   const currentProgress = progress[day.id] || { exercises: [] };
+  const started = Boolean(currentProgress.startedAt) && !currentProgress.completedAt;
   const section =
     day.sections.find((s) => s.id === activeSection) || day.sections[1];
   const allExercises = day.sections.flatMap((s) => s.exercises);
   const playerExercise = route.exerciseId
     ? allExercises.find((exercise) => exercise.id === route.exerciseId) || null
+    : null;
+  const playerPersonalRecord = playerExercise
+    ? findPersonalRecord(data, playerExercise)
     : null;
   const fullPlanExercises = plan?.days
     ? plan.days.flatMap((d) => (d.sections || []).flatMap((s) => s.exercises || []))
@@ -264,7 +269,6 @@ function App() {
   }
   function selectDay(next: WorkoutDay) {
     setDayNumber(next.day);
-    setStarted(false);
     setActiveSection("main");
     setCalendarOpen(false);
     navigate("plan", { day: next.day });
@@ -275,7 +279,6 @@ function App() {
         next.days.find((d) => !data.progress[next.id]?.[d.id]?.completedAt)
           ?.day || 1,
       );
-      setStarted(false);
       navigate("plan", { day: next.days.find((d) => !data.progress[next.id]?.[d.id]?.completedAt)?.day || 1 });
     }
   }
@@ -285,7 +288,6 @@ function App() {
     )
       return false;
     setDayNumber(1);
-    setStarted(false);
     navigate("plan", { day: 1 });
     setActiveSection("main");
     notify(`«${next.name}» se guardó en tus rutinas.`);
@@ -334,6 +336,39 @@ function App() {
             ? "Día de descanso registrado."
             : "¡Un paso más! Entrenamiento completado.",
       );
+    }
+  }
+  function startWorkout() {
+    if (!currentProgress.startedAt && !selectedIsDone) {
+      persist({
+        ...data,
+        progress: {
+          ...data.progress,
+          [plan.id]: {
+            ...progress,
+            [day.id]: { ...currentProgress, startedAt: new Date().toISOString() },
+          },
+        },
+      });
+    }
+    const allDayExs = day.sections.flatMap((section) => section.exercises);
+    const nextPending =
+      allDayExs.find((exercise) => !currentProgress.exercises.includes(exercise.id)) ||
+      allDayExs[0];
+    if (nextPending) {
+      navigate("plan", { day: day.day, exerciseId: nextPending.id, scroll: false });
+    }
+  }
+  function cancelWorkout() {
+    const nextPlanProgress = { ...progress };
+    delete nextPlanProgress[day.id];
+    if (persist({
+      ...data,
+      progress: { ...data.progress, [plan.id]: nextPlanProgress },
+    })) {
+      setCancelWorkoutOpen(false);
+      navigate("plan", { day: day.day, replace: true, scroll: false });
+      notify("Entrenamiento cancelado. No se guardó progreso de este día.");
     }
   }
   function saveExercisePerformance(exercise: Exercise, sets: ExerciseSetPerformance[]) {
@@ -727,24 +762,25 @@ function App() {
                           </span>
                         </div>
                       </div>
-                      <button
-                        className="start-button"
-                        onClick={() => {
-                          setStarted(true);
-                          const allDayExs = day.sections.flatMap((s) => s.exercises);
-                          const nextPending = allDayExs.find((e) => !currentProgress.exercises.includes(e.id)) || allDayExs[0];
-                          if (nextPending) {
-                            navigate("plan", { day: day.day, exerciseId: nextPending.id, scroll: false });
-                          }
-                        }}
-                      >
-                        <Play size={18} fill="currentColor" />
-                        {started
-                          ? "Continuar"
-                          : selectedIsDone
-                            ? "Ver rutina"
-                            : "Empezar rutina"}
-                      </button>
+                      <div className="routine-cover-actions">
+                        <button className="start-button" onClick={startWorkout}>
+                          <Play size={18} fill="currentColor" />
+                          {started
+                            ? "Continuar"
+                            : selectedIsDone
+                              ? "Ver rutina"
+                              : "Empezar rutina"}
+                        </button>
+                        {started && (
+                          <button
+                            type="button"
+                            className="cancel-workout-button"
+                            onClick={() => setCancelWorkoutOpen(true)}
+                          >
+                            Cancelar entrenamiento
+                          </button>
+                        )}
+                      </div>
                     </section>
                     <div className="section-card panel" ref={sectionRef}>
                       <div
@@ -1221,6 +1257,8 @@ function App() {
         <ExercisePlayer
           exercise={playerExercise}
           performance={currentProgress.sets?.[playerExercise.id]}
+          personalRecord={playerPersonalRecord}
+          timersActive={started}
           onSavePerformance={(sets) => saveExercisePerformance(playerExercise, sets)}
           fixedRestSeconds={
             (day.sections.find((s) => s.exercises.some((e) => e.id === playerExercise.id))?.id || section.id) === "main"
@@ -1300,6 +1338,24 @@ function App() {
             onClick={() => setFinishOpen(false)}
           >
             Volver al entrenamiento
+          </button>
+        </Modal>
+      )}
+      {cancelWorkoutOpen && (
+        <Modal title="¿Cancelar entrenamiento?" onClose={() => setCancelWorkoutOpen(false)}>
+          <div className="centered cancel-workout-modal">
+            <p>
+              Al cancelar este día no se guardarán sus series, pesos, RIR ni progreso.
+            </p>
+          </div>
+          <button className="danger-button full-width" onClick={cancelWorkout}>
+            Cancelar y descartar día
+          </button>
+          <button
+            className="text-button full-width modal-cancel"
+            onClick={() => setCancelWorkoutOpen(false)}
+          >
+            Seguir entrenando
           </button>
         </Modal>
       )}
