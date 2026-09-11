@@ -293,6 +293,60 @@
   height: 100%;
   object-fit: contain;
 }
+.ep-video-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.ep-video-shell .ep-video { cursor: pointer; }
+.ep-video-controls {
+  position: absolute;
+  z-index: 3;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 6px 8px;
+  border: 1px solid #ffffff3d;
+  border-radius: 10px;
+  color: #f5f8f1;
+  background: #0a0d0bde;
+  backdrop-filter: blur(8px);
+  opacity: 1;
+  transition: opacity .18s ease, transform .18s ease;
+}
+.ep-video-controls.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(6px);
+}
+.ep-video-controls button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 7px;
+  color: inherit;
+  background: #ffffff18;
+}
+.ep-video-controls button:hover { background: #bbf57a; color: #172017; }
+.ep-video-controls input[type="range"] {
+  min-width: 0;
+  flex: 1;
+  accent-color: #bbf57a;
+}
+.ep-video-controls span {
+  min-width: 67px;
+  color: #eff5e9;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .ep-view-picker {
   position: absolute;
   z-index: 2;
@@ -752,6 +806,16 @@
     padding: 3px;
     font-size: 8px;
   }
+  .ep-video-controls {
+    right: 6px;
+    bottom: 6px;
+    left: 6px;
+    gap: 4px;
+    min-height: 38px;
+    padding: 4px 6px;
+  }
+  .ep-video-controls button { width: 27px; height: 27px; }
+  .ep-video-controls span { min-width: 56px; font-size: 9px; }
 }
 @media (max-width: 400px) {
   .ep-header {
@@ -801,26 +865,29 @@
 .ep-progress-nums {
   font-size: 11px;
   font-weight: 700;
-  color: var(--ep-accent);
+  color: #78e7ad;
   letter-spacing: 0.05em;
 }
 .ep-progress-track {
   flex: 1;
-  height: 4px;
-  background: #252b27;
+  height: 6px;
+  background: #252e28;
   border-radius: 99px;
   overflow: hidden;
+  box-shadow: inset 0 1px 2px #0008;
 }
 .ep-progress-fill {
   height: 100%;
-  background: var(--ep-accent);
+  min-width: 3px;
+  background: linear-gradient(90deg, #36b977, #79e8a8);
   border-radius: 99px;
+  box-shadow: 0 0 8px #55d99499;
   transition: width 0.3s ease;
 }
 .ep-progress-pct {
   font-size: 11px;
   font-weight: 700;
-  color: var(--ep-muted);
+  color: #78e7ad;
 }
 .ep-tabs {
   display: flex;

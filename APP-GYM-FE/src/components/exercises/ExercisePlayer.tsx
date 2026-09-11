@@ -17,6 +17,8 @@ import {
   Repeat2,
   Trash2,
   Video,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import type { CatalogExercise, Exercise, ExerciseSetPerformance, ExerciseVideo } from "../../types";
@@ -25,6 +27,7 @@ import { ReorderExercisesModal } from "./ReorderExercisesModal";
 import { createId } from "../../lib/id";
 import type { PersonalRecord } from "../../lib/personal-record";
 import { elapsedSeconds, remainingSeconds } from "../../lib/workout-timer";
+import { driveThumbnailUrl, driveVideoUrl } from "../../services/api.service";
 import "./exercise.css";
 
 interface ExercisePlayerProps {
@@ -46,7 +49,7 @@ interface ExercisePlayerProps {
   onUpdateExercises?: (exercises: Exercise[]) => void;
 }
 
-type VideoSource = { type: "file" | "youtube" | "drive"; src: string };
+type VideoSource = { type: "file" | "youtube"; src: string };
 const emptyPerformance: ExerciseSetPerformance[] = [];
 
 function driveFileId(input: string) {
@@ -107,8 +110,8 @@ function resolveVideoUrl(input: string): VideoSource | null {
     const driveId = driveFileId(url.href);
     if (driveId) {
       return {
-        type: "drive",
-        src: `https://drive.google.com/file/d/${driveId}/preview`,
+        type: "file",
+        src: driveVideoUrl(driveId),
       };
     }
     return /\.(mp4|webm)$/i.test(url.pathname)
@@ -147,6 +150,7 @@ export function ExercisePlayer({
   const editorRef = useRef<HTMLFormElement>(null);
   const closeCallback = useRef(onClose);
   const playback = useRef({ time: 0, playing: false });
+  const videoControlsTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [videos, setVideos] = useState(exercise.videos);
   const [selectedId, setSelectedId] = useState(() => initialVideoId(exercise.videos));
   const [editorOpen, setEditorOpen] = useState(false);
@@ -157,6 +161,11 @@ export function ExercisePlayer({
     useState<ExerciseVideo["orientation"]>("portrait");
   const [formError, setFormError] = useState("");
   const [playbackError, setPlaybackError] = useState("");
+  const [videoPlaying, setVideoPlaying] = useState(false);
+  const [videoMuted, setVideoMuted] = useState(false);
+  const [videoCurrentTime, setVideoCurrentTime] = useState(0);
+  const [videoDuration, setVideoDuration] = useState(0);
+  const [videoControlsVisible, setVideoControlsVisible] = useState(true);
   const [persistenceError, setPersistenceError] = useState("");
   const [notice, setNotice] = useState("");
   const [activeTab, setActiveTab] = useState<"registro" | "tecnica" | "historial">("registro");
@@ -237,6 +246,10 @@ export function ExercisePlayer({
   useEffect(() => {
     closeCallback.current = onClose;
   }, [onClose]);
+
+  useEffect(() => () => {
+    if (videoControlsTimeoutRef.current) clearTimeout(videoControlsTimeoutRef.current);
+  }, []);
 
   useEffect(() => {
     setVideos(exercise.videos);
@@ -543,6 +556,48 @@ export function ExercisePlayer({
       });
   }
 
+  function showVideoControls() {
+    setVideoControlsVisible(true);
+    if (videoControlsTimeoutRef.current) clearTimeout(videoControlsTimeoutRef.current);
+    if (!videoRef.current?.paused) {
+      videoControlsTimeoutRef.current = setTimeout(() => setVideoControlsVisible(false), 2_500);
+    }
+  }
+
+  function toggleVideoPlayback() {
+    const player = videoRef.current;
+    if (!player) return;
+    showVideoControls();
+    if (player.paused) {
+      void player.play().catch(() => setPlaybackError("No se pudo iniciar el vídeo."));
+    } else {
+      player.pause();
+    }
+  }
+
+  function seekVideo(time: number) {
+    const player = videoRef.current;
+    if (!player) return;
+    player.currentTime = time;
+    setVideoCurrentTime(time);
+    showVideoControls();
+  }
+
+  function toggleVideoMute() {
+    const player = videoRef.current;
+    if (!player) return;
+    player.muted = !player.muted;
+    setVideoMuted(player.muted);
+    showVideoControls();
+  }
+
+  function openVideoFullscreen() {
+    const player = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    if (!player) return;
+    if (player.requestFullscreen) void player.requestFullscreen().catch(() => undefined);
+    else player.webkitEnterFullscreen?.();
+  }
+
   function savePerformance() {
     if (!onSavePerformance) return;
     if (onSavePerformance(setPerformance)) {
@@ -712,22 +767,65 @@ export function ExercisePlayer({
             >
               {selected && source ? (
                 source.type === "file" ? (
-                  <video
-                    key={`${selected.id}-${source.src}`}
-                    ref={videoRef}
-                    src={source.src}
-                    className={`ep-video ep-video--${selected.orientation}`}
-                    controls
-                    playsInline
-                    preload="metadata"
-                    aria-label={`${exercise.name}, vista ${selected.label}`}
-                    onLoadedMetadata={restorePlayback}
-                    onError={() =>
-                      setPlaybackError(
-                        "No se pudo cargar el vídeo. Comprueba que el enlace es público y apunta al archivo de vídeo. Puedes editarlo abajo.",
-                      )
-                    }
-                  />
+                  <div className="ep-video-shell">
+                    <video
+                      key={`${selected.id}-${source.src}`}
+                      ref={videoRef}
+                      src={source.src}
+                      className={`ep-video ep-video--${selected.orientation}`}
+                      playsInline
+                      preload="metadata"
+                      aria-label={`${exercise.name}, vista ${selected.label}`}
+                      onClick={() => {
+                        if (!videoControlsVisible) showVideoControls();
+                        else toggleVideoPlayback();
+                      }}
+                      onLoadedMetadata={(event) => {
+                        setVideoDuration(event.currentTarget.duration || 0);
+                        setVideoCurrentTime(event.currentTarget.currentTime || 0);
+                        restorePlayback();
+                      }}
+                      onPlay={() => {
+                        setVideoPlaying(true);
+                        showVideoControls();
+                      }}
+                      onPause={() => {
+                        setVideoPlaying(false);
+                        setVideoControlsVisible(true);
+                      }}
+                      onTimeUpdate={(event) => setVideoCurrentTime(event.currentTarget.currentTime)}
+                      onError={() =>
+                        setPlaybackError(
+                          "No se pudo cargar el vídeo. Comprueba que el enlace es público y apunta al archivo de vídeo. Puedes editarlo abajo.",
+                        )
+                      }
+                    />
+                    <div className={`ep-video-controls${videoControlsVisible ? "" : " is-hidden"}`}>
+                      <button
+                        type="button"
+                        aria-label={videoPlaying ? "Pausar vídeo" : "Reproducir vídeo"}
+                        onClick={toggleVideoPlayback}
+                      >
+                        {videoPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
+                      </button>
+                      <input
+                        aria-label="Avance del vídeo"
+                        type="range"
+                        min="0"
+                        max={videoDuration || 0}
+                        step="0.1"
+                        value={Math.min(videoCurrentTime, videoDuration || 0)}
+                        onChange={(event) => seekVideo(Number(event.target.value))}
+                      />
+                      <span>{formatSeconds(videoCurrentTime)} / {formatSeconds(videoDuration)}</span>
+                      <button type="button" aria-label={videoMuted ? "Activar sonido" : "Silenciar vídeo"} onClick={toggleVideoMute}>
+                        {videoMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}
+                      </button>
+                      <button type="button" aria-label="Ver vídeo en pantalla completa" onClick={openVideoFullscreen}>
+                        <Maximize2 size={17} />
+                      </button>
+                    </div>
+                  </div>
                 ) : (
                   <iframe
                     key={`${selected.id}-${source.src}`}
@@ -791,7 +889,7 @@ export function ExercisePlayer({
                           className="ep-view-thumbnail"
                           style={
                             fileId
-                              ? { backgroundImage: `url(https://drive.google.com/thumbnail?id=${fileId}&sz=w240)` }
+                              ? { backgroundImage: `url(${driveThumbnailUrl(fileId)})` }
                               : undefined
                           }
                         >

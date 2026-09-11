@@ -1,6 +1,8 @@
 import { useState } from "react";
 import {
+  ArrowLeft,
   ArrowLeftRight,
+  Check,
   ChevronDown,
   ChevronUp,
   GripVertical,
@@ -15,7 +17,37 @@ import {
 } from "../../lib/exercise-alternatives";
 import { ExerciseThumb } from "./ExerciseThumb";
 import { muscleLabels } from "../training/MuscleMap";
+import { driveVideoUrl } from "../../services/api.service";
 import "./reorder-modal.css";
+
+type PreviewVideoSource = { type: "file" | "youtube"; src: string };
+
+function previewVideoSource(input?: string): PreviewVideoSource | null {
+  if (!input) return null;
+  try {
+    const url = new URL(input);
+    if (!/^https?:$/.test(url.protocol)) return null;
+    const youtubeHosts = ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtu.be", "youtube-nocookie.com", "www.youtube-nocookie.com"];
+    if (youtubeHosts.includes(url.hostname)) {
+      const parts = url.pathname.split("/").filter(Boolean);
+      const id = url.hostname.endsWith("youtu.be")
+        ? parts[0]
+        : ["embed", "shorts", "live"].includes(parts[0])
+          ? parts[1]
+          : url.searchParams.get("v");
+      return id && /^[\w-]{11}$/.test(id)
+        ? { type: "youtube", src: `https://www.youtube-nocookie.com/embed/${id}` }
+        : null;
+    }
+    const driveId = url.pathname.match(/\/file\/d\/([\w-]+)/)?.[1] || url.searchParams.get("id");
+    if (driveId && url.hostname.endsWith("drive.google.com")) {
+      return { type: "file", src: driveVideoUrl(driveId) };
+    }
+    return /\.(mp4|webm)$/i.test(url.pathname) ? { type: "file", src: url.href } : null;
+  } catch {
+    return null;
+  }
+}
 
 interface ReorderExercisesModalProps {
   isOpen: boolean;
@@ -40,6 +72,8 @@ export function ReorderExercisesModal({
 }: ReorderExercisesModalProps) {
   const [items, setItems] = useState<Exercise[]>(() => [...exercises]);
   const [replacingIndex, setReplacingIndex] = useState<number | null>(null);
+  const [previewCandidate, setPreviewCandidate] = useState<CatalogExercise | null>(null);
+  const [originalExercises, setOriginalExercises] = useState<Record<string, Exercise>>({});
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
@@ -99,8 +133,12 @@ export function ReorderExercisesModal({
   };
 
   // Apply alternative selection
-  const handleSelectAlternative = (candidate: CatalogExercise) => {
+  const applyAlternative = (candidate: CatalogExercise) => {
     if (replacingIndex === null) return;
+    const original = items[replacingIndex];
+    setOriginalExercises((current) =>
+      current[original.id] ? current : { ...current, [original.id]: original },
+    );
     setItems((current) => {
       const next = [...current];
       const original = next[replacingIndex];
@@ -120,6 +158,7 @@ export function ReorderExercisesModal({
       };
       return next;
     });
+    setPreviewCandidate(null);
     setReplacingIndex(null);
   };
 
@@ -142,6 +181,24 @@ export function ReorderExercisesModal({
         excludeList,
       )
     : [];
+  const selectedPreviewVideo = previewCandidate?.videos.find((video) => video.orientation === "landscape") || previewCandidate?.videos[0];
+  const selectedPreviewSource = previewVideoSource(selectedPreviewVideo?.url);
+
+  const restoreOriginal = () => {
+    if (!exerciseToReplace) return;
+    const original = originalExercises[exerciseToReplace.id];
+    if (!original) return;
+    setItems((current) =>
+      current.map((exercise) => (exercise.id === exerciseToReplace.id ? original : exercise)),
+    );
+    setOriginalExercises((current) => {
+      const next = { ...current };
+      delete next[exerciseToReplace.id];
+      return next;
+    });
+    setPreviewCandidate(null);
+    setReplacingIndex(null);
+  };
 
   return (
     <div className="ep-reorder-overlay" onClick={onClose}>
@@ -256,7 +313,10 @@ export function ReorderExercisesModal({
         {exerciseToReplace && (
           <div
             className="ep-alternatives-overlay"
-            onClick={() => setReplacingIndex(null)}
+            onClick={() => {
+              setPreviewCandidate(null);
+              setReplacingIndex(null);
+            }}
           >
             <div
               className="ep-alternatives-modal"
@@ -276,15 +336,75 @@ export function ReorderExercisesModal({
                 <button
                   type="button"
                   className="ep-icon-button ep-alternatives-close"
-                  onClick={() => setReplacingIndex(null)}
+                  onClick={() => {
+                    setPreviewCandidate(null);
+                    setReplacingIndex(null);
+                  }}
                   aria-label="Cerrar alternativas"
                 >
                   <X size={20} />
                 </button>
               </header>
 
-              <div className="ep-alternatives-list">
-                {alternatives.length > 0 ? (
+              {previewCandidate ? (
+                <div className="ep-alternative-preview">
+                  <button
+                    type="button"
+                    className="ep-alternative-back"
+                    onClick={() => setPreviewCandidate(null)}
+                  >
+                    <ArrowLeft size={15} /> Ver alternativas
+                  </button>
+                  <div className="ep-alternative-preview-card">
+                    {selectedPreviewSource ? (
+                      <div className="ep-alternative-preview-player">
+                        {selectedPreviewSource.type === "file" ? (
+                          <video src={selectedPreviewSource.src} controls playsInline preload="metadata" />
+                        ) : (
+                          <iframe
+                            src={selectedPreviewSource.src}
+                            title={`Vídeo de ${previewCandidate.name}`}
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture"
+                            allowFullScreen
+                          />
+                        )}
+                      </div>
+                    ) : (
+                      <div className="ep-alternative-preview-thumb">
+                        <ExerciseThumb exercise={previewCandidate} fallbackIconSize={32} />
+                      </div>
+                    )}
+                    <div>
+                      <span className="ep-alternative-preview-label">PREVISUALIZACIÓN</span>
+                      <h3>{previewCandidate.name}</h3>
+                      <p>
+                        {detectEquipment(previewCandidate.name, previewCandidate.material)}
+                        {previewCandidate.muscles?.length
+                          ? ` · ${previewCandidate.muscles.slice(0, 2).map((muscle) => muscleLabels[muscle] || muscle).join(", ")}`
+                          : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="ep-alternative-preview-copy">
+                    El ejercicio original sigue intacto. Solo se reemplazará al confirmar.
+                  </p>
+                  <div className="ep-alternative-preview-actions">
+                    <button type="button" onClick={() => setPreviewCandidate(null)}>
+                      Mantener original
+                    </button>
+                    <button type="button" onClick={() => applyAlternative(previewCandidate)}>
+                      <Check size={16} /> Usar este ejercicio
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="ep-alternatives-list">
+                  {originalExercises[exerciseToReplace.id] && (
+                    <button type="button" className="ep-restore-original" onClick={restoreOriginal}>
+                      <ArrowLeft size={15} /> Restaurar {originalExercises[exerciseToReplace.id].name}
+                    </button>
+                  )}
+                  {alternatives.length > 0 ? (
                   alternatives.map((alt) => {
                     const equipment = detectEquipment(alt.name, alt.material);
 
@@ -293,7 +413,7 @@ export function ReorderExercisesModal({
                         key={alt.id}
                         type="button"
                         className="ep-alternative-card"
-                        onClick={() => handleSelectAlternative(alt)}
+                        onClick={() => setPreviewCandidate(alt)}
                       >
                         <div className="ep-alternative-thumb">
                           <ExerciseThumb exercise={alt} fallbackIconSize={22} />
@@ -318,7 +438,7 @@ export function ReorderExercisesModal({
                       </button>
                     );
                   })
-                ) : (
+                  ) : (
                   <div className="ep-alternatives-empty">
                     <Layers size={32} />
                     <p>
@@ -326,8 +446,9 @@ export function ReorderExercisesModal({
                       para este ejercicio.
                     </p>
                   </div>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         )}

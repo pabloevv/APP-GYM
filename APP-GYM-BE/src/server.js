@@ -1,4 +1,5 @@
 import express from "express";
+import { Readable } from "node:stream";
 import { authStatus, login, logout, register, requireAdmin, requireAuth, setupAdmin } from "./services/auth.service.js";
 import { createCatalogExercise, importDriveCatalog, listCatalogExercises, updateCatalogExercise } from "./services/catalog.service.js";
 import { checkDataStore, closeDataStore, readAppData, writeAppData } from "./services/workspace.service.js";
@@ -183,6 +184,29 @@ app.get(`${apiPrefix}/drive/thumbnail/:fileId`, async (request, response) => {
       return response.send(buffer);
     }
     return response.status(404).end();
+  } catch {
+    response.status(502).end();
+  }
+});
+
+// Stream public Drive files from same origin. Mobile browsers cannot reliably play Drive preview iframes.
+app.get(`${apiPrefix}/drive/video/:fileId`, async (request, response) => {
+  const { fileId } = request.params;
+  if (!/^[\w-]+$/.test(fileId)) return response.status(400).end();
+  try {
+    const headers = request.headers.range ? { Range: request.headers.range } : undefined;
+    const upstream = await fetch(`https://drive.google.com/uc?export=view&id=${fileId}`, { headers });
+    if (!upstream.ok || !upstream.body) return response.status(upstream.status || 502).end();
+    const contentType = upstream.headers.get("content-type") || "video/mp4";
+    if (!contentType.startsWith("video/")) return response.status(502).end();
+    response.status(upstream.status);
+    for (const header of ["content-length", "content-range", "accept-ranges"]) {
+      const value = upstream.headers.get(header);
+      if (value) response.setHeader(header, value);
+    }
+    response.setHeader("Content-Type", contentType);
+    response.setHeader("Cache-Control", "public, max-age=3600");
+    Readable.fromWeb(upstream.body).pipe(response);
   } catch {
     response.status(502).end();
   }

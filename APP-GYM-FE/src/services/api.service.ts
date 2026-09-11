@@ -36,6 +36,8 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export function fetchAuthStatus() { return request<AuthStatus>("/auth/session"); }
+export function driveThumbnailUrl(fileId: string) { return `${apiUrl}/drive/thumbnail/${encodeURIComponent(fileId)}`; }
+export function driveVideoUrl(fileId: string) { return `${apiUrl}/drive/video/${encodeURIComponent(fileId)}`; }
 export function setupAdmin(input: { fullName: string; username: string; password: string; setupToken?: string }) {
   return request<{ user: SessionUser }>("/auth/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
 }
