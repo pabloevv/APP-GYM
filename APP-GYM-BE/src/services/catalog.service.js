@@ -10,6 +10,8 @@ const allowedMuscles = new Set([
   "quads",
   "hamstrings",
   "glutes",
+  "adductors",
+  "abductors",
   "calves",
   "abs",
 ]);

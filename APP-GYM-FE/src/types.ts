@@ -14,6 +14,8 @@ export type MuscleGroup =
   | "quads"
   | "hamstrings"
   | "glutes"
+  | "adductors"
+  | "abductors"
   | "calves"
   | "abs";
 

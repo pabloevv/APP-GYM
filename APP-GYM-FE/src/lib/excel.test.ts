@@ -119,6 +119,17 @@ describe("importación de la plantilla de entrenamiento", () => {
     });
   });
 
+  it("asigna aductores y prensa de pierna al grupo anatómico correcto", () => {
+    const plan = parseWorkoutWorkbook(
+      fixture([[1, "Fase 1", "Pierna", "Aductor máquina", "Leg press", "Press de pierna"]]),
+    );
+    expect(plan.days[0].sections[1].exercises.map((exercise) => exercise.muscles)).toEqual([
+      ["adductors"],
+      ["quads", "glutes"],
+      ["quads", "glutes"],
+    ]);
+  });
+
   it("admite otra duración, una hoja renombrada, filas vacías y ordena los días", () => {
     const plan = parseWorkoutWorkbook(
       fixture([

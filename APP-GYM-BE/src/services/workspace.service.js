@@ -14,17 +14,45 @@ function isPlan(plan) {
   return Boolean(plan && typeof plan.id === "string" && typeof plan.name === "string" && Array.isArray(plan.days) && plan.days.length > 0);
 }
 
+function correctedMuscles(name) {
+  const normalizedName = normaliseExerciseName(name);
+  if (/(^| )(aductor|aduccion)/.test(normalizedName)) return ["adductors"];
+  if (/(^| )(abductor|abduccion)/.test(normalizedName)) return ["abductors"];
+  if (/(^| )(leg press|press pierna|prensa)( |$)/.test(normalizedName)) return ["quads", "glutes"];
+  return null;
+}
+
+function repairKnownExerciseMuscles(data) {
+  return {
+    ...data,
+    plans: data.plans.map((plan) => ({
+      ...plan,
+      days: plan.days.map((day) => {
+        const sections = day.sections.map((section) => ({
+          ...section,
+          exercises: section.exercises.map((exercise) => {
+            const muscles = correctedMuscles(exercise.name);
+            return muscles ? { ...exercise, muscles } : exercise;
+          }),
+        }));
+        const exercises = sections.flatMap((section) => section.exercises);
+        return { ...day, sections, muscles: [...new Set(exercises.flatMap((exercise) => exercise.muscles || []))] };
+      }),
+    })),
+  };
+}
+
 function normalise(data) {
   if (!data || data.version !== 1 || !Array.isArray(data.plans) || !data.plans.every(isPlan)) {
     throw new Error("El formato de los datos no es válido.");
   }
   if (!data.plans.length) throw new Error("Debe existir al menos una rutina.");
-  return {
+  return repairKnownExerciseMuscles({
     version: 1,
     plans: data.plans,
     activePlanId: data.plans.some((plan) => plan.id === data.activePlanId) ? data.activePlanId : data.plans[0].id,
     progress: data.progress && typeof data.progress === "object" ? data.progress : {},
-  };
+  });
 }
 
 async function readSeedData() {

@@ -21,7 +21,7 @@ const MOVEMENT_FAMILIES: MovementFamily[] = [
     name: "Sentadilla y empuje de piernas",
     keywords: [
       "sentadilla", "squat", "prensa", "hack", "bulgar", "bulgara",
-      "lunge", "zancad", "zancada", "extension pierna", "extension cuadricep",
+      "leg press", "press de pierna", "press pierna", "lunge", "zancad", "zancada", "extension pierna", "extension cuadricep",
       "cuadricep", "leg extension", "sissy", "cossack", "goblet", "step up"
     ],
     primaryMuscles: ["quads", "glutes"],
@@ -39,10 +39,21 @@ const MOVEMENT_FAMILIES: MovementFamily[] = [
     id: "hip-thrust-glutes",
     name: "Glúteos y cadera",
     keywords: [
-      "hip thrust", "puente gluteo", "puente", "gluteo", "patada gluteo",
-      "abductor", "aductor", "aduccion", "multicadera"
+      "hip thrust", "puente gluteo", "puente", "gluteo", "patada gluteo", "multicadera"
     ],
     primaryMuscles: ["glutes"],
+  },
+  {
+    id: "hip-adduction",
+    name: "Aducción de cadera",
+    keywords: ["aductor", "aduccion"],
+    primaryMuscles: ["adductors"],
+  },
+  {
+    id: "hip-abduction",
+    name: "Abducción de cadera",
+    keywords: ["abductor", "abduccion"],
+    primaryMuscles: ["abductors"],
   },
   {
     id: "chest-press",
@@ -203,13 +214,17 @@ export function inferPrimaryMuscle(
     return "hamstrings";
   }
 
-  // Glutes / Adductors / Abductors (hip thrust, puente, abductor, aductor, multicadera)
-  if (/(hip thrust|puente|gluteo|abductor|aductor|aduccion|multicadera)/.test(n)) {
+  // Adductors / abductors must precede broader glute classifier.
+  if (/(aductor|aduccion)/.test(n)) return "adductors";
+  if (/(abductor|abduccion)/.test(n)) return "abductors";
+
+  // Glutes (hip thrust, puente, multicadera)
+  if (/(hip thrust|puente|gluteo|multicadera)/.test(n)) {
     return "glutes";
   }
 
   // Quads (sentadilla, prensa, hack, extensión cuádriceps, zancada, búlgara, step up)
-  if (/(sentadilla|squat|cuadricep|prensa|hack|zancada|bulgar|step up|lunge|cossack|goblet)/.test(n)) {
+  if (/(leg press|press (?:de )?pierna|sentadilla|squat|cuadricep|prensa|hack|zancada|bulgar|step up|lunge|cossack|goblet)/.test(n)) {
     return "quads";
   }
 
@@ -298,12 +313,23 @@ export function inferMusclesFromName(name: string): MuscleGroup[] {
   }
 
   if (
+    expanded.includes("aductor") ||
+    expanded.includes("aduccion")
+  ) {
+    inferred.add("adductors");
+  }
+
+  if (
+    expanded.includes("abductor") ||
+    expanded.includes("abduccion")
+  ) {
+    inferred.add("abductors");
+  }
+
+  if (
     expanded.includes("gluteo") ||
     expanded.includes("hip thrust") ||
     expanded.includes("puente") ||
-    expanded.includes("abductor") ||
-    expanded.includes("aductor") ||
-    expanded.includes("aduccion") ||
     expanded.includes("multicadera")
   ) {
     inferred.add("glutes");
@@ -312,6 +338,9 @@ export function inferMusclesFromName(name: string): MuscleGroup[] {
   if (
     expanded.includes("sentadilla") ||
     expanded.includes("squat") ||
+    expanded.includes("leg press") ||
+    expanded.includes("press de pierna") ||
+    expanded.includes("press pierna") ||
     expanded.includes("prensa") ||
     expanded.includes("hack") ||
     expanded.includes("cuadricep") ||
@@ -358,7 +387,10 @@ export function inferMusclesFromName(name: string): MuscleGroup[] {
     !expanded.includes("remo") &&
     !expanded.includes("militar") &&
     !expanded.includes("hombro") &&
-    !expanded.includes("frances") && (
+    !expanded.includes("frances") &&
+    !expanded.includes("leg press") &&
+    !expanded.includes("press de pierna") &&
+    !expanded.includes("press pierna") && (
       expanded.includes("pecho") ||
       expanded.includes("banca") ||
       expanded.includes("pec deck") ||

@@ -12,6 +12,8 @@ export const muscleLabels: Record<MuscleGroup, string> = {
   quads: "Cuádriceps",
   hamstrings: "Isquiotibiales",
   glutes: "Glúteos",
+  adductors: "Aductores",
+  abductors: "Abductores",
   calves: "Gemelos",
   abs: "Abdomen",
 };
@@ -25,6 +27,8 @@ const bodyMuscles: Record<MuscleGroup, IExerciseData["muscles"]> = {
   quads: ["quadriceps"],
   hamstrings: ["hamstring"],
   glutes: ["gluteal"],
+  adductors: ["adductor"],
+  abductors: ["abductors"],
   calves: ["calves"],
   abs: ["abs", "obliques"],
 };

@@ -73,11 +73,13 @@ function inferMuscles(name: string): MuscleGroup[] {
   const n = normalize(name);
   if (/curl.*isquios/.test(n)) return ["hamstrings"];
   if (/gemelo|soleo/.test(n)) return ["calves"];
+  if (/abductor|abduccion/.test(n)) return ["abductors"];
+  if (/aductor|aduccion/.test(n)) return ["adductors"];
   if (/triceps|press frances|fondos|dips/.test(n)) return ["triceps"];
   if (/biceps/.test(n)) return ["biceps"];
-  if (/hip thrust|puente.*gluteo|puente|abductor|aductor|multicadera/.test(n)) return ["glutes"];
+  if (/hip thrust|puente.*gluteo|puente|multicadera/.test(n)) return ["glutes"];
   if (/peso muerto/.test(n)) return ["hamstrings", "glutes", "back"];
-  if (/sentadilla|zancada|step up|hack squat|prensa/.test(n))
+  if (/leg press|press (?:de )?pierna|sentadilla|zancada|step up|hack squat|prensa/.test(n))
     return ["quads", "glutes"];
   if (/cuadriceps/.test(n)) return ["quads"];
   if (/press militar|elevacion(?:es)? lat|pajaros|deltoides|face pull/.test(n))

@@ -49,6 +49,8 @@ INSERT INTO muscles (code, display_name, anatomy_regions) VALUES
   ('quads', 'Cuádriceps', ARRAY['quadriceps']),
   ('hamstrings', 'Isquiotibiales', ARRAY['hamstring']),
   ('glutes', 'Glúteos', ARRAY['gluteal']),
+  ('adductors', 'Aductores', ARRAY['adductor']),
+  ('abductors', 'Abductores', ARRAY['abductors']),
   ('calves', 'Gemelos', ARRAY['calves']),
   ('abs', 'Abdomen', ARRAY['abs', 'obliques'])
 ON CONFLICT (code) DO UPDATE SET
@@ -90,6 +92,32 @@ CREATE TABLE IF NOT EXISTS exercise_muscles (
   emphasis smallint NOT NULL DEFAULT 100 CHECK (emphasis BETWEEN 1 AND 100),
   PRIMARY KEY (exercise_id, muscle_id)
 );
+
+-- Correct classifications created by earlier name inference rules.
+DELETE FROM exercise_muscles em
+USING exercises e
+WHERE em.exercise_id = e.id
+  AND (e.normalized_name ~ '(^| )(aductor|aduccion)' OR e.normalized_name ~ '(^| )(abductor|abduccion)' OR e.normalized_name ~ '(^| )(leg press|press pierna|prensa)( |$)');
+
+INSERT INTO exercise_muscles (exercise_id, muscle_id, focus, emphasis)
+SELECT e.id, m.id, 'primary', 100
+FROM exercises e
+JOIN muscles m ON m.code = CASE
+  WHEN e.normalized_name ~ '(^| )(aductor|aduccion)' THEN 'adductors'
+  WHEN e.normalized_name ~ '(^| )(abductor|abduccion)' THEN 'abductors'
+  ELSE 'quads'
+END
+WHERE e.normalized_name ~ '(^| )(aductor|aduccion)'
+   OR e.normalized_name ~ '(^| )(abductor|abduccion)'
+   OR e.normalized_name ~ '(^| )(leg press|press pierna|prensa)( |$)'
+ON CONFLICT (exercise_id, muscle_id) DO UPDATE SET focus = EXCLUDED.focus, emphasis = EXCLUDED.emphasis;
+
+INSERT INTO exercise_muscles (exercise_id, muscle_id, focus, emphasis)
+SELECT e.id, m.id, 'secondary', 70
+FROM exercises e
+JOIN muscles m ON m.code = 'glutes'
+WHERE e.normalized_name ~ '(^| )(leg press|press pierna|prensa)( |$)'
+ON CONFLICT (exercise_id, muscle_id) DO UPDATE SET focus = EXCLUDED.focus, emphasis = EXCLUDED.emphasis;
 
 CREATE TABLE IF NOT EXISTS exercise_technique_steps (
   id bigserial PRIMARY KEY,
