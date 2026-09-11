@@ -1,10 +1,11 @@
-export type Page = "plan" | "library" | "progress" | "import" | "edit-plan" | "exercises";
+export type Page = "plan" | "library" | "progress" | "strength" | "import" | "edit-plan" | "exercises";
 export type AppRoute = { page: Page; day?: number; exerciseId?: string; planId?: string };
 
 const pagePaths: Record<Page, string> = {
   plan: "/plan",
   library: "/routines",
   progress: "/progress",
+  strength: "/strength-progress",
   import: "/import",
   "edit-plan": "/routines/edit",
   exercises: "/exercises",
@@ -25,6 +26,7 @@ export function readRoute(): AppRoute {
     return { page: "edit-plan", planId: decodeURIComponent(parts[2]) };
   }
   if (path === pagePaths.progress) return { page: "progress" };
+  if (path === pagePaths.strength) return { page: "strength" };
   if (path === pagePaths.import) return { page: "import" };
   if (path === pagePaths.exercises) return { page: "exercises" };
   return { page: "plan", day };

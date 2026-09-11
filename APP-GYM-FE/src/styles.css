@@ -3999,6 +3999,42 @@ main {
   color: #ffffff;
 }
 
+/* Progression by exercise */
+.strength-heading { align-items: flex-end; }
+.strength-select { display: grid; gap: 7px; min-width: 230px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.strength-select select { width: 100%; min-height: 42px; padding: 0 34px 0 13px; border: 1px solid #45543c; border-radius: 8px; outline: none; color: #edf2e8; background: #1d251b; font: inherit; letter-spacing: 0; text-transform: none; cursor: pointer; }
+.strength-select select:focus { border-color: var(--green); }
+.strength-chart-card, .strength-history { padding: 25px; }
+.strength-chart-card { margin-bottom: 24px; }
+.strength-chart-title { align-items: flex-start; margin-bottom: 18px; }
+.strength-chart-title h2 { margin: 0 0 5px; font-size: 18px; }
+.strength-legend { display: flex; flex-wrap: wrap; gap: 14px; color: #aeb9a5; font-size: 11px; }
+.strength-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.strength-legend i { width: 8px; height: 8px; border-radius: 50%; }
+.strength-weight-dot, .strength-weight-line, .strength-weight-point { color: #b7e97f; stroke: #b7e97f; fill: #172015; }
+.strength-reps-dot, .strength-reps-line, .strength-reps-point { color: #7dc5ff; stroke: #7dc5ff; fill: #172015; }
+.strength-legend .strength-weight-dot { background: #b7e97f; }
+.strength-legend .strength-reps-dot { background: #7dc5ff; }
+.strength-chart-wrap { width: 100%; overflow-x: auto; }
+.strength-chart { display: block; width: 100%; min-width: 560px; overflow: visible; }
+.strength-grid-line { stroke: #34402f; stroke-dasharray: 3 5; }
+.strength-axis-weight, .strength-axis-reps, .strength-date { font-size: 10px; font-family: "DM Sans", sans-serif; }
+.strength-axis-weight { fill: #b7e97f; }
+.strength-axis-reps { fill: #7dc5ff; }
+.strength-date { fill: #899583; }
+.strength-weight-line, .strength-reps-line { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.strength-weight-point, .strength-reps-point { stroke-width: 2; }
+.strength-message { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; color: #d5e5c8; font-size: 12px; }
+.strength-message svg { flex: 0 0 auto; color: var(--green); }
+.strength-history h2 { margin: 0 0 14px; font-size: 17px; }
+.strength-history-row { display: grid; grid-template-columns: 110px 1fr 1.4fr 1fr; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); color: #aeb9a5; font-size: 12px; }
+.strength-history-row strong { color: #f0f4eb; font-size: 14px; }
+.strength-history-row small { text-align: right; color: #8fa481; }
+.strength-empty { display: flex; min-height: 410px; flex-direction: column; align-items: center; justify-content: center; padding: 36px; text-align: center; }
+.strength-empty > svg { color: var(--green); }
+.strength-empty h1 { margin: 16px 0 10px; font-size: 27px; }
+.strength-empty p { max-width: 440px; margin: 0 0 20px; color: var(--muted); line-height: 1.6; }
+
 .catalog-card-thumbnail {
   width: 100%;
   aspect-ratio: 16 / 10;

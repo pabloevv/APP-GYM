@@ -75,6 +75,13 @@
   .category-filters > button { min-height: 44px; font-size: 12px; }
   .search-field input { min-width: 0; font-size: 16px; }
   .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .strength-heading { align-items: flex-start; }
+  .strength-select { width: 100%; }
+  .strength-chart-card, .strength-history { padding: 18px 14px; }
+  .strength-chart-title { gap: 12px; }
+  .strength-legend { gap: 9px; font-size: 10px; }
+  .strength-history-row { grid-template-columns: 82px 1fr; gap: 7px; }
+  .strength-history-row > span:last-of-type, .strength-history-row small { grid-column: 2; text-align: left; }
   .stat-card { padding: 18px 14px; }
   .stat-card > strong { font-size: 28px; }
   .stat-card > p, .history-row > div > span, .history-time { font-size: 12px; }

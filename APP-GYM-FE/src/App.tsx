@@ -25,6 +25,7 @@ import {
   Plus,
   Target,
   Trophy,
+  TrendingUp,
   Upload,
   X,
   Zap,
@@ -52,6 +53,7 @@ import { FullPlanEditor } from "./components/plans/FullPlanEditor";
 import { AuthScreen } from "./components/auth/AuthScreen";
 import { ExerciseCatalogAdmin } from "./components/exercises/ExerciseCatalogAdmin";
 import { ProgressPage } from "./pages/ProgressPage";
+import { StrengthProgressPage } from "./pages/StrengthProgressPage";
 import { RoutinesPage } from "./pages/RoutinesPage";
 import { historyIndex, readRoute, routePath, type AppRoute, type Page } from "./routes/app-routes";
 
@@ -391,6 +393,7 @@ function App() {
     { id: "plan" as const, title: "Mi plan", icon: CalendarDays },
     { id: "library" as const, title: "Mis rutinas", icon: Dumbbell },
     { id: "progress" as const, title: "Mi progreso", icon: BarChart3 },
+    { id: "strength" as const, title: "Progreso de pesos", icon: TrendingUp },
     ...(currentUser.role === "admin" ? [{ id: "exercises" as const, title: "Ejercicios", icon: BookOpenCheck }] : []),
   ];
   return (
@@ -1064,6 +1067,7 @@ function App() {
               onGoToPlan={() => navigate("plan")}
             />
           )}
+          {page === "strength" && <StrengthProgressPage data={data} onGoToPlan={() => navigate("plan")} />}
           {page === "import" && (
             <ImportPanel
               onSave={saveImported}
