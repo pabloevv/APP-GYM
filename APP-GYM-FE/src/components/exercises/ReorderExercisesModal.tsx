@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -76,6 +77,31 @@ export function ReorderExercisesModal({
   const [originalExercises, setOriginalExercises] = useState<Record<string, Exercise>>({});
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const pointerDragRef = useRef<{
+    pointerId: number;
+    sourceIndex: number;
+    clientX: number;
+    clientY: number;
+  } | null>(null);
+  const pointerTargetRef = useRef<number | null>(null);
+  const autoScrollFrameRef = useRef<number | null>(null);
+
+  const clearDrag = () => {
+    pointerDragRef.current = null;
+    pointerTargetRef.current = null;
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
+
+  const stopAutoScroll = () => {
+    if (autoScrollFrameRef.current !== null) {
+      cancelAnimationFrame(autoScrollFrameRef.current);
+      autoScrollFrameRef.current = null;
+    }
+  };
+
+  useEffect(() => stopAutoScroll, []);
 
   if (!isOpen) return null;
 
@@ -103,8 +129,19 @@ export function ReorderExercisesModal({
     });
   };
 
-  // Drag and drop handlers
-  const handleDragStart = (index: number) => {
+  const moveItem = (sourceIndex: number, targetIndex: number) => {
+    if (sourceIndex === targetIndex) return;
+    setItems((current) => {
+      const next = [...current];
+      const [draggedItem] = next.splice(sourceIndex, 1);
+      next.splice(targetIndex, 0, draggedItem);
+      return next;
+    });
+  };
+
+  // Desktop drag and drop handlers
+  const handleDragStart = (event: React.DragEvent, index: number) => {
+    event.dataTransfer.effectAllowed = "move";
     setDraggedIndex(index);
   };
 
@@ -122,14 +159,104 @@ export function ReorderExercisesModal({
       return;
     }
 
-    setItems((current) => {
-      const next = [...current];
-      const [draggedItem] = next.splice(draggedIndex, 1);
-      next.splice(index, 0, draggedItem);
-      return next;
-    });
+    moveItem(draggedIndex, index);
     setDraggedIndex(null);
     setDragOverIndex(null);
+  };
+
+  const updatePointerTarget = (clientX: number, clientY: number) => {
+    const target = document
+      .elementFromPoint(clientX, clientY)
+      ?.closest<HTMLElement>("[data-reorder-index]");
+    const index = target ? Number(target.dataset.reorderIndex) : NaN;
+    if (Number.isNaN(index)) return;
+    pointerTargetRef.current = index;
+    setDragOverIndex((current) => (current === index ? current : index));
+  };
+
+  const startAutoScroll = () => {
+    if (autoScrollFrameRef.current !== null) return;
+
+    const scroll = () => {
+      const pointer = pointerDragRef.current;
+      const list = listRef.current;
+      if (!pointer || !list) {
+        autoScrollFrameRef.current = null;
+        return;
+      }
+
+      const rect = list.getBoundingClientRect();
+      const edgeSize = Math.min(88, rect.height / 2);
+      let offset = 0;
+
+      if (pointer.clientY < rect.top + edgeSize) {
+        offset = -Math.ceil(((rect.top + edgeSize - pointer.clientY) / edgeSize) * 18);
+      } else if (pointer.clientY > rect.bottom - edgeSize) {
+        offset = Math.ceil(((pointer.clientY - (rect.bottom - edgeSize)) / edgeSize) * 18);
+      }
+
+      if (offset === 0) {
+        autoScrollFrameRef.current = null;
+        return;
+      }
+
+      const previousScrollTop = list.scrollTop;
+      list.scrollTop += offset;
+      if (list.scrollTop === previousScrollTop) {
+        autoScrollFrameRef.current = null;
+        return;
+      }
+      updatePointerTarget(pointer.clientX, pointer.clientY);
+      autoScrollFrameRef.current = requestAnimationFrame(scroll);
+    };
+
+    autoScrollFrameRef.current = requestAnimationFrame(scroll);
+  };
+
+  const handlePointerDown = (
+    event: ReactPointerEvent<HTMLDivElement>,
+    index: number,
+  ) => {
+    if (event.pointerType !== "touch") return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    pointerDragRef.current = {
+      pointerId: event.pointerId,
+      sourceIndex: index,
+      clientX: event.clientX,
+      clientY: event.clientY,
+    };
+    pointerTargetRef.current = index;
+    setDraggedIndex(index);
+    setDragOverIndex(index);
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const pointer = pointerDragRef.current;
+    if (!pointer || pointer.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    pointer.clientX = event.clientX;
+    pointer.clientY = event.clientY;
+    updatePointerTarget(event.clientX, event.clientY);
+    startAutoScroll();
+  };
+
+  const handlePointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const pointer = pointerDragRef.current;
+    if (!pointer || pointer.pointerId !== event.pointerId) return;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    stopAutoScroll();
+    const targetIndex = pointerTargetRef.current;
+    if (targetIndex !== null) moveItem(pointer.sourceIndex, targetIndex);
+    clearDrag();
+  };
+
+  const cancelPointerDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (pointerDragRef.current?.pointerId !== event.pointerId) return;
+    stopAutoScroll();
+    clearDrag();
   };
 
   // Apply alternative selection
@@ -221,7 +348,7 @@ export function ReorderExercisesModal({
           </button>
         </header>
 
-        <div className="ep-reorder-list">
+        <div className="ep-reorder-list" ref={listRef}>
           {items.map((ex, index) => {
             const isDragging = draggedIndex === index;
             const isDragOver = dragOverIndex === index;
@@ -230,18 +357,20 @@ export function ReorderExercisesModal({
               <div
                 key={`${ex.id}-${index}`}
                 className={`ep-reorder-item${isDragging ? " is-dragging" : ""}${isDragOver ? " is-drag-over" : ""}`}
-                draggable
-                onDragStart={() => handleDragStart(index)}
                 onDragOver={(e) => handleDragOver(e, index)}
                 onDrop={() => handleDrop(index)}
-                onDragEnd={() => {
-                  setDraggedIndex(null);
-                  setDragOverIndex(null);
-                }}
+                data-reorder-index={index}
               >
                 <div
                   className="ep-reorder-handle"
                   title="Arrastra para reordenar"
+                  draggable
+                  onDragStart={(event) => handleDragStart(event, index)}
+                  onDragEnd={clearDrag}
+                  onPointerDown={(event) => handlePointerDown(event, index)}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerEnd}
+                  onPointerCancel={cancelPointerDrag}
                 >
                   <GripVertical size={18} />
                 </div>
