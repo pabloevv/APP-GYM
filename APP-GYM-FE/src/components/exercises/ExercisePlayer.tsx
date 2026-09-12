@@ -613,6 +613,10 @@ export function ExercisePlayer({
   };
 
   function completeSet(index: number) {
+    // Sets must be registered in order. This also protects the rule if this
+    // handler is reached without using the disabled button in the UI.
+    if (index > 0 && !setPerformance[index - 1]?.completedAt) return;
+
     const currentElapsed = readElapsedSetSeconds();
     const secondsTaken =
       activeSetIndex === index && currentElapsed > 0
@@ -1133,6 +1137,7 @@ export function ExercisePlayer({
                       <span />
                     </div>
                     {setPerformance.map((set, index) => {
+                      const isUnlocked = index === 0 || Boolean(setPerformance[index - 1]?.completedAt);
                       const isActiveSet = timersActive && activeSetIndex === index && restRemaining === null;
                       const isRestingThisSet = restRemaining !== null && lastCompletedIndex === index;
                       const isPersonalReference = Boolean(
@@ -1157,6 +1162,7 @@ export function ExercisePlayer({
                               inputMode="numeric"
                               placeholder={String(defaultReps)}
                               value={set.actualReps ?? ""}
+                              disabled={!isUnlocked}
                               onChange={(event) =>
                                 setSetPerformance((current) =>
                                   current.map((item, itemIndex) =>
@@ -1182,6 +1188,7 @@ export function ExercisePlayer({
                               inputMode="decimal"
                               placeholder="--"
                               value={set.weight ?? ""}
+                              disabled={!isUnlocked}
                               onChange={(event) =>
                                 setSetPerformance((current) =>
                                   current.map((item, itemIndex) =>
@@ -1206,6 +1213,7 @@ export function ExercisePlayer({
                               inputMode="numeric"
                               placeholder="--"
                               value={set.rir ?? ""}
+                              disabled={!isUnlocked}
                               onChange={(event) =>
                                 setSetPerformance((current) =>
                                   current.map((item, itemIndex) =>
@@ -1226,6 +1234,7 @@ export function ExercisePlayer({
                               type="button"
                               className={`ep-set-check${set.completedAt ? " complete" : ""}`}
                               aria-label={`Completar serie ${set.setNumber}`}
+                              disabled={!isUnlocked || Boolean(set.completedAt)}
                               onClick={() => completeSet(index)}
                             >
                               <Check size={16} />

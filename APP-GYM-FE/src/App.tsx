@@ -374,6 +374,11 @@ function App() {
     }
   }
   function saveExercisePerformance(exercise: Exercise, sets: ExerciseSetPerformance[]) {
+    const exerciseCompleted =
+      sets.length > 0 && sets.every((set) => Boolean(set.completedAt));
+    const completedExercises = exerciseCompleted && !currentProgress.exercises.includes(exercise.id)
+      ? [...currentProgress.exercises, exercise.id]
+      : currentProgress.exercises;
     persist({
       ...data,
       progress: {
@@ -382,6 +387,7 @@ function App() {
           ...progress,
           [day.id]: {
             ...currentProgress,
+            exercises: completedExercises,
             sets: { ...(currentProgress.sets || {}), [exercise.id]: sets },
           },
         },
