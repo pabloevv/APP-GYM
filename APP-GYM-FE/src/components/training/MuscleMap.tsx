@@ -1,37 +1,10 @@
+import { muscleGroups } from "../../lib/anatomy/muscle-catalog";
 import { useId, useState } from "react";
-import Model, { type IExerciseData } from "react-body-highlighter";
+import { headPoints, regionColor, regionGroups, regionsForView, regionTransform } from "./anatomy/model";
 import type { MuscleFocus, MuscleGroup } from "../../types";
 import "../exercises/exercise.css";
 
-export const muscleLabels: Record<MuscleGroup, string> = {
-  chest: "Pecho",
-  back: "Espalda",
-  shoulders: "Hombros",
-  biceps: "Bíceps",
-  triceps: "Tríceps",
-  quads: "Cuádriceps",
-  hamstrings: "Isquiotibiales",
-  glutes: "Glúteos",
-  adductors: "Aductores",
-  abductors: "Abductores",
-  calves: "Gemelos",
-  abs: "Abdomen",
-};
-
-const bodyMuscles: Record<MuscleGroup, IExerciseData["muscles"]> = {
-  chest: ["chest"],
-  back: ["upper-back", "lower-back", "trapezius"],
-  shoulders: ["front-deltoids", "back-deltoids"],
-  biceps: ["biceps"],
-  triceps: ["triceps"],
-  quads: ["quadriceps"],
-  hamstrings: ["hamstring"],
-  glutes: ["gluteal"],
-  adductors: ["adductor"],
-  abductors: ["abductors"],
-  calves: ["calves"],
-  abs: ["abs", "obliques"],
-};
+export const muscleLabels = Object.fromEntries(muscleGroups.map(({ code, name }) => [code, name])) as Record<MuscleGroup, string>;
 
 interface MuscleMapProps {
   muscles: MuscleGroup[];
@@ -43,17 +16,9 @@ export function MuscleMap({ muscles, compact = false, focus = [] }: MuscleMapPro
   const [view, setView] = useState<"anterior" | "posterior">("anterior");
   const mapId = useId();
   const groups = [...new Set(muscles)].filter(
-    (muscle) => muscle in bodyMuscles,
+    (muscle) => muscle in regionGroups,
   );
-  const orderedFocus = ["stabilizer", "secondary", "primary"] as const;
-  const data: IExerciseData[] = focus.length
-    ? orderedFocus.map((level) => ({
-        name: level,
-        muscles: [...new Set(focus.filter((item) => item.focus === level && item.code in bodyMuscles).flatMap((item) => bodyMuscles[item.code]))],
-      })).filter((item) => item.muscles.length)
-    : groups.length
-      ? [{ name: "Músculos trabajados", muscles: [...new Set(groups.flatMap((muscle) => bodyMuscles[muscle]))] }]
-      : [];
+  const regions = regionsForView(view);
 
   return (
     <div className={`muscle-map${compact ? " muscle-map--compact" : ""}`}>
@@ -86,14 +51,23 @@ export function MuscleMap({ muscles, compact = false, focus = [] }: MuscleMapPro
         aria-label={`Vista ${view === "anterior" ? "frontal" : "posterior"}. ${groups.length ? `Músculos destacados: ${groups.map((muscle) => muscleLabels[muscle]).join(", ")}.` : "Sin grupos musculares especificados."}`}
       >
         <div aria-hidden="true" className="muscle-model">
-          <Model
-            type={view}
-            data={data}
-            bodyColor="#373c3d"
-            highlightedColors={focus.length ? ["#718061", "#91b56b", "#bbf57a"] : ["#bbf57a"]}
-            style={{ width: "100%", height: "100%" }}
-            svgStyle={{ width: "100%", height: "100%" }}
-          />
+          <svg className="muscle-anatomy" viewBox="-29 -1 58 95" width="100%" height="100%" focusable="false">
+            {regions.map((region) => (
+              <path
+                key={region.id}
+                data-muscle={region.id}
+                d={region.path}
+                transform={regionTransform(region.id, view)}
+                fill={regionColor(region.id, muscles, focus)}
+              />
+            ))}
+            <polygon
+              data-muscle="head"
+              points={headPoints[view]}
+              transform={view === "anterior" ? "translate(-23.5 0) scale(0.047)" : "translate(-23.5 0) scale(0.047 0.057)"}
+              fill="#373c3d"
+            />
+          </svg>
         </div>
       </div>
       {groups.length ? (

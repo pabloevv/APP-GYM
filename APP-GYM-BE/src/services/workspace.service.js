@@ -1,3 +1,4 @@
+import { inferMuscleAssignment } from "../utils/muscle-inference.js";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,14 +15,6 @@ function isPlan(plan) {
   return Boolean(plan && typeof plan.id === "string" && typeof plan.name === "string" && Array.isArray(plan.days) && plan.days.length > 0);
 }
 
-function correctedMuscles(name) {
-  const normalizedName = normaliseExerciseName(name);
-  if (/(^| )(aductor|aduccion)/.test(normalizedName)) return ["adductors"];
-  if (/(^| )(abductor|abduccion)/.test(normalizedName)) return ["abductors"];
-  if (/(^| )(leg press|press pierna|prensa)( |$)/.test(normalizedName)) return ["quads", "glutes"];
-  return null;
-}
-
 function repairKnownExerciseMuscles(data) {
   return {
     ...data,
@@ -31,8 +24,7 @@ function repairKnownExerciseMuscles(data) {
         const sections = day.sections.map((section) => ({
           ...section,
           exercises: section.exercises.map((exercise) => {
-            const muscles = correctedMuscles(exercise.name);
-            return muscles ? { ...exercise, muscles } : exercise;
+            return { ...exercise, ...inferMuscleAssignment(exercise) };
           }),
         }));
         const exercises = sections.flatMap((section) => section.exercises);
@@ -86,16 +78,6 @@ function nonNegativeInteger(value, label, fallback = null) {
 }
 
 async function seedExerciseDetails(client, exerciseId, exercise) {
-  for (const [index, code] of (exercise.muscles || []).entries()) {
-    await client.query(
-      `INSERT INTO exercise_muscles (exercise_id, muscle_id, focus, emphasis)
-       SELECT $1, id, $3, $4 FROM muscles WHERE code = $2
-       ON CONFLICT (exercise_id, muscle_id) DO UPDATE SET
-         focus = EXCLUDED.focus,
-         emphasis = EXCLUDED.emphasis`,
-      [exerciseId, code, index === 0 ? "primary" : "secondary", index === 0 ? 100 : 70],
-    );
-  }
   for (const video of exercise.videos || []) {
     if (!/^https?:\/\//.test(video.url || "")) continue;
     const driveFileId = String(video.url).match(/\/file\/d\/([\w-]+)/)?.[1] || null;
@@ -259,12 +241,13 @@ async function hydrateFromCatalog(data) {
               name: exercise.name,
               material: exercise.material?.length ? exercise.material : (occurrence.material || []),
               materialIsInferred: false,
-              muscles: exercise.muscles?.length ? exercise.muscles : (occurrence.muscles || []),
+              muscles: exercise.muscles,
               videos: exercise.videos?.length ? exercise.videos : (occurrence.videos || []),
               techniqueExplanation: exercise.techniqueExplanation || occurrence.techniqueExplanation || "",
               techniqueSteps: exercise.techniqueSteps?.length ? exercise.techniqueSteps : (occurrence.techniqueSteps || []),
               recommendations: exercise.recommendations?.length ? exercise.recommendations : (occurrence.recommendations || []),
-              muscleFocus: exercise.muscleFocus?.length ? exercise.muscleFocus : (occurrence.muscleFocus || []),
+              muscleFocus: exercise.muscleFocus,
+              muscleAssignment: exercise.muscleAssignment,
               supportsWeight: exercise.supportsWeight ?? occurrence.supportsWeight ?? false,
               weightUnit: occurrence.weightUnit || exercise.weightUnit || "kg",
             };

@@ -2391,9 +2391,6 @@ main {
   .muscle-body {
     height: 285px;
   }
-  .muscle-model {
-    width: 151px;
-  }
   .exercise-row {
     min-height: 106px;
   }
@@ -3054,9 +3051,6 @@ main {
   }
   .muscles-card .muscle-body {
     height: 265px;
-  }
-  .muscles-card .muscle-model {
-    width: 143px;
   }
   .muscles-card .muted-note {
     font-size: 9px;
@@ -3939,6 +3933,13 @@ main {
 .catalog-muscles > div { display: grid; grid-template-columns: minmax(150px, 1fr) 150px 90px; align-items: center; gap: 10px; padding: 7px 0; }
 .catalog-muscles label { display: flex; align-items: center; gap: 9px; color: #cad0c5; }
 .catalog-muscles input[type="checkbox"] { width: auto; }
+.catalog-anatomy { grid-column: 1 / -1; padding: 8px 0 8px 24px; }
+.catalog-anatomy summary { cursor: pointer; color: #aabb99; }
+.catalog-anatomy label { padding-top: 8px; font-size: 12px; }
+.catalog-classification { padding: 14px 0; }
+.catalog-classification button { margin: 0 8px 8px 0; }
+.catalog-classification p, .catalog-review-note { color: #dbca92; font-size: 13px; }
+.catalog-review-filter { display: flex; gap: 8px; align-items: center; margin: 14px 0; }
 .catalog-videos { margin-top: 26px; }
 .catalog-videos > header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .catalog-videos h3 { margin: 0; }

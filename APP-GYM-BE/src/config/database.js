@@ -31,6 +31,10 @@ export async function ensureSchema() {
   if (!schemaPromise) {
     schemaPromise = readFile(join(directory, "..", "..", "db", "schema.sql"), "utf8")
       .then((sql) => getPool().query(sql))
+      .then(async () => {
+        const { initializeMuscleData } = await import("../services/muscle.service.js");
+        await initializeMuscleData(getPool());
+      })
       .catch((error) => {
         schemaPromise = undefined;
         throw error;

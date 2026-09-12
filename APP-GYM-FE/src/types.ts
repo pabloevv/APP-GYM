@@ -17,7 +17,19 @@ export type MuscleGroup =
   | "adductors"
   | "abductors"
   | "calves"
+  | "forearms"
+  | "hip-flexors"
+  | "tibialis"
+  | "neck"
   | "abs";
+
+export interface MuscleAssignment {
+  source: "manual" | "rule" | "legacy" | "unresolved";
+  confidence: number;
+  rule: string;
+  needsReview: boolean;
+  version: number;
+}
 
 export interface ExerciseVideo {
   id: string;
@@ -44,6 +56,7 @@ export interface Exercise {
   techniqueSteps?: string[];
   recommendations?: string[];
   muscleFocus?: MuscleFocus[];
+  muscleAssignment?: MuscleAssignment;
   supportsWeight?: boolean;
   targetWeight?: number | null;
   weightUnit?: "kg" | "lb";
@@ -54,6 +67,7 @@ export interface MuscleFocus {
   name?: string;
   focus: "primary" | "secondary" | "stabilizer";
   emphasis: number;
+  regions?: string[];
 }
 
 export interface CatalogExercise {
@@ -68,6 +82,7 @@ export interface CatalogExercise {
   status: "active" | "draft" | "archived";
   aliases: string[];
   muscleFocus: MuscleFocus[];
+  muscleAssignment?: MuscleAssignment;
   muscles: MuscleGroup[];
   videos: ExerciseVideo[];
   supportsWeight: boolean;
