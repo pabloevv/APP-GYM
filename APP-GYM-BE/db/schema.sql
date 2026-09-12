@@ -340,3 +340,49 @@ CREATE TABLE IF NOT EXISTS muscle_anatomy (
   anatomy_code varchar(60) NOT NULL REFERENCES anatomical_muscles(code) ON DELETE RESTRICT,
   PRIMARY KEY (muscle_id, anatomy_code)
 );
+
+-- Migración 5: Perfil físico, disponibilidad semanal y lesiones por usuario
+CREATE TABLE IF NOT EXISTS user_profiles (
+  user_id uuid PRIMARY KEY REFERENCES app_users(id) ON DELETE CASCADE,
+  birth_date date,
+  gender varchar(20) CHECK (gender IS NULL OR gender IN ('male', 'female', 'other', 'prefer_not_to_say')),
+  height_cm numeric(5,2) CHECK (height_cm IS NULL OR (height_cm >= 50.00 AND height_cm <= 260.00)),
+  weight_kg numeric(5,2) CHECK (weight_kg IS NULL OR (weight_kg >= 20.00 AND weight_kg <= 500.00)),
+  weight_unit varchar(4) NOT NULL DEFAULT 'kg' CHECK (weight_unit IN ('kg', 'lb')),
+  training_days_per_week smallint NOT NULL DEFAULT 3 CHECK (training_days_per_week BETWEEN 1 AND 7),
+  experience_level varchar(20) NOT NULL DEFAULT 'intermediate' CHECK (experience_level IN ('beginner', 'intermediate', 'advanced')),
+  fitness_goal varchar(30) NOT NULL DEFAULT 'muscle' CHECK (fitness_goal IN ('recomposition', 'muscle', 'tone', 'weight-loss', 'home', 'strength', 'rehab')),
+  notes text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE user_profiles DROP COLUMN IF EXISTS session_duration_minutes;
+ALTER TABLE user_profiles DROP CONSTRAINT IF EXISTS user_profiles_fitness_goal_check;
+ALTER TABLE user_profiles ADD CONSTRAINT user_profiles_fitness_goal_check CHECK (fitness_goal IN ('recomposition', 'muscle', 'tone', 'weight-loss', 'home', 'strength', 'rehab'));
+
+CREATE TABLE IF NOT EXISTS user_injuries (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+  muscle_id smallint NOT NULL REFERENCES muscles(id) ON DELETE CASCADE,
+  injury_name varchar(120) NOT NULL CHECK (length(btrim(injury_name)) > 0),
+  severity varchar(20) NOT NULL DEFAULT 'moderate' CHECK (severity IN ('mild', 'moderate', 'severe')),
+  status varchar(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'recovering', 'healed')),
+  notes text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS user_injuries_user_id_idx ON user_injuries(user_id);
+CREATE INDEX IF NOT EXISTS user_injuries_active_idx ON user_injuries(user_id) WHERE status = 'active';
+
+CREATE TABLE IF NOT EXISTS user_weight_logs (
+  id bigserial PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+  weight_kg numeric(5,2) NOT NULL CHECK (weight_kg >= 20.00 AND weight_kg <= 500.00),
+  recorded_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS user_weight_logs_user_recorded_idx ON user_weight_logs(user_id, recorded_at DESC);
+
+INSERT INTO schema_migrations (version, description)
+VALUES (5, 'Perfil físico, disponibilidad semanal y control de lesiones por usuario')
+ON CONFLICT (version) DO NOTHING;
+

@@ -67,3 +67,98 @@ export function saveAppData(data: AppData) {
   pendingSave = requestSave;
   return requestSave;
 }
+
+export interface UserProfile {
+  userId: string;
+  birthDate: string | null;
+  gender: "male" | "female" | "other" | "prefer_not_to_say" | null;
+  heightCm: number | null;
+  weightKg: number | null;
+  weightUnit: "kg" | "lb";
+  trainingDaysPerWeek: number;
+  experienceLevel: "beginner" | "intermediate" | "advanced";
+  fitnessGoal: "recomposition" | "muscle" | "tone" | "weight-loss" | "home" | "strength" | "rehab";
+  notes: string;
+  updatedAt?: string | null;
+}
+
+export interface UserInjury {
+  id: string;
+  muscleId: number;
+  muscleCode: string;
+  muscleName: string;
+  injuryName: string;
+  severity: "mild" | "moderate" | "severe";
+  status: "active" | "recovering" | "healed";
+  notes: string;
+  createdAt: string;
+}
+
+export interface MuscleOption {
+  id: number;
+  code: string;
+  displayName: string;
+}
+
+export interface WeightLog {
+  id: number;
+  weightKg: number;
+  recordedAt: string;
+}
+
+export interface FullProfileResponse {
+  profile: UserProfile;
+  injuries: UserInjury[];
+  muscles: MuscleOption[];
+  weightHistory: WeightLog[];
+}
+
+export function fetchUserProfile() {
+  return request<FullProfileResponse>("/user/profile");
+}
+
+export function saveUserProfile(profile: Partial<UserProfile>) {
+  return request<FullProfileResponse>("/user/profile", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(profile),
+  });
+}
+
+export function createUserInjury(injury: {
+  muscleId: number;
+  injuryName: string;
+  severity: "mild" | "moderate" | "severe";
+  status: "active" | "recovering" | "healed";
+  notes?: string;
+}) {
+  return request<UserInjury>("/user/injuries", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(injury),
+  });
+}
+
+export function updateUserInjury(
+  id: string,
+  injury: Partial<{
+    muscleId: number;
+    injuryName: string;
+    severity: "mild" | "moderate" | "severe";
+    status: "active" | "recovering" | "healed";
+    notes: string;
+  }>,
+) {
+  return request<UserInjury>(`/user/injuries/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(injury),
+  });
+}
+
+export function deleteUserInjury(id: string) {
+  return request<{ success: boolean; id: string }>(`/user/injuries/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+

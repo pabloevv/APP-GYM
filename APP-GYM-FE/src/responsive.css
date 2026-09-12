@@ -150,4 +150,91 @@
   .ep-reorder-swap-btn, .ep-reorder-close, .ep-alternatives-close { min-width: 44px; min-height: 44px; }
   .ep-reorder-footer { padding: 12px; gap: 8px; }
   .ep-reorder-footer button { padding-inline: 10px; min-height: 48px; }
+
+  /* Ajustes Mobile de Perfil y Navbar */
+  .small-avatar.active {
+    border: 2px solid var(--green) !important;
+    box-shadow: 0 0 12px rgba(187, 245, 122, 0.45) !important;
+    color: var(--green) !important;
+  }
+  .profile-header-title {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .profile-save-top-btn {
+    width: 100%;
+    min-height: 48px;
+    justify-content: center;
+  }
+  .profile-user-card {
+    flex-direction: column;
+    text-align: center;
+    padding: 20px 14px;
+    gap: 14px;
+  }
+  .profile-badges {
+    justify-content: center;
+  }
+  .profile-section {
+    padding: 18px 14px;
+    gap: 14px;
+  }
+  .days-btn-group {
+    gap: 4px;
+  }
+  .day-pick-btn {
+    padding: 8px 2px;
+    min-height: 52px;
+  }
+  .day-number {
+    font-size: 16px;
+  }
+  .day-text {
+    font-size: 8px;
+  }
+  .text-input,
+  .select-input {
+    font-size: 16px !important; /* Previene auto-zoom molesto en iOS Safari */
+    min-height: 46px;
+  }
+  .profile-bottom-actions {
+    width: 100%;
+  }
+  .profile-bottom-actions > button {
+    width: 100%;
+    min-height: 50px;
+    justify-content: center;
+    font-size: 15px;
+  }
+  .mobile-nav {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    justify-content: space-around;
+    padding-inline: 4px;
+  }
+  .mobile-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .mobile-nav > button {
+    flex: 1 0 auto;
+    min-width: 58px;
+    max-width: 72px;
+    min-height: 50px;
+    padding: 6px 2px;
+  }
+  .mobile-nav > button > svg {
+    width: 20px;
+    height: 20px;
+  }
+  .mobile-nav > button > span {
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
 }
+

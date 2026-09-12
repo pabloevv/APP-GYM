@@ -4050,3 +4050,517 @@ main {
 .catalog-card-thumbnail .thumbnail-play svg { width: 13px; height: 13px; }
 .exercise-thumb-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .exercise-thumb-empty > span { color: var(--muted); font-size: 12px; }
+
+/* ============================================================
+   ESTILOS DE LA PÁGINA DE PERFIL (PROFILE PAGE)
+   ============================================================ */
+.profile-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-bottom: 60px;
+}
+
+.avatar-clickable {
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  border: 1px solid #454e3a;
+}
+.avatar-clickable:hover {
+  transform: scale(1.06);
+  border-color: var(--green);
+  box-shadow: 0 0 10px rgba(187, 245, 122, 0.25);
+}
+
+.sidebar-user-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background 0.15s ease;
+  flex: 1;
+}
+.sidebar-user-trigger:hover .avatar {
+  border-color: var(--green);
+  transform: scale(1.05);
+}
+.sidebar-user-trigger:hover strong {
+  color: var(--green);
+}
+
+.profile-user-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 24px;
+  background: linear-gradient(135deg, #181d17 0%, #151816 100%);
+  border: 1px solid #2f382a;
+}
+
+.profile-avatar-big {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #2a3521;
+  border: 2px solid var(--green);
+  color: #e5f7d3;
+  font-size: 24px;
+  font-weight: 800;
+  flex-shrink: 0;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.profile-user-info h2 {
+  font-size: 22px;
+  font-weight: 800;
+  margin-bottom: 2px;
+  color: #f2f5ee;
+}
+.profile-username {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.profile-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.profile-stat-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 1px solid #333a30;
+  background: #141814;
+  font-size: 11px;
+  font-weight: 600;
+  color: #d1dcce;
+}
+
+.profile-form-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+@media (min-width: 900px) {
+  .profile-form-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.profile-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px;
+}
+.profile-section.full-width {
+  grid-column: 1 / -1;
+}
+
+.section-subtext {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.accent-icon {
+  color: var(--green);
+  opacity: 0.85;
+}
+
+.form-fields-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+@media (min-width: 600px) {
+  .form-fields-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.form-field.full-width {
+  grid-column: 1 / -1;
+}
+.form-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #ccd4c8;
+}
+.field-hint {
+  font-size: 11px;
+  color: #7b8577;
+}
+
+.text-input,
+.select-input {
+  width: 100%;
+  padding: 10px 14px;
+  background: #121513;
+  border: 1px solid #2d3529;
+  border-radius: 10px;
+  color: #edf2ea;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.text-input:focus,
+.select-input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px rgba(187, 245, 122, 0.15);
+}
+
+.input-with-unit {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.input-with-unit .text-input {
+  padding-right: 74px;
+}
+.unit-label {
+  position: absolute;
+  right: 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #788474;
+  pointer-events: none;
+}
+.unit-toggle {
+  position: absolute;
+  right: 6px;
+  display: flex;
+  background: #1c221a;
+  border-radius: 8px;
+  padding: 2px;
+  border: 1px solid #2d3529;
+}
+.unit-btn {
+  padding: 4px 8px;
+  background: transparent;
+  border: none;
+  color: #8c9789;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+}
+.unit-btn.active {
+  background: var(--green);
+  color: #111a0c;
+}
+
+/* Tarjeta de IMC */
+.bmi-card {
+  margin-top: 10px;
+  padding: 16px;
+  background: #131713;
+  border-radius: 12px;
+  border: 1px solid #293425;
+}
+.bmi-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.bmi-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f1f5ee;
+  display: block;
+}
+.bmi-computed-tag {
+  font-size: 10px;
+  color: #879282;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.bmi-value {
+  font-size: 24px;
+  font-family: "Manrope", sans-serif;
+  font-weight: 800;
+}
+.bmi-desc {
+  font-size: 12px;
+  color: #b0bcab;
+  margin-bottom: 12px;
+}
+.bmi-scale {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  gap: 4px;
+  background: #192018;
+  padding: 4px;
+  border-radius: 8px;
+}
+.bmi-segment {
+  text-align: center;
+  font-size: 10px;
+  padding: 5px 2px;
+  border-radius: 6px;
+  color: #727e6e;
+  font-weight: 600;
+}
+.bmi-segment.active {
+  background: #2b3a24;
+  color: var(--green);
+  font-weight: 800;
+}
+
+/* Selector de Días */
+.days-selector-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.field-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #dee5da;
+}
+.days-btn-group {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+.day-pick-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 4px;
+  background: #141814;
+  border: 1px solid #2a3325;
+  border-radius: 10px;
+  color: #9baa94;
+  transition: all 0.15s ease;
+}
+.day-pick-btn:hover {
+  border-color: var(--green);
+  background: #1b2218;
+}
+.day-pick-btn.selected {
+  background: #25331e;
+  border-color: var(--green);
+  color: var(--green);
+  box-shadow: 0 0 12px rgba(187, 245, 122, 0.2);
+}
+.day-number {
+  font-size: 18px;
+  font-weight: 800;
+  font-family: "Manrope", sans-serif;
+}
+.day-text {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.days-recommendation-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #151b14;
+  border-radius: 8px;
+  border: 1px dashed #34442d;
+  color: #c4d6bd;
+  font-size: 12px;
+}
+.days-recommendation-box svg {
+  color: var(--green);
+  flex-shrink: 0;
+}
+
+/* Lesiones */
+.injuries-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 700px) {
+  .injuries-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.injury-card {
+  padding: 16px;
+  background: #131713;
+  border-radius: 12px;
+  border: 1px solid #2d3629;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.15s ease;
+}
+.injury-card.active-injury {
+  border-color: #4b3d20;
+  background: linear-gradient(135deg, #1b1812 0%, #131613 100%);
+}
+.injury-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.injury-muscle-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--green);
+}
+.injury-tags {
+  display: flex;
+  gap: 6px;
+}
+.status-pill,
+.severity-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 12px;
+  text-transform: uppercase;
+}
+.pill-active {
+  background: #382d13;
+  color: #ffd166;
+  border: 1px solid #66501a;
+}
+.pill-recovering {
+  background: #1b2f3d;
+  color: #82caff;
+  border: 1px solid #254a66;
+}
+.pill-healed {
+  background: #1c2b18;
+  color: #a3e66a;
+  border: 1px solid #325028;
+}
+.severity-mild {
+  background: #1b2617;
+  color: #a4cc8e;
+}
+.severity-moderate {
+  background: #312b18;
+  color: #f7d17e;
+}
+.severity-severe {
+  background: #3d1b1b;
+  color: #ff8e8e;
+  border: 1px solid #6e2727;
+}
+.injury-card-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f0f5ed;
+}
+.injury-card-notes {
+  font-size: 12px;
+  color: #929d8e;
+  line-height: 1.4;
+}
+.injury-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid #232a20;
+}
+.text-link-btn {
+  background: transparent;
+  border: none;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0;
+  cursor: pointer;
+}
+.text-link-btn:hover {
+  text-decoration: underline;
+}
+.icon-delete-btn {
+  background: transparent;
+  border: none;
+  color: #899386;
+  padding: 4px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.icon-delete-btn:hover {
+  color: #ff7070;
+  background: #2b1717;
+}
+
+.empty-injuries-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px;
+  background: #131713;
+  border-radius: 12px;
+  border: 1px dashed #2f3a2a;
+}
+.empty-injuries-box strong {
+  display: block;
+  color: #e5ede0;
+  font-size: 14px;
+}
+.empty-injuries-box p {
+  color: #889484;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.profile-textarea {
+  resize: vertical;
+  min-height: 80px;
+  line-height: 1.5;
+}
+
+.profile-bottom-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.injury-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 500px) {
+  .form-row-2 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.modal-actions-bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+

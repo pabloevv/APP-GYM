@@ -14,7 +14,7 @@ export const headPoints: Record<BodyView, string> = {
 
 export const regionGroups = Object.fromEntries(muscleGroups.map(({ code }) => [
   code, anatomicalMuscles.filter((muscle) => muscle.groups.includes(code)).map((muscle) => `${muscle.code}-`),
-])) as Record<MuscleGroup, readonly string[]>;
+])) as unknown as Record<MuscleGroup, readonly string[]>;
 
 const colors = { stabilizer: "#718061", secondary: "#91b56b", primary: "#bbf57a" };
 const priority = { stabilizer: 1, secondary: 2, primary: 3 };

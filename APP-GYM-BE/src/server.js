@@ -4,6 +4,7 @@ import { authStatus, login, logout, register, requireAdmin, requireAuth, setupAd
 import { createCatalogExercise, importDriveCatalog, listCatalogExercises, updateCatalogExercise } from "./services/catalog.service.js";
 import { checkDataStore, closeDataStore, readAppData, writeAppData } from "./services/workspace.service.js";
 import { applyDriveVideos, flattenDriveCatalog, loadDriveVideoCatalog, syncDriveVideos } from "./services/video-sync.service.js";
+import { addInjury, deleteInjury, getUserProfile, saveUserProfile, updateInjury } from "./services/profile.service.js";
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
@@ -161,6 +162,50 @@ app.put(`${apiPrefix}/exercises/:id`, requireAuth, requireAdmin, async (request,
     response.json(await updateCatalogExercise(request.params.id, request.body, request.user.id));
   } catch (error) {
     response.status(error?.message === "El ejercicio no existe." ? 404 : 400);
+    next(error);
+  }
+});
+
+app.get(`${apiPrefix}/user/profile`, requireAuth, async (request, response, next) => {
+  try {
+    response.json(await getUserProfile(request.user.id));
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.put(`${apiPrefix}/user/profile`, requireAuth, async (request, response, next) => {
+  try {
+    response.json(await saveUserProfile(request.user.id, request.body));
+  } catch (error) {
+    response.status(400);
+    next(error);
+  }
+});
+
+app.post(`${apiPrefix}/user/injuries`, requireAuth, async (request, response, next) => {
+  try {
+    response.status(201).json(await addInjury(request.user.id, request.body));
+  } catch (error) {
+    response.status(400);
+    next(error);
+  }
+});
+
+app.put(`${apiPrefix}/user/injuries/:id`, requireAuth, async (request, response, next) => {
+  try {
+    response.json(await updateInjury(request.user.id, request.params.id, request.body));
+  } catch (error) {
+    response.status(400);
+    next(error);
+  }
+});
+
+app.delete(`${apiPrefix}/user/injuries/:id`, requireAuth, async (request, response, next) => {
+  try {
+    response.json(await deleteInjury(request.user.id, request.params.id));
+  } catch (error) {
+    response.status(400);
     next(error);
   }
 });
