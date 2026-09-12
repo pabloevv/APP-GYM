@@ -273,6 +273,8 @@ export function ReorderExercisesModal({
         ...original,
         catalogId: candidate.id,
         name: candidate.name,
+        category: candidate.category,
+        categorySource: candidate.categorySource,
         material: candidate.material || [],
         muscles: candidate.muscles || [],
         muscleAssignment: candidate.muscleAssignment,

@@ -3940,6 +3940,9 @@ main {
 .catalog-classification button { margin: 0 8px 8px 0; }
 .catalog-classification p, .catalog-review-note { color: #dbca92; font-size: 13px; }
 .catalog-review-filter { display: flex; gap: 8px; align-items: center; margin: 14px 0; }
+.catalog-category-tabs, .section-generation-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.catalog-category-tabs [aria-pressed="true"] { border-color: #bbf57a; color: #bbf57a; }
+.section-generation-controls select { width: auto; max-width: 100%; }
 .catalog-videos { margin-top: 26px; }
 .catalog-videos > header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .catalog-videos h3 { margin: 0; }

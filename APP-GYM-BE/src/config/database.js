@@ -34,6 +34,8 @@ export async function ensureSchema() {
       .then(async () => {
         const { initializeMuscleData } = await import("../services/muscle.service.js");
         await initializeMuscleData(getPool());
+        const { initializeExerciseSections } = await import("../services/section.service.js");
+        await initializeExerciseSections(getPool());
       })
       .catch((error) => {
         schemaPromise = undefined;

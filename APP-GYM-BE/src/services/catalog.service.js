@@ -1,4 +1,6 @@
 import { assignExerciseMuscles } from "./muscle.service.js";
+import { inferMuscleAssignment } from "../utils/muscle-inference.js";
+import { classifyExerciseSection } from "../utils/exercise-sections.js";
 import { ensureSchema, getPool, postgresEnabled } from "../config/database.js";
 import { normaliseExerciseName } from "../utils/exercise-normalizer.js";
 
@@ -64,10 +66,15 @@ export async function resolveExercise(client, name, defaults = {}, createdBy = n
     [exerciseId, canonicalName, normalizedName],
   );
   await assignExerciseMuscles(client, exerciseId, { ...defaults, name: canonicalName });
+  if (created) {
+    const section = classifyExerciseSection({ ...defaults, ...inferMuscleAssignment({ ...defaults, name: canonicalName }), name: canonicalName });
+    await client.query("UPDATE exercises SET exercise_type=$2, exercise_type_source=$3, section_defaults=$4 WHERE id=$1",
+      [exerciseId, section.category, section.categorySource, section.preparation]);
+  }
   return { id: exerciseId, normalizedName, created };
 }
 
-export async function listCatalogExercises({ search = "", status = "active" } = {}) {
+export async function listCatalogExercises({ search = "", status = "active", category = "all" } = {}) {
   if (!postgresEnabled) {
     try {
       const { readAppData } = await import("./workspace.service.js");
@@ -94,6 +101,8 @@ export async function listCatalogExercises({ search = "", status = "active" } = 
                   aliases: [],
                   muscles: exercise.muscles || [],
                   muscleFocus: exercise.muscleFocus || [],
+                  muscleAssignment: exercise.muscleAssignment,
+                  ...classifyExerciseSection(exercise),
                   videos: exercise.videos || [],
                 });
               }
@@ -103,7 +112,7 @@ export async function listCatalogExercises({ search = "", status = "active" } = 
       }
       const list = [...map.values()].sort((a, b) => a.name.localeCompare(b.name, "es"));
       const query = text(search).toLowerCase();
-      return query ? list.filter((e) => e.name.toLowerCase().includes(query)) : list;
+      return list.filter((e) => (!query || e.name.toLowerCase().includes(query)) && (category === "all" || e.category === category));
     } catch {
       return [];
     }
@@ -122,9 +131,11 @@ export async function listCatalogExercises({ search = "", status = "active" } = 
       client.query(
         `SELECT e.id, e.canonical_name, e.normalized_name, e.technique_explanation,
                 e.default_material, e.supports_weight, e.default_weight_unit,
-                e.estimated_minutes, e.status, e.created_at, e.updated_at, e.muscle_assignment
+                e.estimated_minutes, e.status, e.created_at, e.updated_at, e.muscle_assignment,
+                e.exercise_type, e.exercise_type_source, e.section_defaults
            FROM exercises e
-          WHERE ($1 = '%%' OR e.canonical_name ILIKE $1 OR e.normalized_name ILIKE $1)
+          WHERE ($1 = '%%' OR e.canonical_name ILIKE $1 OR e.normalized_name ILIKE $1
+                 OR EXISTS (SELECT 1 FROM exercise_aliases a WHERE a.exercise_id = e.id AND a.alias ILIKE $1))
             ${statusSql}
           ORDER BY e.canonical_name`,
         parameters,
@@ -192,6 +203,9 @@ export async function listCatalogExercises({ search = "", status = "active" } = 
     status: row.status,
     aliases: aliases.get(row.id) || [],
     muscleAssignment: row.muscle_assignment,
+    category: row.exercise_type,
+    categorySource: row.exercise_type_source,
+    preparation: row.section_defaults,
     muscleFocus: muscles.get(row.id) || [],
     muscles: (muscles.get(row.id) || []).map(({ code }) => code),
     videos: videos.get(row.id) || [],
@@ -201,7 +215,37 @@ export async function listCatalogExercises({ search = "", status = "active" } = 
 }
 
 async function replaceExerciseChildren(client, exerciseId, exercise) {
-  await assignExerciseMuscles(client, exerciseId, exercise, { replace: true });
+  const classification = inferMuscleAssignment({ ...exercise,
+    muscleAssignment: exercise.muscleAssignment || (exercise.muscleFocus?.length ? { source: "manual" } : undefined),
+  });
+  if (exercise.status !== "draft" && exercise.status !== "archived" && classification.muscleAssignment.needsReview) {
+    throw new Error("Confirma los músculos del ejercicio o guárdalo como borrador para revisarlo.");
+  }
+  if (["warmup", "main", "cooldown"].includes(category)) {
+    parameters.push(category);
+    statusSql += ` AND e.exercise_type = $${parameters.length}`;
+  }
+  await assignExerciseMuscles(client, exerciseId, { ...exercise, ...classification }, { replace: true });
+  const section = classifyExerciseSection({ ...exercise, ...classification });
+  await client.query("UPDATE exercises SET exercise_type=$2, exercise_type_source=$3, section_defaults=$4 WHERE id=$1",
+    [exerciseId, section.category, section.categorySource, section.preparation]);
+  // Retain historical spellings and add reviewed aliases. Never steal another
+  // exercise's alias: exact matches must keep pointing to one canonical record.
+  for (const alias of textList(exercise.aliases, 50, 180)) {
+    const normalized = normaliseExerciseName(alias);
+    if (!normalized) continue;
+    const conflict = await client.query(
+      "SELECT id FROM exercises WHERE normalized_name = $1 AND id <> $2", [normalized, exerciseId],
+    );
+    if (conflict.rowCount) throw new Error(`El alias «${alias}» pertenece a otro ejercicio.`);
+    const result = await client.query(
+      `INSERT INTO exercise_aliases (exercise_id, alias, normalized_alias) VALUES ($1, $2, $3)
+       ON CONFLICT (normalized_alias) DO UPDATE SET alias = EXCLUDED.alias
+       WHERE exercise_aliases.exercise_id = EXCLUDED.exercise_id RETURNING id`,
+      [exerciseId, alias, normalized],
+    );
+    if (!result.rowCount) throw new Error(`El alias «${alias}» pertenece a otro ejercicio.`);
+  }
 
   await client.query("DELETE FROM exercise_technique_steps WHERE exercise_id = $1", [exerciseId]);
   for (const [index, instruction] of textList(exercise.techniqueSteps).entries()) {
@@ -258,6 +302,11 @@ export async function updateCatalogExercise(exerciseId, input, userId) {
     const name = text(input.name, 180);
     const normalizedName = normaliseExerciseName(name);
     if (!name || !normalizedName) throw new Error("El ejercicio debe tener un nombre válido.");
+    const aliasOwner = await client.query(
+      "SELECT exercise_id FROM exercise_aliases WHERE normalized_alias = $1 AND exercise_id <> $2",
+      [normalizedName, exerciseId],
+    );
+    if (aliasOwner.rowCount) throw new Error("Ese nombre ya es un alias de otro ejercicio.");
     const updated = await client.query(
       `UPDATE exercises
           SET canonical_name = $2, normalized_name = $3, technique_explanation = $4,

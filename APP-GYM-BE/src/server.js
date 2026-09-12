@@ -144,7 +144,7 @@ app.post(`${apiPrefix}/videos/sync`, requireAuth, requireAdmin, async (_request,
 });
 app.get(`${apiPrefix}/exercises`, requireAuth, async (request, response, next) => {
   try {
-    response.json(await listCatalogExercises({ search: request.query.search, status: request.query.status }));
+    response.json(await listCatalogExercises({ search: request.query.search, status: request.query.status, category: request.query.category }));
   } catch (error) {
     next(error);
   }

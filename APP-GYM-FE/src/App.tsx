@@ -235,6 +235,7 @@ function App() {
       if (s.id === targetSectionId) {
         return {
           ...s,
+          generation: { ...s.generation, mode: "manual" as const },
           exercises: updatedExercises,
         };
       }
@@ -952,9 +953,8 @@ function App() {
                             </span>
                             <h3>Esta parte está por completar</h3>
                             <p>
-                              Tu Excel no incluye ejercicios de{" "}
-                              {section.title.toLocaleLowerCase("es")}. Añade los
-                              de tu plan para tener toda la sesión aquí.
+                              No hay movimientos asignados a {section.title.toLocaleLowerCase("es")}.
+                              Añádelos desde el editor del plan o usa «Asignar según músculos».
                             </p>
                           </div>
                         )}
@@ -1314,8 +1314,8 @@ function App() {
           isOpen={dayReorderOpen}
           onClose={() => setDayReorderOpen(false)}
           exercises={section.exercises}
-          catalog={catalog}
-          allPlanExercises={fullPlanExercises}
+          catalog={catalog.filter((exercise) => (exercise.category || "main") === section.id)}
+          allPlanExercises={fullPlanExercises.filter((exercise) => (exercise.category || "main") === section.id)}
           allDayExercises={allExercises}
           onSave={(reordered) => handleUpdateExercises(reordered, section.id)}
           title={`Reordenar ${section.title.toLowerCase()}`}
