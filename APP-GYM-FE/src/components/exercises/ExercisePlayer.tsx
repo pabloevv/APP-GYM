@@ -337,11 +337,10 @@ export function ExercisePlayer({
           onSelectExercise(nextExercise);
         } else if (!nextExercise && onCompleteDay) {
           onCompleteDay();
-          onClose();
         }
       }
     }
-  }, [restRemaining, allSetsCompleted, nextExercise, onSelectExercise, onCompleteDay, onClose]);
+  }, [restRemaining, allSetsCompleted, nextExercise, onSelectExercise, onCompleteDay]);
 
   function skipRest() {
     restEndsAtRef.current = null;
@@ -351,7 +350,6 @@ export function ExercisePlayer({
         onSelectExercise(nextExercise);
       } else if (!nextExercise && onCompleteDay) {
         onCompleteDay();
-        onClose();
       }
     }
   }
@@ -393,7 +391,11 @@ export function ExercisePlayer({
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        closeCallback.current();
+        if (!nextExercise && allSetsCompleted && onCompleteDay) {
+          onCompleteDay();
+        } else {
+          closeCallback.current();
+        }
       }
       if (event.key !== "Tab") return;
       const elements = [
@@ -656,7 +658,8 @@ export function ExercisePlayer({
     setLastCompletedIndex(index);
     setElapsedSetSeconds(0);
     setTimerStartedAtRef.current = null;
-    if (timersActive) {
+    const allNowDone = updated.length > 0 && updated.every((s) => Boolean(s.completedAt));
+    if (timersActive && (!allNowDone || nextExercise)) {
       const restSecs = fixedRestSeconds > 0 ? fixedRestSeconds : 90;
       restEndsAtRef.current = Date.now() + restSecs * 1_000;
       setRestRemaining(restSecs);
@@ -666,9 +669,12 @@ export function ExercisePlayer({
     if (onSavePerformance) {
       onSavePerformance(updated);
     }
-    const allNowDone = updated.length > 0 && updated.every((s) => Boolean(s.completedAt));
     if (allNowDone) {
-      setNotice(`¡Ejercicio completado! Descansa antes de pasar al siguiente.`);
+      setNotice(
+        nextExercise
+          ? "¡Ejercicio completado! Descansa antes de pasar al siguiente."
+          : "¡Último ejercicio completado! Puedes finalizar el entrenamiento.",
+      );
     } else {
       setNotice(`Serie ${index + 1} completada.`);
     }
@@ -696,7 +702,13 @@ export function ExercisePlayer({
     <div
       className="ep-backdrop"
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) {
+          if (!nextExercise && allSetsCompleted && onCompleteDay) {
+            onCompleteDay();
+          } else {
+            onClose();
+          }
+        }
       }}
     >
       <section
@@ -714,7 +726,13 @@ export function ExercisePlayer({
                 type="button"
                 className="ep-icon-button ep-prev-btn"
                 aria-label={`Ejercicio anterior: ${prevExercise.name}`}
-                onClick={() => onSelectExercise(prevExercise)}
+                onClick={() => {
+                  if (typeof window !== "undefined" && window.history.length > 1) {
+                    window.history.back();
+                  } else {
+                    onSelectExercise(prevExercise);
+                  }
+                }}
               >
                 <ArrowLeft size={18} />
               </button>
@@ -743,7 +761,13 @@ export function ExercisePlayer({
               type="button"
               className="ep-icon-button ep-close"
               aria-label="Cerrar ejercicio"
-              onClick={onClose}
+              onClick={() => {
+                if (!nextExercise && allSetsCompleted && onCompleteDay) {
+                  onCompleteDay();
+                } else {
+                  onClose();
+                }
+              }}
             >
               <X size={22} />
             </button>
@@ -1370,7 +1394,6 @@ export function ExercisePlayer({
                     className="ep-primary ep-finish-btn"
                     onClick={() => {
                       onCompleteDay();
-                      onClose();
                     }}
                   >
                     <Check size={18} /> Finalizar entrenamiento

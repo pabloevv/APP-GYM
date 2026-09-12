@@ -55,6 +55,7 @@ import { ExerciseCatalogAdmin } from "./components/exercises/ExerciseCatalogAdmi
 import { ProgressPage } from "./pages/ProgressPage";
 import { StrengthProgressPage } from "./pages/StrengthProgressPage";
 import { RoutinesPage } from "./pages/RoutinesPage";
+import { ProfilePage } from "./pages/ProfilePage";
 import { historyIndex, readRoute, routePath, type AppRoute, type Page } from "./routes/app-routes";
 
 const sectionDescriptions = {
@@ -396,11 +397,11 @@ function App() {
     return true;
   }
   const navItems = [
-    { id: "plan" as const, title: "Mi plan", icon: CalendarDays },
-    { id: "library" as const, title: "Mis rutinas", icon: Dumbbell },
-    { id: "progress" as const, title: "Mi progreso", icon: BarChart3 },
-    { id: "strength" as const, title: "Progreso de pesos", icon: TrendingUp },
-    ...(currentUser.role === "admin" ? [{ id: "exercises" as const, title: "Ejercicios", icon: BookOpenCheck }] : []),
+    { id: "plan" as const, title: "Mi plan", shortTitle: "Plan", icon: CalendarDays },
+    { id: "library" as const, title: "Mis rutinas", shortTitle: "Rutinas", icon: Dumbbell },
+    { id: "progress" as const, title: "Mi progreso", shortTitle: "Progreso", icon: BarChart3 },
+    { id: "strength" as const, title: "Progreso de pesos", shortTitle: "Pesos", icon: TrendingUp },
+    ...(currentUser.role === "admin" ? [{ id: "exercises" as const, title: "Ejercicios", shortTitle: "Ejercicios", icon: BookOpenCheck }] : []),
   ];
   return (
     <div className="app-shell">
@@ -464,15 +465,21 @@ function App() {
           <Plus size={16} />
         </button>
         <div className="sidebar-footer">
-          <span className="avatar">
-            {userInitials}
-          </span>
-          <div>
-            <strong>{currentUser.fullName}</strong>
-            <span>
-              <span className="status-dot" /> Sincronizado con la API
+          <button
+            type="button"
+            className="sidebar-user-trigger"
+            title="Ver y editar mi perfil"
+            aria-label="Ver y editar mi perfil"
+            onClick={() => navigate("profile")}
+          >
+            <span className="avatar avatar-clickable">
+              {userInitials}
             </span>
-          </div>
+            <div>
+              <strong>{currentUser.fullName}</strong>
+              
+            </div>
+          </button>
           <button className="icon-button" title="Cerrar sesión" aria-label="Cerrar sesión" disabled={signingOut} onClick={() => void signOut()}><LogOut size={16} /></button>
         </div>
       </aside>
@@ -485,6 +492,8 @@ function App() {
             <span>
               {page === "import"
                 ? "Importar rutina"
+                : page === "profile"
+                ? "Mi perfil físico"
                 : navItems.find((n) => n.id === page)?.title}
             </span>
           </div>
@@ -508,7 +517,15 @@ function App() {
               }).format(new Date())}
             </span>
             <span className="topbar-divider" />
-            <span className="small-avatar" title={currentUser.fullName} aria-label={currentUser.fullName}>{userInitials}</span>
+            <button
+              type="button"
+              className={`small-avatar avatar-clickable ${page === "profile" ? "active" : ""}`}
+              title="Mi perfil físico y entrenamiento"
+              aria-label="Mi perfil físico y entrenamiento"
+              onClick={() => navigate("profile")}
+            >
+              {userInitials}
+            </button>
             <button className="icon-button mobile-logout" title="Cerrar sesión" aria-label="Cerrar sesión" disabled={signingOut} onClick={() => void signOut()}><LogOut size={19} /></button>
           </div>
         </header>
@@ -1114,6 +1131,9 @@ function App() {
           {page === "exercises" && currentUser.role === "admin" && (
             <ExerciseCatalogAdmin onBack={() => navigate("library")} />
           )}
+          {page === "profile" && (
+            <ProfilePage currentUser={currentUser} onNotify={notify} />
+          )}
           <footer className="page-footer">
             <span>
               <Activity size={15} /> pulso. <span>Tu ritmo. Tu progreso.</span>
@@ -1134,18 +1154,12 @@ function App() {
             key={item.id}
             className={page === item.id ? "active" : ""}
             onClick={() => navigate(item.id)}
+            title={item.title}
           >
-            <item.icon size={21} />
-            <span>{item.title}</span>
+            <item.icon size={20} />
+            <span>{item.shortTitle}</span>
           </button>
         ))}
-        <button
-          className={page === "import" ? "active" : ""}
-          onClick={() => navigate("import")}
-        >
-          <Plus size={22} />
-          <span>Importar</span>
-        </button>
       </nav>
       {toast && (
         <div className="toast" role="status">
@@ -1276,16 +1290,20 @@ function App() {
               : 0
           }
           onClose={() => {
-            if (historyIndex() > 0) window.history.back();
-            else navigate("plan", { day: day.day, replace: true, scroll: false });
+            navigate("plan", { day: day.day, replace: true, scroll: false });
           }}
           editable={false}
           allExercises={allExercises}
           catalog={catalog}
           allPlanExercises={fullPlanExercises}
           onUpdateExercises={(reordered) => handleUpdateExercises(reordered)}
-          onSelectExercise={(nextEx) => navigate("plan", { day: day.day, exerciseId: nextEx.id, scroll: false })}
-          onCompleteDay={finishDay}
+          onSelectExercise={(nextEx) =>
+            navigate("plan", { day: day.day, exerciseId: nextEx.id, scroll: false })
+          }
+          onCompleteDay={() => {
+            navigate("plan", { day: day.day, replace: true, scroll: false });
+            setFinishOpen(true);
+          }}
           blockTitle={
             day.sections.find((s) => s.exercises.some((e) => e.id === playerExercise.id))?.title || "Principal"
           }
@@ -1345,9 +1363,12 @@ function App() {
           </button>
           <button
             className="text-button full-width modal-cancel"
-            onClick={() => setFinishOpen(false)}
+            onClick={() => {
+              if (!selectedIsDone) finishDay();
+              else setFinishOpen(false);
+            }}
           >
-            Volver al entrenamiento
+            Salir
           </button>
         </Modal>
       )}
