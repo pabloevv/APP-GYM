@@ -37,13 +37,21 @@
   width: 100%;
   background: radial-gradient(ellipse at center, #bbf57a09, transparent 67%);
 }
-.muscle-model {
-  width: 138px;
+.muscle-body .muscle-model {
+  width: 100%;
   height: 100%;
   margin: auto;
 }
-.muscle-body .rbh polygon {
-  cursor: default;
+.muscle-anatomy {
+  display: block;
+}
+.muscle-anatomy path {
+  transition: fill 180ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .muscle-anatomy path {
+    transition: none;
+  }
 }
 .muscle-labels {
   padding: 0;
@@ -75,9 +83,6 @@
 .muscle-map--compact .muscle-body {
   height: 200px;
   margin: 14px auto;
-}
-.muscle-map--compact .muscle-model {
-  width: 104px;
 }
 .muscle-map--compact .muscle-view-switch button {
   padding: 6px 12px;
@@ -759,9 +764,6 @@
   }
   .ep-muscles .muscle-body {
     height: 240px;
-  }
-  .ep-muscles .muscle-model {
-    width: 124px;
   }
   .ep-form-row {
     flex-direction: column;

@@ -275,6 +275,7 @@ export function ReorderExercisesModal({
         name: candidate.name,
         material: candidate.material || [],
         muscles: candidate.muscles || [],
+        muscleAssignment: candidate.muscleAssignment,
         muscleFocus: candidate.muscleFocus || [],
         videos: candidate.videos || [],
         techniqueExplanation: candidate.techniqueExplanation,

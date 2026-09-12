@@ -93,32 +93,6 @@ CREATE TABLE IF NOT EXISTS exercise_muscles (
   PRIMARY KEY (exercise_id, muscle_id)
 );
 
--- Correct classifications created by earlier name inference rules.
-DELETE FROM exercise_muscles em
-USING exercises e
-WHERE em.exercise_id = e.id
-  AND (e.normalized_name ~ '(^| )(aductor|aduccion)' OR e.normalized_name ~ '(^| )(abductor|abduccion)' OR e.normalized_name ~ '(^| )(leg press|press pierna|prensa)( |$)');
-
-INSERT INTO exercise_muscles (exercise_id, muscle_id, focus, emphasis)
-SELECT e.id, m.id, 'primary', 100
-FROM exercises e
-JOIN muscles m ON m.code = CASE
-  WHEN e.normalized_name ~ '(^| )(aductor|aduccion)' THEN 'adductors'
-  WHEN e.normalized_name ~ '(^| )(abductor|abduccion)' THEN 'abductors'
-  ELSE 'quads'
-END
-WHERE e.normalized_name ~ '(^| )(aductor|aduccion)'
-   OR e.normalized_name ~ '(^| )(abductor|abduccion)'
-   OR e.normalized_name ~ '(^| )(leg press|press pierna|prensa)( |$)'
-ON CONFLICT (exercise_id, muscle_id) DO UPDATE SET focus = EXCLUDED.focus, emphasis = EXCLUDED.emphasis;
-
-INSERT INTO exercise_muscles (exercise_id, muscle_id, focus, emphasis)
-SELECT e.id, m.id, 'secondary', 70
-FROM exercises e
-JOIN muscles m ON m.code = 'glutes'
-WHERE e.normalized_name ~ '(^| )(leg press|press pierna|prensa)( |$)'
-ON CONFLICT (exercise_id, muscle_id) DO UPDATE SET focus = EXCLUDED.focus, emphasis = EXCLUDED.emphasis;
-
 CREATE TABLE IF NOT EXISTS exercise_technique_steps (
   id bigserial PRIMARY KEY,
   exercise_id uuid NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
@@ -352,3 +326,17 @@ BEGIN
     VALUES (4, 'Cantidades variables de ejercicios y series');
   END IF;
 END $$;
+
+-- Anatomical classifier schema. Seed/backfill runs transactionally in initializeMuscleData.
+ALTER TABLE exercises ADD COLUMN IF NOT EXISTS muscle_assignment jsonb NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE exercise_muscles ADD COLUMN IF NOT EXISTS regions text[] NOT NULL DEFAULT '{}';
+CREATE TABLE IF NOT EXISTS anatomical_muscles (
+  code varchar(60) PRIMARY KEY,
+  display_name varchar(120) NOT NULL,
+  svg_regions text[] NOT NULL
+);
+CREATE TABLE IF NOT EXISTS muscle_anatomy (
+  muscle_id smallint NOT NULL REFERENCES muscles(id) ON DELETE RESTRICT,
+  anatomy_code varchar(60) NOT NULL REFERENCES anatomical_muscles(code) ON DELETE RESTRICT,
+  PRIMARY KEY (muscle_id, anatomy_code)
+);

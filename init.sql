@@ -324,3 +324,17 @@ BEGIN
     VALUES (4, 'Cantidades variables de ejercicios y series');
   END IF;
 END $$;
+
+-- Anatomical classifier schema. Seed/backfill runs transactionally in initializeMuscleData.
+ALTER TABLE exercises ADD COLUMN IF NOT EXISTS muscle_assignment jsonb NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE exercise_muscles ADD COLUMN IF NOT EXISTS regions text[] NOT NULL DEFAULT '{}';
+CREATE TABLE IF NOT EXISTS anatomical_muscles (
+  code varchar(60) PRIMARY KEY,
+  display_name varchar(120) NOT NULL,
+  svg_regions text[] NOT NULL
+);
+CREATE TABLE IF NOT EXISTS muscle_anatomy (
+  muscle_id smallint NOT NULL REFERENCES muscles(id) ON DELETE RESTRICT,
+  anatomy_code varchar(60) NOT NULL REFERENCES anatomical_muscles(code) ON DELETE RESTRICT,
+  PRIMARY KEY (muscle_id, anatomy_code)
+);

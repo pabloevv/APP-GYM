@@ -1,7 +1,7 @@
+import { inferMuscleAssignment } from "./anatomy/muscle-inference";
 import { read, utils, type WorkSheet } from "xlsx";
 import type {
   Exercise,
-  MuscleGroup,
   Plan,
   PlanSummary,
   WorkoutDay,
@@ -69,27 +69,6 @@ function inferMaterial(name: string): string[] {
   return [...material];
 }
 
-function inferMuscles(name: string): MuscleGroup[] {
-  const n = normalize(name);
-  if (/curl.*isquios/.test(n)) return ["hamstrings"];
-  if (/gemelo|soleo/.test(n)) return ["calves"];
-  if (/abductor|abduccion/.test(n)) return ["abductors"];
-  if (/aductor|aduccion/.test(n)) return ["adductors"];
-  if (/triceps|press frances|fondos|dips/.test(n)) return ["triceps"];
-  if (/biceps/.test(n)) return ["biceps"];
-  if (/hip thrust|puente.*gluteo|puente|multicadera/.test(n)) return ["glutes"];
-  if (/peso muerto/.test(n)) return ["hamstrings", "glutes", "back"];
-  if (/leg press|press (?:de )?pierna|sentadilla|zancada|step up|hack squat|prensa/.test(n))
-    return ["quads", "glutes"];
-  if (/cuadriceps/.test(n)) return ["quads"];
-  if (/press militar|elevacion(?:es)? lat|pajaros|deltoides|face pull/.test(n))
-    return ["shoulders"];
-  if (/remo|jalon|dominadas|pull over|pullover/.test(n)) return ["back", "biceps"];
-  if (/press|pec deck|flexiones/.test(n)) return ["chest", "triceps"];
-  if (/plancha/.test(n)) return ["abs"];
-  return [];
-}
-
 function makeExercise(
   name: string,
   sets: number | null,
@@ -107,7 +86,7 @@ function makeExercise(
     durationIsEstimated: true,
     material: inferMaterial(name),
     materialIsInferred: true,
-    muscles: inferMuscles(name),
+    ...inferMuscleAssignment({ name }),
     notes: null,
     videos: [],
   };

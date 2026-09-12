@@ -1,21 +1,7 @@
+import { assignExerciseMuscles } from "./muscle.service.js";
 import { ensureSchema, getPool, postgresEnabled } from "../config/database.js";
 import { normaliseExerciseName } from "../utils/exercise-normalizer.js";
 
-const allowedMuscles = new Set([
-  "chest",
-  "back",
-  "shoulders",
-  "biceps",
-  "triceps",
-  "quads",
-  "hamstrings",
-  "glutes",
-  "adductors",
-  "abductors",
-  "calves",
-  "abs",
-]);
-const allowedFocus = new Set(["primary", "secondary", "stabilizer"]);
 
 function text(value, maximum = 10_000) {
   return String(value ?? "").trim().slice(0, maximum);
@@ -77,6 +63,7 @@ export async function resolveExercise(client, name, defaults = {}, createdBy = n
      ON CONFLICT (normalized_alias) DO NOTHING`,
     [exerciseId, canonicalName, normalizedName],
   );
+  await assignExerciseMuscles(client, exerciseId, { ...defaults, name: canonicalName });
   return { id: exerciseId, normalizedName, created };
 }
 
@@ -135,7 +122,7 @@ export async function listCatalogExercises({ search = "", status = "active" } = 
       client.query(
         `SELECT e.id, e.canonical_name, e.normalized_name, e.technique_explanation,
                 e.default_material, e.supports_weight, e.default_weight_unit,
-                e.estimated_minutes, e.status, e.created_at, e.updated_at
+                e.estimated_minutes, e.status, e.created_at, e.updated_at, e.muscle_assignment
            FROM exercises e
           WHERE ($1 = '%%' OR e.canonical_name ILIKE $1 OR e.normalized_name ILIKE $1)
             ${statusSql}
@@ -144,7 +131,7 @@ export async function listCatalogExercises({ search = "", status = "active" } = 
       ),
       client.query("SELECT exercise_id, alias FROM exercise_aliases ORDER BY alias"),
       client.query(
-        `SELECT em.exercise_id, m.code, m.display_name, em.focus, em.emphasis
+        `SELECT em.exercise_id, m.code, m.display_name, em.focus, em.emphasis, em.regions
            FROM exercise_muscles em JOIN muscles m ON m.id = em.muscle_id
           ORDER BY em.exercise_id, em.emphasis DESC, m.display_name`,
       ),
@@ -175,6 +162,7 @@ export async function listCatalogExercises({ search = "", status = "active" } = 
     name: row.display_name,
     focus: row.focus,
     emphasis: row.emphasis,
+    regions: row.regions,
   }));
   const steps = grouped(stepsResult.rows, "exercise_id", (row) => row.instruction);
   const recommendations = grouped(
@@ -203,6 +191,7 @@ export async function listCatalogExercises({ search = "", status = "active" } = 
     estimatedMinutes: row.estimated_minutes,
     status: row.status,
     aliases: aliases.get(row.id) || [],
+    muscleAssignment: row.muscle_assignment,
     muscleFocus: muscles.get(row.id) || [],
     muscles: (muscles.get(row.id) || []).map(({ code }) => code),
     videos: videos.get(row.id) || [],
@@ -212,23 +201,7 @@ export async function listCatalogExercises({ search = "", status = "active" } = 
 }
 
 async function replaceExerciseChildren(client, exerciseId, exercise) {
-  await client.query(
-    "DELETE FROM exercise_muscles WHERE exercise_id = $1",
-    [exerciseId],
-  );
-  for (const item of Array.isArray(exercise.muscleFocus) ? exercise.muscleFocus : []) {
-    if (!allowedMuscles.has(item.code)) continue;
-    await client.query(
-      `INSERT INTO exercise_muscles (exercise_id, muscle_id, focus, emphasis)
-       SELECT $1, id, $3, $4 FROM muscles WHERE code = $2`,
-      [
-        exerciseId,
-        item.code,
-        allowedFocus.has(item.focus) ? item.focus : "primary",
-        Math.max(1, Math.min(100, Number(item.emphasis) || 100)),
-      ],
-    );
-  }
+  await assignExerciseMuscles(client, exerciseId, exercise, { replace: true });
 
   await client.query("DELETE FROM exercise_technique_steps WHERE exercise_id = $1", [exerciseId]);
   for (const [index, instruction] of textList(exercise.techniqueSteps).entries()) {
