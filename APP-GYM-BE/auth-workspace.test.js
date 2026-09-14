@@ -111,12 +111,15 @@ test("registration, sessions, private workspaces and legacy migration", { skip: 
       const saved = await store.readAppData(owner.id);
       assert.deepEqual(saved.plans[0].days.map((day) => day.sections[1].exercises.length), [6, 8, 0, 1001]);
       assert.deepEqual(saved.plans[0].days[1].sections[1].exercises.map((exercise) => exercise.sets), series);
+      await store.flushRelationalProjections();
       const logs = await db.getPool().query("SELECT l.set_number FROM exercise_set_logs l JOIN workout_sessions s ON s.id = l.workout_session_id WHERE s.user_id = $1 ORDER BY l.set_number", [owner.id]);
       assert.deepEqual(logs.rows.map((row) => Number(row.set_number)), [101, 40000]);
       const occurrences = await db.getPool().query("SELECT e.sets, e.occurrence_key FROM routine_exercises e JOIN workout_sections s ON s.id = e.workout_section_id JOIN workout_days d ON d.id = s.workout_day_id WHERE d.plan_id = $1 AND d.external_id = $2 ORDER BY e.position", [plan.id, trackedDay.id]);
       assert.deepEqual(occurrences.rows.map((row) => row.sets == null ? null : Number(row.sets)), series);
       const duration = await db.getPool().query("SELECT estimated_minutes FROM workout_days WHERE plan_id = $1 AND external_id = $2", [plan.id, plan.days[3].id]);
-      assert.equal(Number(duration.rows[0].estimated_minutes), 5005);
+      assert.equal(saved.plans[0].days[3].sections[1].estimatedMinutes, 5005);
+      // Automatic warmup/cooldown also contribute to the persisted day duration.
+      assert.equal(Number(duration.rows[0].estimated_minutes), saved.plans[0].days[3].estimatedMinutes);
       // Growing the list must not collide with shifted positions of retained exercises.
       plan.days[0].sections[1].exercises.unshift(...Array.from({ length: 20 }, (_, i) => ({ ...sampleExercise, id: `inserted-${i}` })));
       await store.writeAppData(data, owner.id);
@@ -132,6 +135,7 @@ test("registration, sessions, private workspaces and legacy migration", { skip: 
       assert.deepEqual((await store.readAppData(luis.id)).progress, {});
     });
     await t.test("migration preserves previous admin progress and is idempotent", async () => {
+      await store.flushRelationalProjections();
       const pool = db.getPool();
       await pool.query("UPDATE app_state SET payload = $1::jsonb WHERE id = 1", [JSON.stringify(anaData)]);
       await pool.query("DELETE FROM user_app_state WHERE user_id = $1", [ana.id]);
@@ -145,7 +149,7 @@ test("registration, sessions, private workspaces and legacy migration", { skip: 
       assert.deepEqual((await store.readAppData(luis.id)).progress, {});
     });
   } finally {
-    await db.closeDatabase();
+    await store.closeDataStore();
     await admin.query(`DROP DATABASE ${databaseName} WITH (FORCE)`);
     await admin.end();
   }

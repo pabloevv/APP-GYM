@@ -4,6 +4,8 @@ export type PlanCategory =
   | "tone"
   | "weight-loss"
   | "recomposition"
+  | "volleyball"
+  | "strength"
   | "home";
 export type MuscleGroup =
   | "chest"
@@ -63,6 +65,8 @@ export interface Exercise {
   supportsWeight?: boolean;
   targetWeight?: number | null;
   weightUnit?: "kg" | "lb";
+  prescription?: { pattern: string; rir: number; durationSeconds?: number; evidenceIds: string[]; equipmentReason: string;
+    reference?: { weight: number | null; weightUnit: "kg" | "lb"; actualReps: number | null; completedAt: string } | null };
 }
 
 export interface MuscleFocus {
@@ -103,6 +107,7 @@ export interface ExerciseSetPerformance {
   rir: number | null;
   secondsPerRep: number | null;
   completedAt?: string;
+  durationSeconds?: number | null;
 }
 
 export interface WorkoutSection {
@@ -142,6 +147,9 @@ export interface Plan {
     summaryRows: (string | number | null)[][];
     warnings: string[];
     estimationNote: string;
+    generation?: { version: string; evidenceReviewedAt: string; progression: string;
+      sources: { id: string; title: string; url: string; scope: string }[];
+      weeklySetsByPattern: Record<string, number>; rules: string[] };
   };
 }
 

@@ -1,4 +1,4 @@
-import type { CatalogExercise } from "../types";
+import type { CatalogExercise, Plan } from "../types";
 import type { AppData } from "../lib/storage";
 
 export interface SessionUser {
@@ -87,6 +87,10 @@ export function updateCatalogExercise(id: string, exercise: Partial<CatalogExerc
   return request<CatalogExercise>(`/exercises/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(exercise) });
 }
 export function fetchAppData() { return request<AppData>("/app-data"); }
+export async function generateRoutine(weeks: number) {
+  await pendingSave;
+  return request<Plan>('/routines/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ weeks }) });
+}
 export function saveAppData(data: AppData) {
   const requestSave = pendingSave.catch(() => undefined).then(() =>
     request<AppData>("/app-data", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }),
@@ -105,6 +109,10 @@ export interface UserProfile {
   trainingDaysPerWeek: number;
   experienceLevel: "beginner" | "intermediate" | "advanced";
   fitnessGoal: "recomposition" | "muscle" | "tone" | "weight-loss" | "home" | "strength" | "rehab";
+  athleticGoal: 'none' | 'volleyball';
+  reduceBodyFat: boolean;
+  availableEquipment: string[];
+  sportDays: number[];
   notes: string;
   updatedAt?: string | null;
 }

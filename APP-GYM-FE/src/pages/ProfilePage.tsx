@@ -48,6 +48,10 @@ export function ProfilePage({ currentUser, onNotify }: ProfilePageProps) {
   const [experienceLevel, setExperienceLevel] = useState<UserProfile["experienceLevel"]>("intermediate");
   const [fitnessGoal, setFitnessGoal] = useState<UserProfile["fitnessGoal"]>("muscle");
   const [notes, setNotes] = useState("");
+  const [athleticGoal, setAthleticGoal] = useState<UserProfile['athleticGoal']>('none');
+  const [reduceBodyFat, setReduceBodyFat] = useState(false);
+  const [availableEquipment, setAvailableEquipment] = useState<string[]>([]);
+  const [sportDays, setSportDays] = useState<number[]>([]);
 
   // Modal para agregar/editar lesión
   const [injuryModalOpen, setInjuryModalOpen] = useState(false);
@@ -87,6 +91,10 @@ export function ProfilePage({ currentUser, onNotify }: ProfilePageProps) {
       setExperienceLevel(p.experienceLevel || "intermediate");
       setFitnessGoal(p.fitnessGoal || "muscle");
       setNotes(p.notes || "");
+      setAthleticGoal(p.athleticGoal || 'none');
+      setReduceBodyFat(p.reduceBodyFat || false);
+      setAvailableEquipment(p.availableEquipment || []);
+      setSportDays(p.sportDays || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al cargar los datos del perfil.");
     } finally {
@@ -118,6 +126,7 @@ export function ProfilePage({ currentUser, onNotify }: ProfilePageProps) {
         experienceLevel,
         fitnessGoal,
         notes: notes.trim(),
+        athleticGoal, reduceBodyFat, availableEquipment, sportDays,
       };
       const updated = await saveUserProfile(payload);
       setData(updated);
@@ -506,6 +515,33 @@ export function ProfilePage({ currentUser, onNotify }: ProfilePageProps) {
               </select>
             </div>
           </div>
+        </section>
+
+        <section className="panel profile-section full-width">
+          <h2>Deporte y equipo disponible</h2>
+          <div className="form-fields-grid mt-4">
+            <div className="form-field">
+              <label htmlFor="athletic-goal">Objetivo deportivo adicional</label>
+              <select id="athletic-goal" className="select-input" value={athleticGoal} onChange={(event) => setAthleticGoal(event.target.value as UserProfile['athleticGoal'])}>
+                <option value="none">Sin deporte específico</option><option value="volleyball">Atletismo para voleibol</option>
+              </select>
+            </div>
+            <label><input type="checkbox" checked={reduceBodyFat} onChange={(event) => setReduceBodyFat(event.target.checked)} /> Incluir reducción de grasa como objetivo</label>
+          </div>
+          <fieldset className="mt-4"><legend>Equipo que puedes usar</legend>
+            <div className="form-fields-grid">
+              {Object.entries({ dumbbells: 'Mancuernas', bands: 'Bandas', 'leg-press': 'Prensa de piernas', 'chest-press': 'Press de pecho', 'cable-row': 'Remo en polea', 'lat-pulldown': 'Jalón al pecho', 'leg-curl': 'Curl femoral', bike: 'Bicicleta estática', court: 'Cancha o espacio despejado' }).map(([key, label]) => (
+                <label key={key}><input type="checkbox" checked={availableEquipment.includes(key)} onChange={(event) => setAvailableEquipment(event.target.checked ? [...availableEquipment, key] : availableEquipment.filter((item) => item !== key))} /> {label}</label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="mt-4"><legend>Días de práctica deportiva o partidos</legend>
+            <div className="form-fields-grid">
+              {['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map((label, index) => (
+                <label key={label}><input type="checkbox" checked={sportDays.includes(index + 1)} onChange={(event) => setSportDays(event.target.checked ? [...sportDays, index + 1] : sportDays.filter((day) => day !== index + 1))} /> {label}</label>
+              ))}
+            </div>
+          </fieldset>
         </section>
 
         {/* BLOQUE 3: LESIONES Y LIMITACIONES FÍSICAS */}

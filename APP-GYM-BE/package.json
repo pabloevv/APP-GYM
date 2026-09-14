@@ -12,7 +12,8 @@
     "migrate-muscles": "node --env-file-if-exists=.env scripts/migrate-muscles.js",
     "migrate-sections": "node --env-file-if-exists=.env scripts/migrate-sections.js",
     "sync-muscle-classifier": "node scripts/sync-muscle-classifier.js",
-    "test": "node --test"
+    "test": "node --test",
+    "test:database": "node --env-file-if-exists=.env scripts/run-database-checks.js"
   },
   "dependencies": {
     "express": "^5.2.1",

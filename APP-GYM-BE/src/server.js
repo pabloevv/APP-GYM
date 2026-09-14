@@ -6,6 +6,7 @@ import { createCatalogExercise, importDriveCatalog, listCatalogExercises, update
 import { checkDataStore, closeDataStore, readAppData, writeAppData } from "./services/workspace.service.js";
 import { applyDriveVideos, flattenDriveCatalog, loadDriveVideoCatalog } from "./services/video-sync.service.js";
 import { addInjury, deleteInjury, getUserProfile, saveUserProfile, updateInjury } from "./services/profile.service.js";
+import { generateRoutine } from './services/routine-generator.service.js';
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
@@ -189,6 +190,16 @@ app.get(`${apiPrefix}/user/profile`, requireAuth, async (request, response, next
   } catch (error) {
     next(error);
   }
+});
+
+// Preview only. Saving uses the existing authenticated workspace endpoint.
+app.post(`${apiPrefix}/routines/generate`, requireAuth, async (request, response, next) => {
+  try {
+    const [account, catalog, workspace] = await Promise.all([
+      getUserProfile(request.user.id), listCatalogExercises(), readAppData(request.user.id),
+    ]);
+    response.json(generateRoutine({ ...account, catalog, history: workspace.exerciseHistory, weeks: request.body?.weeks ?? 4 }));
+  } catch (error) { response.status(400); next(error); }
 });
 
 app.put(`${apiPrefix}/user/profile`, requireAuth, async (request, response, next) => {

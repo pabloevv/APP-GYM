@@ -1,4 +1,5 @@
 import { ensureSchema, getPool } from "../config/database.js";
+import { validateTrainingPreferences } from './routine-generator.service.js';
 
 export async function getUserProfile(userId) {
   await ensureSchema();
@@ -7,7 +8,7 @@ export async function getUserProfile(userId) {
   const profileResult = await pool.query(
     `SELECT user_id, birth_date, gender, height_cm, weight_kg, weight_unit,
             training_days_per_week, experience_level,
-            fitness_goal, notes, created_at, updated_at
+            fitness_goal, notes, created_at, updated_at, athletic_goal, reduce_body_fat, available_equipment, sport_days
        FROM user_profiles
       WHERE user_id = $1`,
     [userId],
@@ -49,6 +50,10 @@ export async function getUserProfile(userId) {
         trainingDaysPerWeek: Number(rawProfile.training_days_per_week || 3),
         experienceLevel: rawProfile.experience_level || "intermediate",
         fitnessGoal: rawProfile.fitness_goal || "muscle",
+        athleticGoal: rawProfile.athletic_goal,
+        reduceBodyFat: rawProfile.reduce_body_fat,
+        availableEquipment: rawProfile.available_equipment,
+        sportDays: rawProfile.sport_days,
         notes: rawProfile.notes || "",
         updatedAt: rawProfile.updated_at,
       }
@@ -62,6 +67,7 @@ export async function getUserProfile(userId) {
         trainingDaysPerWeek: 3,
         experienceLevel: "intermediate",
         fitnessGoal: "muscle",
+        athleticGoal: 'none', reduceBodyFat: false, availableEquipment: [], sportDays: [],
         notes: "",
         updatedAt: null,
       };
@@ -105,14 +111,15 @@ export async function saveUserProfile(userId, data) {
   const experience = ["beginner", "intermediate", "advanced"].includes(data.experienceLevel) ? data.experienceLevel : "intermediate";
   const goal = ["recomposition", "muscle", "tone", "weight-loss", "home", "strength", "rehab"].includes(data.fitnessGoal) ? data.fitnessGoal : "muscle";
   const notes = typeof data.notes === "string" ? data.notes.slice(0, 2000) : "";
+  const training = validateTrainingPreferences({ ...(await getUserProfile(userId)).profile, ...data });
 
   await pool.query(
     `INSERT INTO user_profiles (
        user_id, birth_date, gender, height_cm, weight_kg, weight_unit,
        training_days_per_week, experience_level,
-       fitness_goal, notes, updated_at
+       fitness_goal, notes, athletic_goal, reduce_body_fat, available_equipment, sport_days, updated_at
      )
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now())
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, now())
      ON CONFLICT (user_id) DO UPDATE SET
        birth_date = EXCLUDED.birth_date,
        gender = EXCLUDED.gender,
@@ -123,8 +130,13 @@ export async function saveUserProfile(userId, data) {
        experience_level = EXCLUDED.experience_level,
        fitness_goal = EXCLUDED.fitness_goal,
        notes = EXCLUDED.notes,
+       athletic_goal = EXCLUDED.athletic_goal,
+       reduce_body_fat = EXCLUDED.reduce_body_fat,
+       available_equipment = EXCLUDED.available_equipment,
+       sport_days = EXCLUDED.sport_days,
        updated_at = now()`,
-    [userId, birthDate, gender, heightCm, weightKg, weightUnit, trainingDays, experience, goal, notes],
+    [userId, birthDate, gender, heightCm, weightKg, weightUnit, trainingDays, experience, goal, notes,
+      training.athleticGoal, training.reduceBodyFat, training.availableEquipment, training.sportDays],
   );
 
   // Si hay peso especificado, registrar en el log si es diferente al último o si no hay registros

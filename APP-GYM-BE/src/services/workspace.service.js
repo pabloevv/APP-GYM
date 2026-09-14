@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { listCatalogExercises, resolveExercise } from "./catalog.service.js";
 import { closeDatabase, ensureSchema, getPool, postgresEnabled } from "../config/database.js";
 import { normaliseExerciseName } from "../utils/exercise-normalizer.js";
+import { mergeFileHistory, persistExerciseHistory, readExerciseHistory } from './exercise-history.service.js';
 
 const directory = dirname(fileURLToPath(import.meta.url));
 const databaseFile = join(directory, "..", "..", "data", "app-data.json");
@@ -76,6 +77,7 @@ function normalise(data) {
     plans: data.plans,
     activePlanId: data.plans.some((plan) => plan.id === data.activePlanId) ? data.activePlanId : data.plans[0].id,
     progress: data.progress && typeof data.progress === "object" ? data.progress : {},
+    exerciseHistory: Array.isArray(data.exerciseHistory) ? data.exerciseHistory : [],
   });
 }
 
@@ -98,6 +100,7 @@ async function writeFileData(safeData) {
 }
 
 function numeric(value, minimum, maximum, fallback = null) {
+  if (value == null || value === '') return fallback;
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed >= minimum && parsed <= maximum ? parsed : fallback;
 }
@@ -110,6 +113,16 @@ function nonNegativeInteger(value, label, fallback = null) {
 }
 
 async function seedExerciseDetails(client, exerciseId, exercise) {
+  if (exercise.techniqueExplanation) await client.query(
+    'UPDATE exercises SET technique_explanation=$2, supports_weight=$3 WHERE id=$1',
+    [exerciseId, exercise.techniqueExplanation, Boolean(exercise.supportsWeight)],
+  );
+  for (const [index, instruction] of (exercise.techniqueSteps || []).entries()) {
+    await client.query('INSERT INTO exercise_technique_steps(exercise_id,position,instruction) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING', [exerciseId, index + 1, instruction]);
+  }
+  for (const [index, recommendation] of (exercise.recommendations || []).entries()) {
+    await client.query('INSERT INTO exercise_recommendations(exercise_id,position,recommendation) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING', [exerciseId, index + 1, recommendation]);
+  }
   for (const video of exercise.videos || []) {
     if (!/^https?:\/\//.test(video.url || "")) continue;
     const driveFileId = String(video.url).match(/\/file\/d\/([\w-]+)/)?.[1] || null;
@@ -182,7 +195,7 @@ async function syncRelationalState(client, data, userId = null) {
           WHERE workout_section_id = $1`, [sectionId, section.exercises.length]);
         const retainedOccurrences = [];
         for (const [exerciseIndex, exercise] of section.exercises.entries()) {
-          const normalizedName = normaliseExerciseName(exercise.name);
+          const normalizedName = exercise.catalogId || normaliseExerciseName(exercise.name);
           const resolved = resolvedExercises.get(normalizedName) || await resolveExercise(client, exercise.name, exercise, userId);
           resolvedExercises.set(normalizedName, { ...resolved, created: false });
           if (resolved.created) await seedExerciseDetails(client, resolved.id, exercise);
@@ -240,12 +253,12 @@ async function syncRelationalState(client, data, userId = null) {
           const setNumber = nonNegativeInteger(set.setNumber, "El número de serie");
           if (!setNumber) continue;
           await client.query(
-            `INSERT INTO exercise_set_logs (workout_session_id, routine_exercise_id, set_number, actual_reps, weight, weight_unit, rir, seconds_per_rep, completed_at)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+            `INSERT INTO exercise_set_logs (workout_session_id, routine_exercise_id, set_number, actual_reps, weight, weight_unit, rir, seconds_per_rep, completed_at, duration_seconds)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
              ON CONFLICT (workout_session_id, routine_exercise_id, set_number) DO UPDATE SET actual_reps = EXCLUDED.actual_reps,
                weight = EXCLUDED.weight, weight_unit = EXCLUDED.weight_unit, rir = EXCLUDED.rir,
-               seconds_per_rep = EXCLUDED.seconds_per_rep, completed_at = EXCLUDED.completed_at`,
-            [session.rows[0].id, routineExerciseId, setNumber, numeric(set.actualReps, 0, 10_000), numeric(set.weight, 0, 99_999), set.weightUnit === "lb" ? "lb" : "kg", numeric(set.rir, 0, 10), numeric(set.secondsPerRep, 0.01, 600), set.completedAt || null],
+               seconds_per_rep = EXCLUDED.seconds_per_rep, completed_at = EXCLUDED.completed_at, duration_seconds = EXCLUDED.duration_seconds`,
+            [session.rows[0].id, routineExerciseId, setNumber, numeric(set.actualReps, 0, 10_000), numeric(set.weight, 0, 99_999), set.weightUnit === "lb" ? "lb" : "kg", numeric(set.rir, 0, 10), numeric(set.secondsPerRep, 0.01, 600), set.completedAt || null, numeric(set.durationSeconds, 0, 86400)],
           );
         }
       }
@@ -255,6 +268,7 @@ async function syncRelationalState(client, data, userId = null) {
 
 async function hydrateFromCatalog(data, suppliedCatalog = null) {
   const catalog = suppliedCatalog || await listCatalogExercises({ status: "all" });
+  const byId = new Map(catalog.map((exercise) => [exercise.id, exercise]));
   const byName = new Map();
   const byTokens = new Map();
   for (const exercise of catalog) {
@@ -296,12 +310,15 @@ async function hydrateFromCatalog(data, suppliedCatalog = null) {
           ...section,
           exercises: section.exercises.map((occurrence) => {
             const normName = normaliseExerciseName(occurrence.name);
-            let exercise = byName.get(normName);
+            let exercise = byId.get(occurrence.catalogId) || byName.get(normName);
             if (!exercise) {
               const tok = normName.split(" ").sort().join(" ");
               exercise = byTokens.get(tok);
             }
             if (!exercise) return occurrence;
+            // Generated prescriptions include curated technique and injury-screened materials.
+            if (occurrence.prescription) return { ...occurrence, catalogId: exercise.id,
+              videos: exercise.videos?.length ? exercise.videos : (occurrence.videos || []) };
             return {
               ...occurrence,
               catalogId: exercise.id,
@@ -381,7 +398,26 @@ async function readPostgresData(userId = null) {
 }
 
 export async function readAppData(userId = null) {
-  if (postgresEnabled) return readPostgresData(userId);
+  if (postgresEnabled) {
+    const data = await readPostgresData(userId);
+    if (!userId) return data;
+    const pool = getPool();
+    const migration = await pool.query('SELECT exercise_history_migrated FROM user_app_state WHERE user_id=$1', [userId]);
+    if (!migration.rows[0]?.exercise_history_migrated) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const saved = await client.query('SELECT payload, exercise_history_migrated FROM user_app_state WHERE user_id=$1 FOR UPDATE', [userId]);
+        if (saved.rows[0] && !saved.rows[0].exercise_history_migrated) {
+          await persistExerciseHistory(client, userId, saved.rows[0].payload);
+          await client.query('UPDATE user_app_state SET exercise_history_migrated=true WHERE user_id=$1', [userId]);
+        }
+        await client.query('COMMIT');
+      } catch (error) { await client.query('ROLLBACK'); throw error; }
+      finally { client.release(); }
+    }
+    return { ...data, exerciseHistory: await readExerciseHistory(pool, userId) };
+  }
   const initial = await readSeedData();
   try {
     await readFile(databaseFile, "utf8");
@@ -389,22 +425,32 @@ export async function readAppData(userId = null) {
     if (error && error.code !== "ENOENT") throw error;
     await writeFileData(initial);
   }
-  return initial;
+  return mergeFileHistory(initial, initial);
 }
 
 export async function writeAppData(data, userId = null) {
   let safeData = normalise(data);
-  if (!postgresEnabled) return writeFileData(safeData);
+  if (!postgresEnabled) return writeFileData(mergeFileHistory(await readSeedData(), safeData));
   await ensureSchema();
   safeData = await hydrateFromCatalog(safeData);
   if (userId) {
-    const saved = await getPool().query(
-      `INSERT INTO user_app_state (user_id, payload, updated_at) VALUES ($1,$2::jsonb,now())
-       ON CONFLICT (user_id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=now()
-       RETURNING user_id`,
-      [userId, JSON.stringify(safeData)],
-    );
-    if (!saved.rowCount) throw new Error("No se pudo guardar el espacio del usuario.");
+    const client = await getPool().connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT id FROM app_users WHERE id=$1 FOR UPDATE', [userId]);
+      const foreignPlans = await client.query('SELECT id FROM plans WHERE id=ANY($1::varchar[]) AND owner_id IS DISTINCT FROM $2::uuid', [safeData.plans.map((plan) => plan.id), userId]);
+      if (foreignPlans.rowCount) throw new Error('La rutina pertenece a otra cuenta.');
+      const previous = await client.query('SELECT payload FROM user_app_state WHERE user_id=$1 FOR UPDATE', [userId]);
+      await persistExerciseHistory(client, userId, previous.rows[0]?.payload || {}, safeData);
+      // History is server-owned. Never trust or duplicate the incoming history array in the snapshot.
+      const { exerciseHistory: _history, ...payload } = safeData;
+      await client.query(`INSERT INTO user_app_state (user_id, payload, exercise_history_migrated, updated_at)
+        VALUES ($1,$2::jsonb,true,now()) ON CONFLICT (user_id) DO UPDATE
+        SET payload=EXCLUDED.payload, exercise_history_migrated=true, updated_at=now()`, [userId, JSON.stringify(payload)]);
+      safeData.exerciseHistory = await readExerciseHistory(client, userId);
+      await client.query('COMMIT');
+    } catch (error) { await client.query('ROLLBACK'); throw error; }
+    finally { client.release(); }
     scheduleRelationalProjection(userId, safeData);
     return safeData;
   }
@@ -436,6 +482,11 @@ export async function checkDataStore() {
   return "postgresql";
 }
 
+export async function flushRelationalProjections() {
+  while (projectionWorkers.size) await new Promise((resolve) => setTimeout(resolve, 20));
+}
+
 export async function closeDataStore() {
+  await flushRelationalProjections();
   await closeDatabase();
 }

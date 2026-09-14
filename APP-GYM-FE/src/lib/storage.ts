@@ -13,9 +13,22 @@ export interface AppData {
   plans: Plan[];
   activePlanId: string;
   progress: Record<string, Record<string, DayProgress>>;
+  exerciseHistory?: ExerciseHistoryEntry[];
+}
+
+export interface ExerciseHistoryEntry extends ExerciseSetPerformance {
+  eventKey: string;
+  sessionKey: string;
+  catalogId?: string;
+  name: string;
+  sourcePlanId: string;
+  sourceDayId: string;
+  sourceOccurrenceId: string;
 }
 
 export const categories = [
+  { id: "volleyball", label: "Atletismo para voleibol" },
+  { id: "strength", label: "Ganar fuerza" },
   { id: "recomposition", label: "Recomposición corporal" },
   { id: "muscle", label: "Ganar músculo" },
   { id: "tone", label: "Tonificar" },

@@ -1,5 +1,6 @@
 import { ArrowRight, Pencil, Plus, Search, ShieldCheck, Trash2 } from "lucide-react";
 import type { Plan } from "../types";
+import { GeneratePlan } from '../components/plans/GeneratePlan';
 import { categories, categoryLabel, type AppData } from "../lib/storage";
 
 interface RoutinesPageProps {
@@ -11,6 +12,8 @@ interface RoutinesPageProps {
   onFilterChange: (filter: string) => void;
   onSearchChange: (search: string) => void;
   onImport: () => void;
+  onGenerated: (plan: Plan) => void;
+  onProfile: () => void;
   onSelectPlan: (plan: Plan) => void;
   onEditPlan: (plan: Plan) => void;
   onDeleteRequest: (id: string | null) => void;
@@ -21,7 +24,7 @@ const normalize = (value: string) => value.trim().toLocaleLowerCase("es");
 
 export function RoutinesPage({
   data, activePlan, filter, search, deletingPlanId, onFilterChange, onSearchChange,
-  onImport, onSelectPlan, onEditPlan, onDeleteRequest, onDelete,
+  onImport, onGenerated, onProfile, onSelectPlan, onEditPlan, onDeleteRequest, onDelete,
 }: RoutinesPageProps) {
   const visiblePlans = data.plans.filter((plan) =>
     (filter === "all" || plan.category === filter) && normalize(plan.name).includes(normalize(search)),
@@ -36,6 +39,7 @@ export function RoutinesPage({
         </div>
         <button className="primary-button" onClick={onImport}><Plus size={18} /> Nueva rutina</button>
       </div>
+      <GeneratePlan onSave={onGenerated} onProfile={onProfile} />
       <div className="library-toolbar">
         <div className="category-filters">
           <button className={filter === "all" ? "active" : ""} onClick={() => onFilterChange("all")}>Todas <span>{data.plans.length}</span></button>

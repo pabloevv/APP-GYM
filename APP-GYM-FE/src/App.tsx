@@ -40,6 +40,7 @@ import type {
 } from "./types";
 import { categoryLabel, formatDuration } from "./lib/storage";
 import { findPersonalRecord } from "./lib/personal-record";
+import { latestExerciseSets, retainExerciseHistory } from './lib/exercise-history';
 import type { AppData } from "./lib/storage";
 import { fetchAdminCatalog, fetchAppData, fetchAuthStatus, logout, saveAppData } from "./services/api.service";
 import type { AuthStatus, SessionUser } from "./services/api.service";
@@ -225,6 +226,7 @@ function App() {
   }
   function persist(next: AppData) {
     if (signingOut) return false;
+    next = retainExerciseHistory(data, next);
     const version = ++saveVersion.current;
     setData(next);
     setStorageError("");
@@ -392,7 +394,7 @@ function App() {
     })) {
       setCancelWorkoutOpen(false);
       navigate("plan", { day: day.day, replace: true, scroll: false });
-      notify("Entrenamiento cancelado. No se guardó progreso de este día.");
+      notify("Entrenamiento cancelado. Las series completadas permanecen en tu historial.");
     }
   }
   function saveExercisePerformance(exercise: Exercise, sets: ExerciseSetPerformance[]) {
@@ -1076,6 +1078,8 @@ function App() {
               onFilterChange={setLibraryFilter}
               onSearchChange={setSearch}
               onImport={() => navigate("import")}
+              onGenerated={saveImported}
+              onProfile={() => navigate('profile')}
               onSelectPlan={selectPlan}
               onEditPlan={(nextPlan) => {
                 setPlanEditor(nextPlan);
@@ -1309,12 +1313,13 @@ function App() {
         <ExercisePlayer
           exercise={playerExercise}
           performance={currentProgress.sets?.[playerExercise.id]}
+          priorPerformance={latestExerciseSets(data, playerExercise)}
           personalRecord={playerPersonalRecord}
           timersActive={started}
           onSavePerformance={(sets) => saveExercisePerformance(playerExercise, sets)}
           fixedRestSeconds={
             (day.sections.find((s) => s.exercises.some((e) => e.id === playerExercise.id))?.id || section.id) === "main"
-              ? 90
+              ? playerExercise.restSeconds ?? 90
               : 0
           }
           onClose={() => {
@@ -1425,6 +1430,12 @@ function App() {
             <h3>{plan.name}</h3>
             <p>Origen: {plan.sourceFile}</p>
             <p>{plan.metadata.estimationNote}</p>
+            {plan.metadata.generation && <>
+              <p>{plan.metadata.generation.progression}</p>
+              <details><summary>Base científica · {plan.metadata.generation.evidenceReviewedAt}</summary>
+                <ul>{plan.metadata.generation.sources.map((source) => <li key={source.id}><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a></li>)}</ul>
+              </details>
+            </>}
             {plan.metadata.warnings.map((warning, i) => (
               <p key={i}>
                 <Info size={15} />
@@ -1433,9 +1444,8 @@ function App() {
             ))}
             <hr />
             <p>
-              Las rutinas, vídeos y días completados se guardan mediante la API.
-              El backend actual comparte un único espacio y todavía no incluye
-              cuentas ni autenticación.
+              Tu historial de series y récords se guarda por cuenta y ejercicio,
+              y permanece disponible al cambiar o eliminar rutinas.
             </p>
             <a
               className="secondary-button full-width"

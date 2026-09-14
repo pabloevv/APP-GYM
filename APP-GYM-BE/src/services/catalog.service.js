@@ -27,6 +27,10 @@ function parseDriveFileId(url) {
 }
 
 export async function resolveExercise(client, name, defaults = {}, createdBy = null) {
+  if (defaults.catalogId) {
+    const canonical = await client.query('SELECT id, normalized_name FROM exercises WHERE id::text=$1', [defaults.catalogId]);
+    if (canonical.rows[0]) return { id: canonical.rows[0].id, normalizedName: canonical.rows[0].normalized_name, created: false };
+  }
   const canonicalName = text(name, 180);
   const normalizedName = normaliseExerciseName(canonicalName);
   if (!canonicalName || !normalizedName) throw new Error("El ejercicio debe tener un nombre válido.");

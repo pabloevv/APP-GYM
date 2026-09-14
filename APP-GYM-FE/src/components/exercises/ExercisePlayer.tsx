@@ -36,6 +36,7 @@ interface ExercisePlayerProps {
   editable?: boolean;
   onSaveVideos?: (videos: ExerciseVideo[]) => boolean;
   performance?: ExerciseSetPerformance[];
+  priorPerformance?: ExerciseSetPerformance[];
   personalRecord?: PersonalRecord | null;
   onSavePerformance?: (sets: ExerciseSetPerformance[]) => boolean;
   timersActive?: boolean;
@@ -128,6 +129,7 @@ export function ExercisePlayer({
   editable = false,
   onSaveVideos,
   performance = emptyPerformance,
+  priorPerformance = emptyPerformance,
   personalRecord = null,
   onSavePerformance,
   timersActive = false,
@@ -211,14 +213,15 @@ export function ExercisePlayer({
   const makePerformance = () =>
     Array.from({ length: exercise.sets ?? 1 }, (_, index) => {
       const existing = performance.find((item) => item.setNumber === index + 1);
+      const reference = priorPerformance.find((item) => item.setNumber === index + 1) || priorPerformance.at(-1);
       return (
         existing || {
           setNumber: index + 1,
-          actualReps: personalRecord?.actualReps ?? null,
-          weight: personalRecord?.weight ?? null,
-          weightUnit: personalRecord?.weightUnit || exercise.weightUnit || "kg",
-          rir: personalRecord?.rir ?? null,
-          secondsPerRep: personalRecord?.secondsPerRep ?? null,
+          actualReps: exercise.prescription?.durationSeconds ? null : reference?.actualReps ?? null,
+          weight: reference?.weight ?? null,
+          weightUnit: reference?.weightUnit || exercise.weightUnit || "kg",
+          rir: reference?.rir ?? null,
+          secondsPerRep: null,
         }
       );
     });
@@ -624,14 +627,15 @@ export function ExercisePlayer({
       activeSetIndex === index && currentElapsed > 0
         ? currentElapsed
         : setPerformance[index]?.secondsPerRep || 30;
-    const actualRepsValue = setPerformance[index]?.actualReps ?? defaultReps;
+    const actualRepsValue = exercise.prescription?.durationSeconds ? null : setPerformance[index]?.actualReps ?? defaultReps;
 
     let updated = setPerformance.map((set, itemIndex) =>
       itemIndex === index
         ? {
             ...set,
             actualReps: actualRepsValue,
-            secondsPerRep: secondsTaken,
+            durationSeconds: secondsTaken,
+            secondsPerRep: actualRepsValue ? Math.min(600, Math.round((secondsTaken / actualRepsValue) * 100) / 100) : null,
             completedAt: new Date().toISOString(),
           }
         : set,
@@ -660,7 +664,7 @@ export function ExercisePlayer({
     setTimerStartedAtRef.current = null;
     const allNowDone = updated.length > 0 && updated.every((s) => Boolean(s.completedAt));
     if (timersActive && (!allNowDone || nextExercise)) {
-      const restSecs = fixedRestSeconds > 0 ? fixedRestSeconds : 90;
+      const restSecs = Math.max(0, fixedRestSeconds);
       restEndsAtRef.current = Date.now() + restSecs * 1_000;
       setRestRemaining(restSecs);
       setRestPaused(false);
@@ -1133,7 +1137,7 @@ export function ExercisePlayer({
                       <Clock3 size={17} />
                       Descanso
                     </dt>
-                    <dd>{fixedRestSeconds === 90 ? "1 min 30 s" : "Según el bloque"}</dd>
+                    <dd>{fixedRestSeconds} s</dd>
                   </div>
                 </dl>
 
@@ -1156,7 +1160,7 @@ export function ExercisePlayer({
                     <div className="ep-performance-head">
                       <span>Set</span>
                       <span>Reps</span>
-                      <span>KG</span>
+                      <span>PESO</span>
                       <span>RIR</span>
                       <span />
                     </div>
@@ -1171,7 +1175,7 @@ export function ExercisePlayer({
                       const timeDisplay = isActiveSet
                         ? formatSeconds(elapsedSetSeconds)
                         : set.completedAt
-                          ? formatSeconds(set.secondsPerRep)
+                          ? formatSeconds(set.durationSeconds ?? set.secondsPerRep)
                           : "--";
 
                       return (
@@ -1184,9 +1188,9 @@ export function ExercisePlayer({
                               min="0"
                               max="10000"
                               inputMode="numeric"
-                              placeholder={String(defaultReps)}
+                              placeholder={exercise.prescription?.durationSeconds ? 'Tiempo' : String(defaultReps)}
                               value={set.actualReps ?? ""}
-                              disabled={!isUnlocked}
+                              disabled={!isUnlocked || Boolean(exercise.prescription?.durationSeconds)}
                               onChange={(event) =>
                                 setSetPerformance((current) =>
                                   current.map((item, itemIndex) =>
@@ -1203,12 +1207,14 @@ export function ExercisePlayer({
                                 )
                               }
                             />
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', minWidth: 0 }}>
                             <input
+                              style={{ minWidth: 0, flex: 1 }}
                               aria-label={`Peso de la serie ${set.setNumber}`}
                               type="number"
                               min="0"
                               max="99999"
-                              step="0.25"
+                              step="0.01"
                               inputMode="decimal"
                               placeholder="--"
                               value={set.weight ?? ""}
@@ -1229,6 +1235,8 @@ export function ExercisePlayer({
                                 )
                               }
                             />
+                            <span style={{ fontSize: '0.65rem' }}>{set.weightUnit}</span>
+                            </label>
                             <input
                               aria-label={`RIR de la serie ${set.setNumber}`}
                               type="number"
@@ -1474,8 +1482,8 @@ export function ExercisePlayer({
                           <strong>{s.actualReps ?? "-"} reps</strong>
                           <span>{s.weight != null ? `${s.weight} kg` : "--"}</span>
                           <span>RIR {s.rir ?? "-"}</span>
-                          {s.secondsPerRep != null && (
-                            <small>{Math.round(s.secondsPerRep)} s</small>
+                          {(s.durationSeconds ?? s.secondsPerRep) != null && (
+                            <small>{Math.round(s.durationSeconds ?? s.secondsPerRep!)} s</small>
                           )}
                         </div>
                       ))}

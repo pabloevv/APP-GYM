@@ -35,8 +35,13 @@ export async function ensureSchema() {
       // Applied migrations are immutable. Normal starts must not rerun DDL,
       // catalog backfills or take table locks while users are signing in.
       try {
-        const applied = await getPool().query("SELECT count(*)::int AS count FROM schema_migrations WHERE version BETWEEN 1 AND 8");
-        if (applied.rows[0].count === 8) return;
+        const applied = await getPool().query("SELECT count(*)::int AS count FROM schema_migrations WHERE version BETWEEN 1 AND 9");
+        if (applied.rows[0].count === 9) return;
+        // Existing installations only run the new migration, never old DDL/backfills.
+        if (applied.rows[0].count === 8) {
+          await getPool().query(await readFile(join(directory, "..", "..", "db", "training-history.sql"), "utf8"));
+          return;
+        }
       } catch (error) {
         if (error.code !== "42P01") throw error;
       }
@@ -48,6 +53,7 @@ export async function ensureSchema() {
         await initializeMuscleData(getPool());
         const { initializeExerciseSections } = await import("../services/section.service.js");
         await initializeExerciseSections(getPool());
+        await getPool().query(await readFile(join(directory, "..", "..", "db", "training-history.sql"), "utf8"));
       });
     })().catch((error) => {
         schemaPromise = undefined;
