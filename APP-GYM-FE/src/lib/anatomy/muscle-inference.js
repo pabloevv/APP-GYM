@@ -1,7 +1,7 @@
 import { normaliseExerciseName } from "./exercise-normalizer.js";
 import { anatomicalMuscles, muscleGroups, regionsForGroup } from "./muscle-catalog.js";
 
-export const CLASSIFIER_VERSION = 1;
+export const CLASSIFIER_VERSION = 3;
 const priorities = { primary: 3, secondary: 2, stabilizer: 1 };
 const emphasis = { primary: 100, secondary: 65, stabilizer: 30 };
 const groups = new Set(muscleGroups.map(({ code }) => code));
@@ -11,10 +11,11 @@ const rule = (id, pattern, primary, secondary = [], stabilizer = [], exclude = n
 // Specific movement patterns outrank generic muscle mentions. Each rule is
 // evaluated independently, so conflicting top-ranked movements can be reviewed.
 const rules = [
+  rule("rotator-cuff", /\b(manguito rotador|rotator cuff)\b/, ["rotator-cuff"], [], [], null, 110),
   rule("leg-curl", /\b(leg curl|curl.*(?:femoral|isquio|pierna)|nordic|nordico)\b/, ["hamstrings"], [], [], null, 110),
   rule("wrist-curl", /\b(wrist curl|curl.*(?:muneca|antebrazo)|flexion.*muneca|extension.*muneca|pronacion|supinacion)\b/, ["forearms"], [], [], null, 110),
-  rule("hip-adduction", /\b(aduccion|aductores?|adductors?)\b/, ["adductors"], [], [], /\b(hombro|brazo)\b/, 105),
-  rule("hip-abduction", /\b(abduccion|abductores?|abductors?|clamshell|monster walk|caminata lateral)\b/, ["abductors"], [], [], /\b(hombro|brazo)\b/, 105),
+  rule("hip-adduction", /\b(aduccion|aductor(?:es)?|adductor(?:es)?|adductors?)\b/, ["adductors"], [], [], /\b(hombro|brazo)\b/, 105),
+  rule("hip-abduction", /\b(abduccion|abductor(?:es)?|abductors?|clamshell|monster walk|caminata lateral)\b/, ["abductors"], [], [], /\b(hombro|brazo)\b/, 105),
   rule("leg-extension", /\b(leg extension|extension.*(?:cuadriceps|cuadricep|pierna|rodilla))\b/, ["quads"], [], [], null, 105),
   rule("soleus", /\b(soleo|seated calf|gemelo.*sentado|pantorrilla.*sentado)\b/, ["calves:calves-soleus"], [], [], null, 105),
   rule("calf-raise", /\b(gemelos?|pantorrillas?|calf raises?|calves|elevacion.*talones?)\b/, ["calves"], [], [], null, 95),
@@ -40,15 +41,44 @@ const rules = [
   rule("vertical-pull", /\b(jalon|dominada|pull ?down|pull ups?|chin ups?)\b/, ["back:lats-upper,lats-mid,lats-lower"], ["biceps"], [], /\b(triceps|brazos? rectos?)\b/, 95),
   rule("pullover", /\b(pull ?over|jalon.*brazos? rectos?)\b/, ["back:lats-upper,lats-mid,lats-lower"], ["chest"], [], null, 100),
   rule("biceps-curl", /\b(biceps|bicep|curl|martillo|scott|predicador|hammer curl)\b/, ["biceps"], [], [], /\b(femoral|isquio|pierna|leg|muneca|wrist|antebrazo)\b/, 90),
-  rule("back-extension", /\b(hiperextension|back extension|extension.*(?:espalda|lumbar)|superman)\b/, ["back:lower-back-erectors"], ["glutes:gluteus-maximus", "hamstrings"], [], null, 105),
-  rule("side-plank", /\b(plancha lateral|side plank|russian twist|giro ruso|pallof|woodchop)\b/, ["abs:obliques"], [], ["abs"], null, 105),
+  rule("back-extension", /\b(hiperextension(?:es)?|back extension|extension.*(?:espalda|lumbar)|superman)\b/, ["back:lower-back-erectors"], ["glutes:gluteus-maximus", "hamstrings"], [], null, 105),
+  rule("side-plank", /\b(plancha lateral|side plank|russian twist|giro ruso|pallof|woodchop(?:per)?)\b/, ["abs:obliques"], [], ["abs"], null, 105),
   rule("core", /\b(plancha|plank|crunch|abdominal|ab wheel|rueda abdominal|dead bug|hollow|sit up|elevacion.*piernas?)\b/, ["abs"], [], [], null, 90),
   rule("bird-dog", /\b(bird dog|perro pajaro)\b/, ["abs"], ["glutes:gluteus-maximus"], ["back:lower-back-erectors"], null, 95),
   rule("cardio-cycle", /\b(bicicleta|cycling|ciclismo|eliptica)\b/, ["quads"], ["glutes", "calves"], [], /\b(abdominal|crunch)\b/, 85),
   rule("cardio-run", /\b(trote|correr|running|caminata|caminar|jumping jacks|saltos? cuerda|jump rope)\b/, ["quads", "calves"], ["glutes", "hamstrings"], [], /\b(lateral|monster)\b/, 85),
   rule("burpee", /\b(burpees?)\b/, ["quads", "chest"], ["glutes", "triceps", "shoulders"], ["abs"], null, 95),
-  rule("shoulder-mobility", /\b(?:movilidad|rotacion|circulos?).*(?:hombro|brazo)\b/, ["shoulders"], [], [], null, 90),
+  rule("shoulder-mobility", /\b(?:movilidad|rotacion|circulos?).*(?:hombros?|brazos?)\b/, ["shoulders"], [], [], null, 90),
   rule("neck-mobility", /\b(?:movilidad|rotacion|flexion|extension).*(?:cuello|cervical)\b/, ["neck"], [], [], null, 95),
+  rule("chest-activation", /\bactivacion pectoral\b/, ["chest"], [], [], null, 100),
+  rule("hamstring-fitball", /\bisquio.*fitball\b/, ["hamstrings"], ["glutes"], [], null, 100),
+  rule("glute-isolation", /\b(frog pump|multicadera gluteo)\b/, ["glutes:gluteus-maximus"], [], [], null, 100),
+  rule("hip-hinge-drill", /\bbisagra cadera\b/, ["hamstrings", "glutes"], [], ["back:lower-back-erectors", "abs"], null, 95),
+  rule("mountain-climber", /\b(?:mountain )?climbers?\b/, ["abs", "hip-flexors"], ["shoulders"], [], null, 95),
+  rule("butt-kick", /\b(talones? atras|butt kicks?)\b/, ["hamstrings"], ["calves"], [], null, 95),
+  rule("knee-drive", /\brodillazos?\b/, ["hip-flexors"], ["quads"], ["abs"], null, 95),
+  rule("march-run", /\b(marcha|cinta.*carrera|treadmill)\b/, ["quads", "calves"], ["glutes", "hamstrings"], [], null, 90),
+  rule("stair-climber", /\b(escaladora|stair ?climber)\b/, ["quads", "glutes"], ["calves"], [], null, 95),
+  rule("air-bike", /\bair bike\b/, ["quads", "glutes"], ["shoulders", "back"], ["abs"], null, 90),
+  rule("jump-rope-hops", /\b(saltos?.*(?:comba|pata coja|pies juntos)|rebotes?.*(?:pies juntos|pierna))\b/, ["calves"], ["quads", "glutes"], [], null, 90),
+  rule("step-jack", /\babro cierro\b/, ["abductors", "quads"], ["shoulders", "calves"], [], null, 90),
+  rule("lateral-cardio", /\b(shuffle|skater|(?:desplazamiento|paso) lateral)\b/, ["quads", "glutes"], ["abductors", "adductors", "calves"], [], null, 90),
+  rule("sprawl", /\bsprawl\b/, ["quads", "glutes"], ["shoulders"], ["abs"], null, 95),
+  rule("battle-ropes", /\bbattle ropes?\b/, ["shoulders"], ["forearms"], ["abs"], null, 90),
+  rule("skierg", /\bskierg\b/, ["back:lats-upper,lats-mid,lats-lower", "triceps"], ["abs", "glutes"], [], null, 90),
+  rule("ball-slam", /\b(?:ball )?slam\b/, ["abs", "shoulders"], ["back", "triceps", "quads"], [], null, 90),
+  rule("rotational-throw", /\blanzamiento lateral balon\b/, ["abs:obliques"], ["shoulders", "chest"], ["glutes"], null, 95),
+  rule("speed-bag", /\bspeed bag\b/, ["shoulders"], ["triceps"], [], null, 90),
+  rule("wrist-mobility", /\b(?:movilidad|rotacion).*munecas?\b/, ["forearms"], [], [], null, 95),
+  rule("ankle-mobility", /\b(?:circulos?|movilidad|rotacion).*tobillos?\b/, ["calves", "tibialis"], [], [], null, 90),
+  rule("front-leg-swing", /\bbalanceo pierna frontal\b/, ["hip-flexors", "hamstrings"], ["glutes"], [], null, 90),
+  rule("side-leg-swing", /\bbalanceo pierna lateral\b/, ["abductors", "adductors"], [], [], null, 90),
+  rule("hip-rotation-drill", /^(90 90|rotacion interna externa cadera)$/, ["glutes", "abductors", "adductors"], [], [], null, 90),
+  rule("cat-cow", /\b(cat cow|gato vaca|flexo extension toracica)\b/, ["back:lower-back-erectors", "abs"], [], [], null, 90),
+  rule("thoracic-rotation", /\b(rotacion toracica|torsion (?:sentado|tumbado)|flexion lateral tronco)\b/, ["abs:obliques", "back:lower-back-ql"], [], [], null, 95),
+  rule("knee-to-chest", /\brodilla.*pecho.*tumbado\b/, ["glutes", "back:lower-back-erectors"], [], [], null, 110),
+  rule("child-pose", /\b(posicion nino|postura nino|childs? pose)\b/, ["back", "glutes"], [], [], null, 90),
+  rule("wall-slides", /\bwall slides?\b/, ["shoulders"], ["back:traps-lower", "abs:serratus-anterior"], [], null, 95),
 ];
 
 function fromTargets({ primary = [], secondary = [], stabilizer = [] }) {
@@ -102,8 +132,12 @@ export function inferMuscleAssignment(input = {}) {
   const candidates = stretching ? [] : rules.filter((r) => r.pattern.test(name) && !r.exclude?.test(name)).sort((a, b) => b.score - a.score);
   if (candidates.length) {
     const best = candidates[0];
-    const conflict = candidates.some((r) => r !== best && r.score === best.score && r.primary.join() !== best.primary.join());
-    if (!conflict) return assignment(fromTargets(best), "rule", best.score >= 95 ? 0.95 : 0.85, best.id);
+    const groupKey = (r) => [...new Set(r.primary.map((target) => target.split(":")[0]))].sort().join();
+    const tied = candidates.filter((r) => r.score === best.score);
+    const conflict = tied.some((r) => groupKey(r) !== groupKey(best));
+    if (!conflict) return assignment(fromTargets({
+      primary: tied.flatMap((r) => r.primary), secondary: tied.flatMap((r) => r.secondary), stabilizer: tied.flatMap((r) => r.stabilizer),
+    }), "rule", best.score >= 95 ? 0.95 : 0.85, tied.map((r) => r.id).join("+"));
     return assignment(manual, "unresolved", 0, "conflicting-movements", true);
   }
   if (namedGroups.length === 1) {

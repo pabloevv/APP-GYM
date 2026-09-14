@@ -104,6 +104,8 @@ export function FullPlanEditor({
       id: existing?.id || `exercise-${createId()}`,
       catalogId: selected.id,
       name: selected.name,
+      category: selected.category,
+      categorySource: selected.categorySource,
       sets: fields.get("sets") ? Number(fields.get("sets")) : null,
       reps: String(fields.get("reps") || "").trim() || null,
       restSeconds: null,
@@ -132,6 +134,7 @@ export function FullPlanEditor({
           if (section.id !== exerciseEditor.sectionId) return section;
           return {
             ...section,
+            generation: { ...section.generation, mode: "manual" as const },
             exercises: existing
               ? section.exercises.map((item) => (item.id === existing.id ? exercise : item))
               : [...section.exercises, exercise],
@@ -150,7 +153,7 @@ export function FullPlanEditor({
         if (day.id !== dayId) return day;
         const sections = day.sections.map((section) =>
           section.id === sectionId
-            ? { ...section, exercises: section.exercises.filter(({ id }) => id !== exerciseId) }
+            ? { ...section, generation: { ...section.generation, mode: "manual" as const }, exercises: section.exercises.filter(({ id }) => id !== exerciseId) }
             : section,
         );
         return recalculateDay(day, sections);
@@ -253,6 +256,13 @@ export function FullPlanEditor({
                       <div>
                         <span>{section.title}</span>
                         <small>{section.exercises.length} ejercicios</small>
+                        {section.id !== "main" && <div className="section-generation-controls">
+                          <select aria-label={`Cantidad de movimientos de ${section.title}`} value={section.generation?.targetCount || 5} onChange={(event) => updateDay(day.id, (current) => ({ ...current, sections: current.sections.map((item) => item.id === section.id ? { ...item, generation: { mode: "automatic", targetCount: Number(event.target.value), signature: "" } } : item) }))}>
+                            {[3, 4, 5].map((count) => <option key={count} value={count}>{count} movimientos</option>)}
+                          </select>
+                          <button type="button" className="text-button" onClick={() => updateDay(day.id, (current) => ({ ...current, sections: current.sections.map((item) => item.id === section.id ? { ...item, generation: { mode: "automatic", targetCount: item.generation?.targetCount || 5, signature: "" } } : item) }))}>Asignar según músculos</button>
+                          {section.generation?.mode === "automatic" && <small>{section.generation.signature ? "Selección automática" : "Se asignará al guardar"}</small>}
+                        </div>}
                       </div>
                       <button
                         type="button"
@@ -374,7 +384,7 @@ export function FullPlanEditor({
               Ejercicio del catálogo
               <select name="catalogId" required defaultValue={exerciseEditor.exercise?.catalogId || ""}>
                 <option value="" disabled>Selecciona un ejercicio</option>
-                {catalog.filter(({ status }) => status === "active").map((exercise) => (
+                {catalog.filter((item) => item.status === "active" && ((item.category || "main") === exerciseEditor.sectionId || item.id === exerciseEditor.exercise?.catalogId)).map((exercise) => (
                   <option key={exercise.id} value={exercise.id}>{exercise.name}</option>
                 ))}
               </select>

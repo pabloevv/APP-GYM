@@ -82,6 +82,7 @@ export function MuscleMap({ muscles, compact = false, focus = [] }: MuscleMapPro
       ) : (
         <p className="muscle-empty">Sin músculos especificados</p>
       )}
+      {groups.includes("rotator-cuff") && <p className="muscle-empty">Manguito rotador: sin región propia en este diagrama.</p>}
     </div>
   );
 }

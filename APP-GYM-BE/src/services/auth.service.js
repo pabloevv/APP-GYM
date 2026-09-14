@@ -150,9 +150,9 @@ async function createAccount(request, response, input, initialAdmin) {
     if (initialAdmin && hasUsers) throw new Error("La cuenta inicial ya fue creada. Usa Crear cuenta o inicia sesión.");
     if (!initialAdmin && !hasUsers) throw new Error("Primero debe configurarse la cuenta administradora inicial.");
     const result = await client.query(
-      `INSERT INTO app_users (full_name, username, password_hash, role)
-       VALUES ($1,$2,$3,$4) RETURNING id, full_name, username, role`,
-      [fullName, username, encodedPassword, initialAdmin ? "admin" : "member"],
+      `INSERT INTO app_users (full_name, username, password_hash, role, is_active)
+       VALUES ($1,$2,$3,$4,$5) RETURNING id, full_name, username, role`,
+      [fullName, username, encodedPassword, initialAdmin ? "admin" : "user", initialAdmin],
     );
     user = result.rows[0];
     await client.query("COMMIT");
@@ -163,6 +163,7 @@ async function createAccount(request, response, input, initialAdmin) {
   } finally {
     client.release();
   }
+  if (!initialAdmin) return { pendingApproval: true };
   await createSession(request, response, user.id);
   return publicUser(user);
 }
@@ -172,7 +173,7 @@ export async function login(request, response, input) {
   await ensureSchema();
   const username = String(input.username || "").trim();
   const result = await getPool().query(
-    "SELECT id, full_name, username, role, password_hash FROM app_users WHERE username = $1 AND is_active = true",
+    "SELECT id, full_name, username, role, password_hash, is_active FROM app_users WHERE username = $1",
     [username],
   );
   const user = result.rows[0];
@@ -181,6 +182,7 @@ export async function login(request, response, input) {
     await new Promise((resolve) => setTimeout(resolve, 250));
     throw new Error("Usuario o contraseña incorrectos.");
   }
+  if (!user.is_active) throw new Error("Tu cuenta está pendiente de aprobación o fuera de la whitelist. Contacta a un administrador.");
   await getPool().query("UPDATE app_users SET last_login_at = now() WHERE id = $1", [user.id]);
   await createSession(request, response, user.id);
   return publicUser(user);

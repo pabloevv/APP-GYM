@@ -16,6 +16,7 @@ export const muscleGroups = [
   ["hip-flexors", "Flexores de cadera", "psoas|iliaco|iliopsoas|flexores cadera|hip flexor"],
   ["tibialis", "Tibial anterior", "tibial|tibialis"],
   ["neck", "Cuello", "cuello|cervical|neck"],
+  ["rotator-cuff", "Manguito rotador", "manguito rotador|rotator cuff"],
 ].map(([code, name, aliases]) => ({ code, name, aliases }));
 
 // Anatomical subdivisions supported by body-muscles. Joints, skin, hands, feet

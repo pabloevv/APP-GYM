@@ -12,8 +12,8 @@ CREATE TABLE IF NOT EXISTS app_users (
   full_name varchar(150) NOT NULL CHECK (length(btrim(full_name)) >= 3),
   username citext NOT NULL UNIQUE CHECK (username::text ~ '^[A-Za-z0-9._-]{3,50}$'),
   password_hash text NOT NULL,
-  role varchar(20) NOT NULL DEFAULT 'member' CHECK (role IN ('admin', 'member')),
-  is_active boolean NOT NULL DEFAULT true,
+  role varchar(20) NOT NULL DEFAULT 'user' CHECK (role IN ('admin', 'user')),
+  is_active boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   last_login_at timestamptz
@@ -386,3 +386,10 @@ INSERT INTO schema_migrations (version, description)
 VALUES (5, 'Perfil físico, disponibilidad semanal y control de lesiones por usuario')
 ON CONFLICT (version) DO NOTHING;
 
+
+-- Catalog categories and persisted automatic preparation sections.
+ALTER TABLE exercises ADD COLUMN IF NOT EXISTS exercise_type varchar(20) NOT NULL DEFAULT 'main' CHECK (exercise_type IN ('warmup','main','cooldown'));
+ALTER TABLE exercises ADD COLUMN IF NOT EXISTS exercise_type_source varchar(20) NOT NULL DEFAULT 'rule' CHECK (exercise_type_source IN ('manual','rule'));
+ALTER TABLE exercises ADD COLUMN IF NOT EXISTS section_defaults jsonb NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE workout_sections ADD COLUMN IF NOT EXISTS generation jsonb NOT NULL DEFAULT '{}'::jsonb;
+CREATE INDEX IF NOT EXISTS exercises_type_status_idx ON exercises(exercise_type,status);

@@ -1,10 +1,12 @@
 import express from "express";
+import { listUsers, updateUserAccess } from "./services/user-management.service.js";
 import { Readable } from "node:stream";
 import { authStatus, login, logout, register, requireAdmin, requireAuth, setupAdmin } from "./services/auth.service.js";
 import { createCatalogExercise, importDriveCatalog, listCatalogExercises, updateCatalogExercise } from "./services/catalog.service.js";
 import { checkDataStore, closeDataStore, readAppData, writeAppData } from "./services/workspace.service.js";
 import { applyDriveVideos, flattenDriveCatalog, loadDriveVideoCatalog, syncDriveVideos } from "./services/video-sync.service.js";
 import { addInjury, deleteInjury, getUserProfile, saveUserProfile, updateInjury } from "./services/profile.service.js";
+import { getPool, postgresEnabled } from "./config/database.js";
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
@@ -79,7 +81,7 @@ app.post(`${apiPrefix}/auth/setup`, async (request, response, next) => {
 });
 app.post(`${apiPrefix}/auth/register`, async (request, response, next) => {
   try {
-    response.status(201).json({ user: await register(request, response, request.body) });
+    response.status(201).json(await register(request, response, request.body));
   } catch (error) {
     response.status(400);
     next(error);
@@ -117,6 +119,19 @@ app.get(`${apiPrefix}/app-data`, requireAuth, async (request, response, next) =>
     next(error);
   }
 });
+app.get(`${apiPrefix}/admin/users`, requireAuth, requireAdmin, async (_request, response, next) => {
+  try {
+    response.json(await listUsers());
+  } catch (error) { next(error); }
+});
+app.patch(`${apiPrefix}/admin/users/:id`, requireAuth, requireAdmin, async (request, response, next) => {
+  try {
+    response.json(await updateUserAccess(request.user.id, request.params.id, request.body));
+  } catch (error) {
+    response.status(400);
+    next(error);
+  }
+});
 app.put(`${apiPrefix}/app-data`, requireAuth, async (request, response, next) => {
   try {
     let data = request.body;
@@ -128,7 +143,7 @@ app.put(`${apiPrefix}/app-data`, requireAuth, async (request, response, next) =>
     next(error);
   }
 });
-app.post(`${apiPrefix}/videos/sync`, requireAuth, requireAdmin, async (_request, response, next) => {
+app.post(`${apiPrefix}/videos/sync`, requireAuth, requireAdmin, async (request, response, next) => {
   try {
     driveCatalog = await loadDriveVideoCatalog({
       apiKey: process.env.GOOGLE_DRIVE_API_KEY,
@@ -136,7 +151,31 @@ app.post(`${apiPrefix}/videos/sync`, requireAuth, requireAdmin, async (_request,
       verticalFolderId: process.env.VERTICAL_FOLDER_ID,
     });
     const database = await importDriveCatalog(flattenDriveCatalog(driveCatalog));
-    const result = await syncDriveVideos({ catalog: driveCatalog });
+    const result = await syncDriveVideos({ catalog: driveCatalog, userId: request.user.id });
+
+    if (postgresEnabled) {
+      try {
+        const pool = getPool();
+        const otherUsers = await pool.query(
+          "SELECT user_id, payload FROM user_app_state WHERE user_id <> $1",
+          [request.user.id],
+        );
+        for (const row of otherUsers.rows) {
+          try {
+            const userUpdated = await applyDriveVideos(row.payload, driveCatalog);
+            await pool.query(
+              "UPDATE user_app_state SET payload = $2::jsonb, updated_at = now() WHERE user_id = $1",
+              [row.user_id, JSON.stringify(userUpdated.data)],
+            );
+          } catch (userError) {
+            console.warn(`No se pudieron sincronizar vídeos para el usuario ${row.user_id}:`, userError.message);
+          }
+        }
+      } catch (dbError) {
+        console.warn("No se pudieron actualizar los workspaces adicionales:", dbError.message);
+      }
+    }
+
     response.json({ ...result.report, database });
   } catch (error) {
     next(error);
@@ -144,7 +183,7 @@ app.post(`${apiPrefix}/videos/sync`, requireAuth, requireAdmin, async (_request,
 });
 app.get(`${apiPrefix}/exercises`, requireAuth, async (request, response, next) => {
   try {
-    response.json(await listCatalogExercises({ search: request.query.search, status: request.query.status }));
+    response.json(await listCatalogExercises({ search: request.query.search, status: request.query.status, category: request.query.category }));
   } catch (error) {
     next(error);
   }

@@ -21,6 +21,7 @@ export type MuscleGroup =
   | "hip-flexors"
   | "tibialis"
   | "neck"
+  | "rotator-cuff"
   | "abs";
 
 export interface MuscleAssignment {
@@ -42,6 +43,8 @@ export interface Exercise {
   id: string;
   catalogId?: string;
   name: string;
+  category?: SectionId;
+  categorySource?: "manual" | "rule";
   sets: number | null;
   reps: string | null;
   restSeconds: number | null;
@@ -73,6 +76,9 @@ export interface MuscleFocus {
 export interface CatalogExercise {
   id: string;
   name: string;
+  category?: SectionId;
+  categorySource?: "manual" | "rule";
+  preparation?: { family?: string; general?: boolean; order?: number; reps?: string; minutes?: number };
   normalizedName: string;
   techniqueExplanation: string;
   techniqueSteps: string[];
@@ -105,6 +111,7 @@ export interface WorkoutSection {
   exercises: Exercise[];
   estimatedMinutes: number;
   durationIsEstimated: boolean;
+  generation?: { mode: "automatic" | "manual"; targetCount?: number; signature?: string; version?: number };
 }
 
 export interface WorkoutDay {

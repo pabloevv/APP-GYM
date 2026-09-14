@@ -1,3 +1,5 @@
+import { completeWorkoutSections } from "../utils/exercise-sections.js";
+import { persistGeneratedSections } from "./section.service.js";
 import { inferMuscleAssignment } from "../utils/muscle-inference.js";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -107,6 +109,7 @@ async function syncRelationalState(client, data, userId = null) {
   const planIds = [];
   const dayIds = new Map();
   const occurrenceIds = new Map();
+  const resolvedExercises = new Map();
   for (const plan of data.plans) {
     planIds.push(plan.id);
     const ownedPlan = await client.query(
@@ -137,11 +140,11 @@ async function syncRelationalState(client, data, userId = null) {
       dayIds.set(`${plan.id}:${day.id}`, dayDatabaseId);
       for (const [sectionIndex, section] of day.sections.entries()) {
         const sectionResult = await client.query(
-          `INSERT INTO workout_sections (workout_day_id, section_key, title, position, estimated_minutes, duration_is_estimated)
-           VALUES ($1,$2,$3,$4,$5,$6)
+          `INSERT INTO workout_sections (workout_day_id, section_key, title, position, estimated_minutes, duration_is_estimated, generation)
+           VALUES ($1,$2,$3,$4,$5,$6,$7)
            ON CONFLICT (workout_day_id, section_key) DO UPDATE SET title = EXCLUDED.title, position = EXCLUDED.position,
-             estimated_minutes = EXCLUDED.estimated_minutes, duration_is_estimated = EXCLUDED.duration_is_estimated RETURNING id`,
-          [dayDatabaseId, section.id, section.title, sectionIndex + 1, nonNegativeInteger(section.estimatedMinutes, "La duración de la sección", 0), Boolean(section.durationIsEstimated)],
+             estimated_minutes = EXCLUDED.estimated_minutes, duration_is_estimated = EXCLUDED.duration_is_estimated, generation = EXCLUDED.generation RETURNING id`,
+          [dayDatabaseId, section.id, section.title, sectionIndex + 1, nonNegativeInteger(section.estimatedMinutes, "La duración de la sección", 0), Boolean(section.durationIsEstimated), JSON.stringify(section.generation || {})],
         );
         const sectionId = sectionResult.rows[0].id;
         await client.query(`UPDATE routine_exercises SET position = position +
@@ -149,7 +152,9 @@ async function syncRelationalState(client, data, userId = null) {
           WHERE workout_section_id = $1`, [sectionId, section.exercises.length]);
         const retainedOccurrences = [];
         for (const [exerciseIndex, exercise] of section.exercises.entries()) {
-          const resolved = await resolveExercise(client, exercise.name, exercise, userId);
+          const normalizedName = normaliseExerciseName(exercise.name);
+          const resolved = resolvedExercises.get(normalizedName) || await resolveExercise(client, exercise.name, exercise, userId);
+          resolvedExercises.set(normalizedName, { ...resolved, created: false });
           if (resolved.created) await seedExerciseDetails(client, resolved.id, exercise);
           const occurrenceKey = String(exercise.id || `${resolved.id}-${exerciseIndex + 1}`).slice(0, 180);
           const occurrence = await client.query(
@@ -218,14 +223,41 @@ async function syncRelationalState(client, data, userId = null) {
   }
 }
 
-async function hydrateFromCatalog(data) {
-  const catalog = await listCatalogExercises({ status: "all" });
+async function hydrateFromCatalog(data, suppliedCatalog = null) {
+  const catalog = suppliedCatalog || await listCatalogExercises({ status: "all" });
   const byName = new Map();
+  const byTokens = new Map();
   for (const exercise of catalog) {
-    byName.set(exercise.normalizedName, exercise);
-    for (const alias of exercise.aliases) byName.set(normaliseExerciseName(alias), exercise);
+    const norm = normaliseExerciseName(exercise.normalizedName || exercise.name);
+    const existing = byName.get(norm);
+    if (!existing) {
+      byName.set(norm, exercise);
+    } else {
+      if (!existing.videos?.length && exercise.videos?.length) {
+        byName.set(norm, exercise);
+      } else if (exercise.videos?.length) {
+        const urls = new Set(existing.videos.map((v) => v.url));
+        for (const v of exercise.videos) {
+          if (!urls.has(v.url)) existing.videos.push(v);
+        }
+      }
+    }
+    const tok = norm.split(" ").sort().join(" ");
+    if (tok && (!byTokens.has(tok) || (!byTokens.get(tok).videos?.length && exercise.videos?.length))) {
+      byTokens.set(tok, byName.get(norm) || exercise);
+    }
+    for (const alias of exercise.aliases || []) {
+      const aliasNorm = normaliseExerciseName(alias);
+      if (!byName.has(aliasNorm) || (!byName.get(aliasNorm).videos?.length && exercise.videos?.length)) {
+        byName.set(aliasNorm, exercise);
+      }
+      const aliasTok = aliasNorm.split(" ").sort().join(" ");
+      if (aliasTok && (!byTokens.has(aliasTok) || (!byTokens.get(aliasTok).videos?.length && exercise.videos?.length))) {
+        byTokens.set(aliasTok, exercise);
+      }
+    }
   }
-  return {
+  const hydrated = {
     ...data,
     plans: data.plans.map((plan) => ({
       ...plan,
@@ -233,11 +265,19 @@ async function hydrateFromCatalog(data) {
         const sections = day.sections.map((section) => ({
           ...section,
           exercises: section.exercises.map((occurrence) => {
-            const exercise = byName.get(normaliseExerciseName(occurrence.name));
+            const normName = normaliseExerciseName(occurrence.name);
+            let exercise = byName.get(normName);
+            if (!exercise) {
+              const tok = normName.split(" ").sort().join(" ");
+              exercise = byTokens.get(tok);
+            }
             if (!exercise) return occurrence;
             return {
               ...occurrence,
               catalogId: exercise.id,
+              category: exercise.category,
+              categorySource: exercise.categorySource,
+              preparation: exercise.preparation,
               name: exercise.name,
               material: exercise.material?.length ? exercise.material : (occurrence.material || []),
               materialIsInferred: false,
@@ -258,11 +298,13 @@ async function hydrateFromCatalog(data) {
       }),
     })),
   };
+  return completeWorkoutSections(hydrated, catalog);
 }
 
 async function readPostgresData(userId = null) {
   await ensureSchema();
   const pool = getPool();
+  const catalog = await listCatalogExercises({ status: "all" });
   // The legacy state remains a template for video synchronization, never a shared workspace.
   if (!userId) {
     const existing = await pool.query("SELECT payload FROM app_state WHERE id = 1");
@@ -285,6 +327,12 @@ async function readPostgresData(userId = null) {
       await syncRelationalState(client, data, userId);
       await client.query("INSERT INTO user_app_state (user_id, payload) VALUES ($1,$2::jsonb)", [userId, JSON.stringify(data)]);
     }
+    const prepared = await hydrateFromCatalog(data, catalog);
+    if (JSON.stringify(existing.rows[0]?.payload) !== JSON.stringify(prepared)) {
+      await persistGeneratedSections(client, data, prepared, userId);
+      data = prepared;
+      await client.query("UPDATE user_app_state SET payload=$2::jsonb, updated_at=now() WHERE user_id=$1", [userId, JSON.stringify(data)]);
+    } else { data = prepared; }
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
@@ -292,7 +340,7 @@ async function readPostgresData(userId = null) {
   } finally {
     client.release();
   }
-  return hydrateFromCatalog(data);
+  return data;
 }
 
 export async function readAppData(userId = null) {
@@ -308,9 +356,10 @@ export async function readAppData(userId = null) {
 }
 
 export async function writeAppData(data, userId = null) {
-  const safeData = normalise(data);
+  let safeData = normalise(data);
   if (!postgresEnabled) return writeFileData(safeData);
   await ensureSchema();
+  safeData = await hydrateFromCatalog(safeData);
   const client = await getPool().connect();
   try {
     await client.query("BEGIN");

@@ -9,6 +9,9 @@
     "dev": "node --env-file-if-exists=.env --watch src/server.js",
     "stop": "node --env-file-if-exists=.env scripts/free-port.js",
     "sync-videos": "node --env-file-if-exists=.env scripts/sync-videos.js",
+    "migrate-muscles": "node --env-file-if-exists=.env scripts/migrate-muscles.js",
+    "migrate-sections": "node --env-file-if-exists=.env scripts/migrate-sections.js",
+    "sync-muscle-classifier": "node scripts/sync-muscle-classifier.js",
     "test": "node --test"
   },
   "dependencies": {

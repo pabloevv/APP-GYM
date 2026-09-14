@@ -11,6 +11,13 @@ function tokens(value) {
   return normaliseExerciseName(value).split(" ").filter(Boolean);
 }
 
+const MOVEMENT_KEYWORDS = new Set([
+  "curl", "press", "remo", "sentadilla", "peso", "muerto", "extension",
+  "flexion", "elevacion", "fondos", "dominada", "aperturas", "jalon",
+  "cruces", "patada", "hip", "thrust", "zancada", "abduccion", "aduccion",
+  "encogimiento", "crunch", "plancha", "pullover"
+]);
+
 function folderMatchScore(exerciseName, folderName) {
   const exercise = tokens(exerciseName);
   const folder = tokens(folderName);
@@ -24,14 +31,31 @@ function folderMatchScore(exerciseName, folderName) {
   const common = exercise.filter((token) => folderSet.has(token)).length;
   const exerciseCoverage = common / exerciseSet.size;
   const folderCoverage = common / folderSet.size;
-  const sameMovement = exercise[0] === folder[0];
 
-  if (sameMovement && exerciseCoverage === 1) return 86 + exercise.length / folder.length;
-  if (sameMovement && folderCoverage === 1) return 82 + folder.length / exercise.length;
+  // Exact set match (different order)
+  if (exerciseSet.size === folderSet.size && common === exerciseSet.size) {
+    return 98;
+  }
+
+  const sameMovement =
+    exercise[0] === folder[0] ||
+    exercise.some((token) => folderSet.has(token) && MOVEMENT_KEYWORDS.has(token));
+
   if (!sameMovement) return 0;
 
+  // All tokens of exercise are in folder (folder has extra descriptive info)
+  if (exerciseCoverage === 1) {
+    return 92 + (exercise.length / folder.length) * 5;
+  }
+
+  // All tokens of folder are in exercise (folder is a concise match for the exercise)
+  if (folderCoverage === 1) {
+    return 90 + (folder.length / exercise.length) * 5;
+  }
+
   const dice = (2 * common) / (exerciseSet.size + folderSet.size);
-  if (exerciseCoverage >= 0.75 && dice >= 0.7) return 60 + dice;
+  if (exerciseCoverage >= 0.75 && dice >= 0.65) return 80 + dice * 10;
+  if (folderCoverage >= 0.75 && dice >= 0.65) return 75 + dice * 10;
   return 0;
 }
 
@@ -282,8 +306,15 @@ export async function syncDriveVideos(options = {}) {
       horizontalFolderId: options.horizontalFolderId || process.env.HORIZONTAL_FOLDER_ID,
       verticalFolderId: options.verticalFolderId || process.env.VERTICAL_FOLDER_ID,
     }));
-  const appData = options.data || (await readAppData());
+  const appData = options.data || (await readAppData(options.userId));
   const result = await applyDriveVideos(appData, catalog);
-  await writeAppData(result.data);
+  await writeAppData(result.data, options.userId);
+  if (options.userId) {
+    try {
+      await writeAppData(result.data, null);
+    } catch {
+      // Non-critical fallback
+    }
+  }
   return { ...result, catalog };
 }
