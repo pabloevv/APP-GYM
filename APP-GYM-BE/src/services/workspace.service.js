@@ -308,8 +308,15 @@ async function readPostgresData(userId = null) {
   // The legacy state remains a template for video synchronization, never a shared workspace.
   if (!userId) {
     const existing = await pool.query("SELECT payload FROM app_state WHERE id = 1");
-    return hydrateFromCatalog(existing.rows[0] ? normalise(existing.rows[0].payload) : await readSeedData());
+    return hydrateFromCatalog(existing.rows[0] ? normalise(existing.rows[0].payload) : await readSeedData(), catalog);
   }
+  // Existing workspaces are read-only: MVCC serves the last committed data even
+  // while a save or Drive import is in progress. Projection is persisted on save.
+  const saved = await pool.query(
+    `SELECT s.payload FROM user_app_state s
+     WHERE s.user_id = $1 AND EXISTS (SELECT 1 FROM user_preferences p WHERE p.user_id = s.user_id)`, [userId],
+  );
+  if (saved.rows[0]) return hydrateFromCatalog(normalise(saved.rows[0].payload), catalog);
   const client = await pool.connect();
   let data;
   try {

@@ -55,7 +55,7 @@ services:
       VERTICAL_FOLDER_ID: ${VERTICAL_FOLDER_ID:-1guoZ-uIDa5UgMZ_oUuyQal2xhHlIJqn1}
       # Permite acceso desde cualquier IP, puerto o dominio (no solo localhost)
       CORS_ORIGINS: ${CORS_ORIGINS:-*}
-      SYNC_VIDEOS_ON_START: ${SYNC_VIDEOS_ON_START:-true}
+      SYNC_VIDEOS_ON_START: ${SYNC_VIDEOS_ON_START:-false}
     expose:
       - "3001"
     depends_on:

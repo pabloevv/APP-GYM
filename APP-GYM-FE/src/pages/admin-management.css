@@ -13,3 +13,4 @@
 .management-status.approved { color: #175a37; background: #e4f4e9; }
 .management-status.pending { color: #784c09; background: #fff1d6; }
 @media (max-width: 600px) { .management-user { align-items: stretch; flex-direction: column; } .management-user .management-status { align-self: flex-start; } }
+.management-shell { width: min(1200px, 100%); margin: 0 auto; padding: 24px 16px; }

@@ -396,74 +396,78 @@ export async function importDriveCatalog(entries) {
   if (!postgresEnabled || !entries.length) return { folders: 0, videos: 0, created: 0 };
   await ensureSchema();
   const client = await getPool().connect();
-  let created = 0;
-  let videoCount = 0;
-  let folderCount = 0;
   try {
     await client.query("BEGIN");
     const run = await client.query("INSERT INTO drive_sync_runs DEFAULT VALUES RETURNING id");
     const runId = run.rows[0].id;
-    for (const entry of entries) {
-      try {
-        await client.query("SAVEPOINT entry_sp");
-        const resolved = await resolveExercise(client, entry.folderName);
-        if (resolved.created) created += 1;
-        const folder = await client.query(
-          `INSERT INTO drive_folders
-             (drive_folder_id, root_folder_id, folder_name, normalized_name, orientation,
-              exercise_id, web_url, last_synced_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, now())
-           ON CONFLICT (drive_folder_id, orientation) DO UPDATE SET
-             root_folder_id = EXCLUDED.root_folder_id, folder_name = EXCLUDED.folder_name,
-             normalized_name = EXCLUDED.normalized_name, exercise_id = EXCLUDED.exercise_id,
-             web_url = EXCLUDED.web_url, last_synced_at = now()
-           RETURNING id`,
-          [
-            entry.folderId,
-            entry.rootFolderId,
-            entry.folderName,
-            resolved.normalizedName,
-            entry.orientation,
-            resolved.id,
-            `https://drive.google.com/drive/folders/${entry.folderId}`,
-          ],
-        );
-        folderCount += 1;
-        for (const video of entry.videos) {
-          videoCount += 1;
-          await client.query(
-            `INSERT INTO exercise_videos
-               (exercise_id, drive_folder_ref, drive_file_id, label, orientation, source, url)
-             VALUES ($1, $2, $3, $4, $5, 'drive', $6)
-             ON CONFLICT (drive_file_id) WHERE drive_file_id IS NOT NULL
-             DO UPDATE SET exercise_id = COALESCE(exercise_videos.exercise_id, EXCLUDED.exercise_id),
-                           drive_folder_ref = EXCLUDED.drive_folder_ref,
-                           label = EXCLUDED.label, orientation = EXCLUDED.orientation,
-                           url = EXCLUDED.url, is_active = true, updated_at = now()`,
-            [
-              resolved.id,
-              folder.rows[0].id,
-              video.fileId,
-              String(video.label || "Frontal").slice(0, 80),
-              entry.orientation,
-              video.url,
-            ],
-          );
-        }
-        await client.query("RELEASE SAVEPOINT entry_sp");
-      } catch (entryError) {
-        await client.query("ROLLBACK TO SAVEPOINT entry_sp");
-        console.warn(`Error al sincronizar carpeta de Drive "${entry.folderName}":`, entryError.message);
-      }
+    const uniqueNames = [...new Map(entries.map((entry) => {
+      const normalizedName = normaliseExerciseName(entry.folderName);
+      return [normalizedName, { name: entry.folderName, normalizedName }];
+    })).values()];
+    const existing = await client.query(
+      `SELECT e.id, e.canonical_name, e.normalized_name,
+              COALESCE(array_agg(a.normalized_alias) FILTER (WHERE a.normalized_alias IS NOT NULL), '{}') aliases
+         FROM exercises e LEFT JOIN exercise_aliases a ON a.exercise_id=e.id GROUP BY e.id`,
+    );
+    const exerciseIds = new Map();
+    const tokenIds = new Map();
+    for (const row of existing.rows) {
+      exerciseIds.set(row.normalized_name, row.id);
+      tokenIds.set(normaliseExerciseName(row.canonical_name).split(" ").sort().join(" "), row.id);
+      for (const alias of row.aliases) exerciseIds.set(alias, row.id);
     }
+    let created = 0;
+    for (const item of uniqueNames) {
+      let id = exerciseIds.get(item.normalizedName) || tokenIds.get(item.normalizedName.split(" ").sort().join(" "));
+      if (!id) {
+        const resolved = await resolveExercise(client, item.name);
+        id = resolved.id;
+        if (resolved.created) created += 1;
+      }
+      exerciseIds.set(item.normalizedName, id);
+    }
+    const folders = entries.map((entry) => ({
+      folderId: entry.folderId, rootFolderId: entry.rootFolderId, folderName: entry.folderName,
+      normalizedName: normaliseExerciseName(entry.folderName), orientation: entry.orientation,
+      exerciseId: exerciseIds.get(normaliseExerciseName(entry.folderName)),
+      webUrl: `https://drive.google.com/drive/folders/${entry.folderId}`,
+    }));
+    await client.query(
+      `INSERT INTO drive_folders (drive_folder_id,root_folder_id,folder_name,normalized_name,orientation,exercise_id,web_url,last_synced_at)
+       SELECT "folderId","rootFolderId","folderName","normalizedName",orientation,"exerciseId","webUrl",now()
+       FROM jsonb_to_recordset($1::jsonb) AS x("folderId" text,"rootFolderId" text,"folderName" text,"normalizedName" text,orientation text,"exerciseId" uuid,"webUrl" text)
+       ON CONFLICT (drive_folder_id,orientation) DO UPDATE SET root_folder_id=EXCLUDED.root_folder_id,
+         folder_name=EXCLUDED.folder_name,normalized_name=EXCLUDED.normalized_name,exercise_id=EXCLUDED.exercise_id,
+         web_url=EXCLUDED.web_url,last_synced_at=now()`, [JSON.stringify(folders)],
+    );
+    const videos = [...new Map(entries.flatMap((entry) => entry.videos.map((video) => [video.fileId, {
+      fileId: video.fileId, folderId: entry.folderId, orientation: entry.orientation,
+      label: String(video.label || "Frontal").slice(0, 80), url: video.url,
+    }]))).values()];
+    if (videos.length) await client.query(
+      `INSERT INTO exercise_videos (exercise_id,drive_folder_ref,drive_file_id,label,orientation,source,url)
+       SELECT f.exercise_id,f.id,x."fileId",x.label,x.orientation,'drive',x.url
+       FROM jsonb_to_recordset($1::jsonb) AS x("fileId" text,"folderId" text,orientation text,label text,url text)
+       JOIN drive_folders f ON f.drive_folder_id=x."folderId" AND f.orientation=x.orientation
+       ON CONFLICT (drive_file_id) WHERE drive_file_id IS NOT NULL DO UPDATE SET
+         exercise_id=EXCLUDED.exercise_id,drive_folder_ref=EXCLUDED.drive_folder_ref,label=EXCLUDED.label,
+         orientation=EXCLUDED.orientation,url=EXCLUDED.url,is_active=true,updated_at=now()`, [JSON.stringify(videos)],
+    );
+    // Drive can temporarily omit accessible files from parent-list queries.
+    // Keep prior videos active; explicit catalog editing controls removal.
     await client.query(
       `UPDATE drive_sync_runs SET finished_at = now(), folders_found = $2,
               videos_found = $3, exercises_created = $4, status = 'completed'
         WHERE id = $1`,
-      [runId, folderCount, videoCount, created],
+      [runId, folders.length, videos.length, created],
+    );
+    const activeVideos = await client.query(
+      `SELECT count(*)::int AS count FROM exercise_videos v JOIN drive_folders f ON f.id=v.drive_folder_ref
+       WHERE v.source='drive' AND v.is_active AND f.root_folder_id=ANY($1::text[])`,
+      [[...new Set(entries.map((entry) => entry.rootFolderId))]],
     );
     await client.query("COMMIT");
-    return { folders: folderCount, videos: videoCount, created };
+    return { folders: folders.length, videos: activeVideos.rows[0].count, discoveredVideos: videos.length, created };
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;

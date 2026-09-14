@@ -102,16 +102,16 @@ async function listRootFolders(folderId, apiKey) {
 }
 
 async function listVideosInFolders(folders, apiKey) {
-  const files = [];
-  for (let index = 0; index < folders.length; index += QUERY_BATCH_SIZE) {
-    const batch = folders.slice(index, index + QUERY_BATCH_SIZE);
+  const batches = [];
+  for (let index = 0; index < folders.length; index += QUERY_BATCH_SIZE) batches.push(folders.slice(index, index + QUERY_BATCH_SIZE));
+  const results = await Promise.all(batches.map(async (batch) => {
     const parentQuery = batch.map(({ id }) => `'${id}' in parents`).join(" or ");
     try {
       const matches = await driveList(
         apiKey,
         `(${parentQuery}) and trashed=false and mimeType != '${DRIVE_FOLDER_MIME}'`,
       );
-      files.push(...matches.filter((file) => file.mimeType?.startsWith(VIDEO_MIME_PREFIX)));
+      return matches.filter((file) => file.mimeType?.startsWith(VIDEO_MIME_PREFIX));
     } catch (batchError) {
       // Algunas carpetas públicas de "Mi unidad" rechazan consultas multi-padre.
       // En ese caso se conservan las peticiones concurrentes, pero una por carpeta.
@@ -123,17 +123,19 @@ async function listVideosInFolders(folders, apiKey) {
           ),
         ),
       );
+      const recovered = [];
       individual.forEach((result, childIndex) => {
         if (result.status === "fulfilled") {
-          files.push(...result.value.filter((file) => file.mimeType?.startsWith(VIDEO_MIME_PREFIX)));
+          recovered.push(...result.value.filter((file) => file.mimeType?.startsWith(VIDEO_MIME_PREFIX)));
         } else {
           console.warn(`No se pudo leer la subcarpeta «${batch[childIndex].name}»: ${result.reason.message}`);
         }
       });
       if (individual.every(({ status }) => status === "rejected")) throw batchError;
+      return recovered;
     }
-  }
-  return files;
+  }));
+  return results.flat();
 }
 
 function titleCase(value) {
@@ -198,17 +200,14 @@ export async function loadDriveVideoCatalog({ apiKey, horizontalFolderId, vertic
     ["landscape", horizontalFolderId],
     ["portrait", verticalFolderId],
   ].filter(([, folderId]) => Boolean(folderId));
-  const roots = {};
-  const rootIds = {};
-  const files = {};
-  for (const [orientation, folderId] of sources) {
-    roots[orientation] = await listRootFolders(folderId, apiKey);
-    rootIds[orientation] = folderId;
-    const grouped = groupByParent(await listVideosInFolders(roots[orientation], apiKey));
-    files[orientation] = new Map(
-      roots[orientation].map((folder) => [folder.id, grouped.get(folder.id) || []]),
-    );
-  }
+  const loaded = await Promise.all(sources.map(async ([orientation, folderId]) => {
+    const folders = await listRootFolders(folderId, apiKey);
+    const grouped = groupByParent(await listVideosInFolders(folders, apiKey));
+    return [orientation, folderId, folders, new Map(folders.map((folder) => [folder.id, grouped.get(folder.id) || []]))];
+  }));
+  const roots = Object.fromEntries(loaded.map(([orientation, , folders]) => [orientation, folders]));
+  const rootIds = Object.fromEntries(loaded.map(([orientation, folderId]) => [orientation, folderId]));
+  const files = Object.fromEntries(loaded.map(([orientation, , , grouped]) => [orientation, grouped]));
   return { apiKey, roots, rootIds, files };
 }
 
@@ -306,15 +305,10 @@ export async function syncDriveVideos(options = {}) {
       horizontalFolderId: options.horizontalFolderId || process.env.HORIZONTAL_FOLDER_ID,
       verticalFolderId: options.verticalFolderId || process.env.VERTICAL_FOLDER_ID,
     }));
+  const { importDriveCatalog } = await import("./catalog.service.js");
+  const database = await importDriveCatalog(flattenDriveCatalog(catalog));
   const appData = options.data || (await readAppData(options.userId));
   const result = await applyDriveVideos(appData, catalog);
-  await writeAppData(result.data, options.userId);
-  if (options.userId) {
-    try {
-      await writeAppData(result.data, null);
-    } catch {
-      // Non-critical fallback
-    }
-  }
-  return { ...result, catalog };
+  if (options.persistWorkspace) await writeAppData(result.data, options.userId);
+  return { ...result, catalog, database };
 }

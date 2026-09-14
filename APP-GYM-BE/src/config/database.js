@@ -18,6 +18,8 @@ export function getPool() {
       max: Number(process.env.PGPOOL_MAX || 5),
       idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 5_000,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10_000,
       application_name: "pulso-training-api",
       ssl: process.env.PGSSL === "require" ? { rejectUnauthorized: false } : undefined,
     });
@@ -29,7 +31,16 @@ export function getPool() {
 export async function ensureSchema() {
   if (!postgresEnabled) return;
   if (!schemaPromise) {
-    schemaPromise = readFile(join(directory, "..", "..", "db", "schema.sql"), "utf8")
+    schemaPromise = (async () => {
+      // Applied migrations are immutable. Normal starts must not rerun DDL,
+      // catalog backfills or take table locks while users are signing in.
+      try {
+        const applied = await getPool().query("SELECT count(*)::int AS count FROM schema_migrations WHERE version BETWEEN 1 AND 8");
+        if (applied.rows[0].count === 8) return;
+      } catch (error) {
+        if (error.code !== "42P01") throw error;
+      }
+      await readFile(join(directory, "..", "..", "db", "schema.sql"), "utf8")
       .then((sql) => getPool().query(sql))
       .then(async () => getPool().query(await readFile(join(directory, "..", "..", "db", "user-access.sql"), "utf8")))
       .then(async () => {
@@ -37,8 +48,8 @@ export async function ensureSchema() {
         await initializeMuscleData(getPool());
         const { initializeExerciseSections } = await import("../services/section.service.js");
         await initializeExerciseSections(getPool());
-      })
-      .catch((error) => {
+      });
+    })().catch((error) => {
         schemaPromise = undefined;
         throw error;
       });

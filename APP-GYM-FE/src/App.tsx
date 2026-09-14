@@ -110,18 +110,27 @@ function App() {
     void fetchAuthStatus()
       .then((status) => {
         setSession(status);
-        if (status.user) return loadWorkspace(status.user);
       })
       .catch((cause) => setStorageError(cause instanceof Error ? cause.message : "No se pudieron cargar los datos."));
   }, []);
 
-  async function loadWorkspace(user: SessionUser) {
-    // La primera lectura importa el plan legado y crea sus ejercicios; después se consulta el catálogo.
+  useEffect(() => {
+    if (!session?.user || page === "management") return;
+    let cancelled = false;
+    setStorageError("");
+    void Promise.all([
+      storedData ? Promise.resolve() : loadWorkspace(() => !cancelled),
+      catalog.length ? Promise.resolve() : fetchAdminCatalog().then((exercises) => { if (!cancelled) setCatalog(exercises); }),
+    ]).catch((cause) => {
+      if (!cancelled) setStorageError(cause instanceof Error ? cause.message : "No se pudieron cargar los datos.");
+    });
+    return () => { cancelled = true; };
+  }, [session?.user, page === "management"]);
+
+  async function loadWorkspace(isCurrent: () => boolean) {
     const loaded = await fetchAppData();
-    const exercises = await fetchAdminCatalog();
-    setSession({ setupRequired: false, user });
+    if (!isCurrent()) return;
     setData(loaded);
-    setCatalog(exercises);
     setStorageError("");
     const activePlan = loaded.plans.find((plan) => plan.id === loaded.activePlanId) || loaded.plans[0];
     const requestedDay = readRoute().day;
@@ -132,11 +141,21 @@ function App() {
     );
   }
 
-  if (!session) return <main className="app-shell"><p className="storage-error">{storageError || "Comprobando acceso…"}</p></main>;
-  if (!session.user) return <AuthScreen status={session} onAuthenticated={loadWorkspace} />;
+  if (!session) return <main className="app-shell"><p className="storage-error">{storageError || "Comprobando acceso…"}{storageError && <button className="secondary-button" onClick={() => window.location.reload()}>Reintentar</button>}</p></main>;
+  if (!session.user) return <AuthScreen status={session} onAuthenticated={(user: SessionUser) => setSession({ setupRequired: false, user })} />;
+
+  // Administration needs only authentication and its own user list, never a routine.
+  if (page === "management") return <main className="management-shell">
+    <nav className="management-heading" aria-label="Administración">
+      <button className="secondary-button" onClick={() => navigate("plan")}>Volver a mi plan</button>
+      <button className="secondary-button" disabled={signingOut} onClick={() => void signOut()}>Cerrar sesión</button>
+    </nav>
+    {session.user.role === "admin" ? <AdminManagementPage currentUserId={session.user.id} />
+      : <section><h1>Acceso restringido</h1><p>Solo los administradores pueden gestionar usuarios.</p></section>}
+  </main>;
 
   if (!storedData) {
-    return <main className="app-shell"><p className="storage-error">{storageError || "Cargando tus rutinas…"}</p></main>;
+    return <main className="app-shell"><p className="storage-error">{storageError || "Cargando tus rutinas…"}{storageError && <button className="secondary-button" onClick={() => window.location.reload()}>Reintentar</button>}</p></main>;
   }
   const data = storedData;
   const currentUser = session.user;
@@ -1143,9 +1162,6 @@ function App() {
           {page === "profile" && (
             <ProfilePage currentUser={currentUser} onNotify={notify} />
           )}
-          {page === "management" && (currentUser.role === "admin"
-            ? <AdminManagementPage currentUserId={currentUser.id} />
-            : <section><h1>Acceso restringido</h1><p>Solo los administradores pueden gestionar usuarios.</p><button className="primary-button" onClick={() => navigate("plan")}>Volver a mi plan</button></section>)}
           <footer className="page-footer">
             <span>
               <Activity size={15} /> pulso. <span>Tu ritmo. Tu progreso.</span>

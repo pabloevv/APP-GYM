@@ -25,9 +25,31 @@ function getApiBaseUrl(): string {
 
 const apiUrl = getApiBaseUrl();
 let pendingSave: Promise<unknown> = Promise.resolve();
+const pendingReads = new Map<string, Promise<unknown>>();
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(`${apiUrl}${path}`, { ...options, credentials: "include" });
+  if (!options?.method || options.method === "GET") {
+    let pending = pendingReads.get(path);
+    if (!pending) {
+      pending = performRequest<T>(path, { ...options, signal: options?.signal || AbortSignal.timeout(12_000) })
+        .finally(() => pendingReads.delete(path));
+      pendingReads.set(path, pending);
+    }
+    return pending.then((value) => structuredClone(value)) as Promise<T>;
+  }
+  return performRequest<T>(path, options);
+}
+
+async function performRequest<T>(path: string, options?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${apiUrl}${path}`, { ...options, credentials: "include" });
+  } catch (cause) {
+    if (cause instanceof Error && ["TimeoutError", "AbortError"].includes(cause.name)) {
+      throw new Error("El servidor tardó demasiado. Reintenta la conexión.");
+    }
+    throw cause;
+  }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw new Error(body.error || "No se pudo comunicar con el servidor.");

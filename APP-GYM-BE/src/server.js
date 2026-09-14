@@ -4,9 +4,8 @@ import { Readable } from "node:stream";
 import { authStatus, login, logout, register, requireAdmin, requireAuth, setupAdmin } from "./services/auth.service.js";
 import { createCatalogExercise, importDriveCatalog, listCatalogExercises, updateCatalogExercise } from "./services/catalog.service.js";
 import { checkDataStore, closeDataStore, readAppData, writeAppData } from "./services/workspace.service.js";
-import { applyDriveVideos, flattenDriveCatalog, loadDriveVideoCatalog, syncDriveVideos } from "./services/video-sync.service.js";
+import { applyDriveVideos, flattenDriveCatalog, loadDriveVideoCatalog } from "./services/video-sync.service.js";
 import { addInjury, deleteInjury, getUserProfile, saveUserProfile, updateInjury } from "./services/profile.service.js";
-import { getPool, postgresEnabled } from "./config/database.js";
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
@@ -151,30 +150,9 @@ app.post(`${apiPrefix}/videos/sync`, requireAuth, requireAdmin, async (request, 
       verticalFolderId: process.env.VERTICAL_FOLDER_ID,
     });
     const database = await importDriveCatalog(flattenDriveCatalog(driveCatalog));
-    const result = await syncDriveVideos({ catalog: driveCatalog, userId: request.user.id });
-
-    if (postgresEnabled) {
-      try {
-        const pool = getPool();
-        const otherUsers = await pool.query(
-          "SELECT user_id, payload FROM user_app_state WHERE user_id <> $1",
-          [request.user.id],
-        );
-        for (const row of otherUsers.rows) {
-          try {
-            const userUpdated = await applyDriveVideos(row.payload, driveCatalog);
-            await pool.query(
-              "UPDATE user_app_state SET payload = $2::jsonb, updated_at = now() WHERE user_id = $1",
-              [row.user_id, JSON.stringify(userUpdated.data)],
-            );
-          } catch (userError) {
-            console.warn(`No se pudieron sincronizar vídeos para el usuario ${row.user_id}:`, userError.message);
-          }
-        }
-      } catch (dbError) {
-        console.warn("No se pudieron actualizar los workspaces adicionales:", dbError.message);
-      }
-    }
+    // Workspaces hydrate from catalog on read. Rewriting every routine here caused
+    // long table locks and login timeouts without adding durable information.
+    const result = await applyDriveVideos(await readAppData(request.user.id), driveCatalog);
 
     response.json({ ...result.report, database });
   } catch (error) {
@@ -322,7 +300,7 @@ server.on("error", (error) => {
 });
 server.on("close", () => console.log("API detenida."));
 
-if (driveConfigured && process.env.SYNC_VIDEOS_ON_START !== "false") {
+if (driveConfigured && process.env.SYNC_VIDEOS_ON_START === "true") {
   void (async () => {
     try {
       driveCatalog = await loadDriveVideoCatalog({
@@ -331,7 +309,7 @@ if (driveConfigured && process.env.SYNC_VIDEOS_ON_START !== "false") {
         verticalFolderId: process.env.VERTICAL_FOLDER_ID,
       });
       const database = await importDriveCatalog(flattenDriveCatalog(driveCatalog));
-      const result = await syncDriveVideos({ catalog: driveCatalog });
+      const result = await applyDriveVideos(await readAppData(), driveCatalog);
       console.log(
         `Drive sincronizado: ${database.folders} carpetas, ${database.videos} vídeos y ${result.report.matchedExercises}/${result.report.uniqueExercises} ejercicios del plan.`,
       );
