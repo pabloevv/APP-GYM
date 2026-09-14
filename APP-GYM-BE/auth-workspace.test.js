@@ -13,9 +13,10 @@ test("registration, sessions, private workspaces and legacy migration", { skip: 
   url.pathname = `/${databaseName}`;
   process.env.DATABASE_URL = url.toString();
   process.env.ADMIN_SETUP_TOKEN = "initial-test-code";
-  const auth = await import("./auth.js");
-  const store = await import("./data-store.js");
-  const db = await import("./database.js");
+  const auth = await import("./src/services/auth.service.js");
+  const store = await import("./src/services/workspace.service.js");
+  const db = await import("./src/config/database.js");
+  const management = await import("./src/services/user-management.service.js");
   const request = { headers: {}, ip: "127.0.0.1" };
   function sessionResponse() {
     return {
@@ -46,9 +47,12 @@ test("registration, sessions, private workspaces and legacy migration", { skip: 
       await assert.rejects(auth.register(request, sessionResponse(), { ...account, username: "invalid space" }), /usuario/);
       await assert.rejects(auth.register(request, sessionResponse(), { ...account, password: "short" }), /contraseña/);
       const response = sessionResponse();
-      luis = await auth.register(request, response, { fullName: "Luis Méndez", username: "luis_test", password: account.password, role: "admin" });
-      assert.equal(luis.role, "member");
-      assert.ok(response.token);
+      assert.deepEqual(await auth.register(request, response, { fullName: "Luis Méndez", username: "luis_test", password: account.password, role: "admin" }), { pendingApproval: true });
+      luis = (await management.listUsers()).find((user) => user.username === "luis_test");
+      assert.equal(luis.role, "user");
+      assert.equal(response.token, "");
+      await management.updateUserAccess(ana.id, luis.id, { role: "user", isActive: true });
+      await auth.login(request, response, { username: "luis_test", password: account.password });
       assert.equal((await auth.getRequestUser({ headers: { cookie: `pulso_session=${response.token}` } })).id, luis.id);
     });
     await t.test("login persists a session and logout invalidates it", async () => {
@@ -76,7 +80,9 @@ test("registration, sessions, private workspaces and legacy migration", { skip: 
       assert.equal((await db.getPool().query("SELECT count(*)::int AS count FROM plans WHERE owner_id = $1", [ana.id])).rows[0].count, 1);
     });
     await t.test("variable exercise counts and series survive saving, reordering and relational projection", async () => {
-      const owner = await auth.register(request, sessionResponse(), { fullName: "Marta Solano", username: "marta_test", password: account.password });
+      await auth.register(request, sessionResponse(), { fullName: "Marta Solano", username: "marta_test", password: account.password });
+      const owner = (await management.listUsers()).find((user) => user.username === "marta_test");
+      await management.updateUserAccess(ana.id, owner.id, { role: "user", isActive: true });
       const data = await store.readAppData(owner.id);
       const plan = data.plans[0];
       const sampleDay = structuredClone(plan.days[0]);

@@ -51,6 +51,7 @@ import { ExerciseThumb } from "./components/exercises/ExerciseThumb";
 import { ReorderExercisesModal } from "./components/exercises/ReorderExercisesModal";
 import { FullPlanEditor } from "./components/plans/FullPlanEditor";
 import { AuthScreen } from "./components/auth/AuthScreen";
+import { AdminManagementPage } from "./pages/AdminManagementPage";
 import { ExerciseCatalogAdmin } from "./components/exercises/ExerciseCatalogAdmin";
 import { ProgressPage } from "./pages/ProgressPage";
 import { StrengthProgressPage } from "./pages/StrengthProgressPage";
@@ -403,6 +404,7 @@ function App() {
     { id: "progress" as const, title: "Mi progreso", shortTitle: "Progreso", icon: BarChart3 },
     { id: "strength" as const, title: "Progreso de pesos", shortTitle: "Pesos", icon: TrendingUp },
     ...(currentUser.role === "admin" ? [{ id: "exercises" as const, title: "Ejercicios", shortTitle: "Ejercicios", icon: BookOpenCheck }] : []),
+    ...(currentUser.role === "admin" ? [{ id: "management" as const, title: "Usuarios", shortTitle: "Usuarios", icon: ListChecks }] : []),
   ];
   return (
     <div className="app-shell">
@@ -1129,11 +1131,21 @@ function App() {
             />
           )}
           {page === "exercises" && currentUser.role === "admin" && (
-            <ExerciseCatalogAdmin onBack={() => navigate("library")} />
+            <ExerciseCatalogAdmin
+              onBack={() => navigate("library")}
+              onSyncComplete={async () => {
+                const [loaded, exercises] = await Promise.all([fetchAppData(), fetchAdminCatalog()]);
+                setData(loaded);
+                setCatalog(exercises);
+              }}
+            />
           )}
           {page === "profile" && (
             <ProfilePage currentUser={currentUser} onNotify={notify} />
           )}
+          {page === "management" && (currentUser.role === "admin"
+            ? <AdminManagementPage currentUserId={currentUser.id} />
+            : <section><h1>Acceso restringido</h1><p>Solo los administradores pueden gestionar usuarios.</p><button className="primary-button" onClick={() => navigate("plan")}>Volver a mi plan</button></section>)}
           <footer className="page-footer">
             <span>
               <Activity size={15} /> pulso. <span>Tu ritmo. Tu progreso.</span>

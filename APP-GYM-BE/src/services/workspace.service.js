@@ -226,9 +226,36 @@ async function syncRelationalState(client, data, userId = null) {
 async function hydrateFromCatalog(data, suppliedCatalog = null) {
   const catalog = suppliedCatalog || await listCatalogExercises({ status: "all" });
   const byName = new Map();
+  const byTokens = new Map();
   for (const exercise of catalog) {
-    byName.set(exercise.normalizedName, exercise);
-    for (const alias of exercise.aliases) byName.set(normaliseExerciseName(alias), exercise);
+    const norm = normaliseExerciseName(exercise.normalizedName || exercise.name);
+    const existing = byName.get(norm);
+    if (!existing) {
+      byName.set(norm, exercise);
+    } else {
+      if (!existing.videos?.length && exercise.videos?.length) {
+        byName.set(norm, exercise);
+      } else if (exercise.videos?.length) {
+        const urls = new Set(existing.videos.map((v) => v.url));
+        for (const v of exercise.videos) {
+          if (!urls.has(v.url)) existing.videos.push(v);
+        }
+      }
+    }
+    const tok = norm.split(" ").sort().join(" ");
+    if (tok && (!byTokens.has(tok) || (!byTokens.get(tok).videos?.length && exercise.videos?.length))) {
+      byTokens.set(tok, byName.get(norm) || exercise);
+    }
+    for (const alias of exercise.aliases || []) {
+      const aliasNorm = normaliseExerciseName(alias);
+      if (!byName.has(aliasNorm) || (!byName.get(aliasNorm).videos?.length && exercise.videos?.length)) {
+        byName.set(aliasNorm, exercise);
+      }
+      const aliasTok = aliasNorm.split(" ").sort().join(" ");
+      if (aliasTok && (!byTokens.has(aliasTok) || (!byTokens.get(aliasTok).videos?.length && exercise.videos?.length))) {
+        byTokens.set(aliasTok, exercise);
+      }
+    }
   }
   const hydrated = {
     ...data,
@@ -238,7 +265,12 @@ async function hydrateFromCatalog(data, suppliedCatalog = null) {
         const sections = day.sections.map((section) => ({
           ...section,
           exercises: section.exercises.map((occurrence) => {
-            const exercise = byName.get(normaliseExerciseName(occurrence.name));
+            const normName = normaliseExerciseName(occurrence.name);
+            let exercise = byName.get(normName);
+            if (!exercise) {
+              const tok = normName.split(" ").sort().join(" ");
+              exercise = byTokens.get(tok);
+            }
             if (!exercise) return occurrence;
             return {
               ...occurrence,

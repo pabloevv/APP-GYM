@@ -5,6 +5,7 @@ import { login, register, setupAdmin } from "../../services/api.service";
 
 export function AuthScreen({ status, onAuthenticated }: { status: AuthStatus; onAuthenticated: (user: SessionUser) => void | Promise<void> }) {
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"register" | "login">("register");
   const creating = mode === "register";
@@ -29,7 +30,12 @@ export function AuthScreen({ status, onAuthenticated }: { status: AuthStatus; on
             username: String(values.get("username") || ""),
             password: String(values.get("password") || ""),
           });
-      await onAuthenticated(result.user);
+      if ("pendingApproval" in result) {
+        setNotice("Cuenta creada. Un administrador debe agregarte a la whitelist antes de que puedas ingresar.");
+        setMode("login");
+      } else {
+        await onAuthenticated(result.user);
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo completar el acceso.");
     } finally {
@@ -43,7 +49,8 @@ export function AuthScreen({ status, onAuthenticated }: { status: AuthStatus; on
         <span className="brand-symbol"><Activity size={28} strokeWidth={2.8} /></span>
         <div className="eyebrow">PULSO TRAINING</div>
         <h1>{creating ? "Crea tu cuenta" : "Bienvenido de nuevo"}</h1>
-        <p>{creating ? "Organiza tus rutinas y guarda tu progreso en tu propio espacio." : "Entra para continuar tu entrenamiento."}</p>
+        <p>{creating ? "Crea tu cuenta y espera la aprobación de un administrador para acceder." : "Entra para continuar tu entrenamiento."}</p>
+        {notice && <p role="status">{notice}</p>}
         <form key={mode} onSubmit={submit} aria-busy={busy}>
           {creating && (
             <label className="field">Nombre completo

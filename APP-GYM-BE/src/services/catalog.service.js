@@ -42,6 +42,24 @@ export async function resolveExercise(client, name, defaults = {}, createdBy = n
   let exerciseId = existing.rows[0]?.id;
   let created = false;
   if (!exerciseId) {
+    const allExercises = await client.query(
+      `SELECT id, canonical_name, normalized_name FROM exercises`,
+    );
+    const targetTokens = normalizedName.split(" ").sort().join(" ");
+    for (const row of allExercises.rows) {
+      const rowNorm = normaliseExerciseName(row.canonical_name);
+      if (rowNorm === normalizedName || rowNorm.split(" ").sort().join(" ") === targetTokens) {
+        exerciseId = row.id;
+        try {
+          await client.query(`UPDATE exercises SET normalized_name = $1, updated_at = now() WHERE id = $2`, [normalizedName, exerciseId]);
+        } catch {
+          // Si ya existe otro registro con ese normalized_name, conservamos el id hallado
+        }
+        break;
+      }
+    }
+  }
+  if (!exerciseId) {
     const inserted = await client.query(
       `INSERT INTO exercises
          (canonical_name, normalized_name, default_material, estimated_minutes, created_by)

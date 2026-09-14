@@ -35,3 +35,39 @@ test("no enlaza movimientos distintos solo por compartir palabras", () => {
     ["4"],
   );
 });
+
+test("sincroniza CURL DE BÍCEPS POLEA AGARRE MARTILLO con carpetas de Drive", () => {
+  assert.equal(
+    normaliseExerciseName("CURL DE BÍCEPS POLEA AGARRE MARTILLO"),
+    "curl biceps polea martillo",
+  );
+  assert.equal(
+    normaliseExerciseName("CURL DE BÍCEPS POLEA MARTILLO"),
+    "curl biceps polea martillo",
+  );
+  assert.equal(
+    normaliseExerciseName("Curl bicep polea agarre neutro"),
+    "curl biceps polea neutro",
+  );
+
+  const curlFolders = [
+    { id: "10", name: "CURL DE BÍCEPS POLEA MARTILLO" },
+    { id: "11", name: "CURL MARTILLO POLEA" },
+    { id: "12", name: "PRESS BANCA MANCUERNAS" },
+  ];
+
+  assert.deepEqual(
+    matchExerciseFolders("CURL DE BÍCEPS POLEA AGARRE MARTILLO", curlFolders).map(({ id }) => id),
+    ["10"],
+  );
+
+  // También enlaza con alta confianza cuando la carpeta es más concisa
+  const conciseFolders = [
+    { id: "11", name: "CURL MARTILLO POLEA" },
+    { id: "12", name: "PRESS BANCA MANCUERNAS" },
+  ];
+  assert.deepEqual(
+    matchExerciseFolders("CURL DE BÍCEPS POLEA AGARRE MARTILLO", conciseFolders).map(({ id }) => id),
+    ["11"],
+  );
+});

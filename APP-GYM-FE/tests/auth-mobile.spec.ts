@@ -2,10 +2,10 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 const defaultPlan = JSON.parse(readFileSync(new URL("../../APP-GYM-BE/data/default-plan.json", import.meta.url), "utf8"));
-const user = { id: "test-user", fullName: "Ana Rodríguez", username: "ana", role: "member" };
+const user = { id: "test-user", fullName: "Ana Rodríguez", username: "ana", role: "user" };
 
 async function mockApi(page: Page, { signedIn = false, setup = false, admin = false } = {}) {
-  let activeUser = signedIn ? { ...user, role: admin ? "admin" : "member" } : null;
+  let activeUser = signedIn ? { ...user, role: admin ? "admin" : "user" } : null;
   let data = { version: 1, plans: [structuredClone(defaultPlan)], activePlanId: defaultPlan.id, progress: {} };
   const submitted: { path: string; body: Record<string, string> }[] = [];
   await page.route("**/api/v1/**", async (route) => {
@@ -16,8 +16,11 @@ async function mockApi(page: Page, { signedIn = false, setup = false, admin = fa
     else if (["/auth/register", "/auth/setup", "/auth/login"].includes(path)) {
       const body = route.request().postDataJSON();
       submitted.push({ path, body });
-      activeUser = { ...user, fullName: body.fullName || user.fullName, role: "member" };
-      json = { user: activeUser };
+      if (path === "/auth/register") json = { pendingApproval: true };
+      else {
+        activeUser = { ...user, fullName: body.fullName || user.fullName, role: path === "/auth/setup" ? "admin" : "user" };
+        json = { user: activeUser };
+      }
     } else if (path === "/auth/logout") {
       activeUser = null;
       return route.fulfill({ status: 204 });
@@ -56,21 +59,26 @@ for (const width of [320, 375, 390, 430]) {
     expect(submitted).toHaveLength(0);
     await page.getByLabel("Confirmar contraseña").fill("UnaClaveSegura123");
     await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
+    await expect(page.getByRole("status")).toContainText("Un administrador debe agregarte");
+    // The mock login represents a subsequent login after admin approval.
+    await page.getByLabel("Usuario", { exact: true }).fill("ana");
+    await page.getByLabel("Contraseña", { exact: true }).fill("UnaClaveSegura123");
+    await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Mi plan." })).toBeVisible();
     expect(submitted[0].path).toBe("/auth/register");
     await expect(page.locator(".small-avatar")).toHaveText("AR");
     await expectFits(page);
     if (width === 390) await page.screenshot({ path: testInfo.outputPath("plan-movil.png"), fullPage: true });
     const nav = page.getByRole("navigation", { name: "Navegación móvil" });
-    for (const title of ["Mis rutinas", "Mi progreso", "Importar", "Mi plan"]) {
+    for (const title of ["Rutinas", "Progreso", "Plan"]) {
       await nav.getByRole("button", { name: title, exact: true }).click();
       await expectFits(page);
     }
-    await nav.getByRole("button", { name: "Mis rutinas", exact: true }).click();
+    await nav.getByRole("button", { name: "Rutinas", exact: true }).click();
     await page.getByRole("button", { name: /^Editar / }).first().click();
     await expect(page.getByRole("heading", { name: "Editar rutina completa" })).toBeVisible();
     await expectFits(page);
-    await nav.getByRole("button", { name: "Mi plan", exact: true }).click();
+    await nav.getByRole("button", { name: "Plan", exact: true }).click();
     await page.getByRole("button", { name: "Ver plan completo", exact: true }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expectFits(page);

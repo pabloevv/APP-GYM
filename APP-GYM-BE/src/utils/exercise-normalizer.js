@@ -23,9 +23,27 @@ const replacements = [
   [/\bflexiones\b/g, "flexion"],
   [/\bdominadas\b/g, "dominada"],
   [/\bzancadas\b/g, "zancada"],
+  [/\bbiceps?\b/g, "biceps"],
+  [/\btriceps?\b/g, "triceps"],
+  [/\bcuadriceps?\b/g, "cuadriceps"],
+  [/\bhammer\b/g, "martillo"],
+  [/\bsogas?\b/g, "cuerda"],
+  [/\bcuerdas\b/g, "cuerda"],
+  [/\bbarras\b/g, "barra"],
+  [/\bdiscos?\b/g, "disco"],
+  [/\bmultipower\b/g, "smith"],
+  [/\bmaquina smith\b/g, "smith"],
+  [/\b(agarre|tipo|estilo)\s+martillo\b/g, "martillo"],
+  [/\b(agarre|tipo|estilo)\s+neutro\b/g, "neutro"],
+  [/\b(agarre|tipo|estilo)\s+prono\b/g, "prono"],
+  [/\b(agarre|tipo|estilo)\s+supino\b/g, "supino"],
 ];
 
-const ignoredTokens = new Set(["a", "al", "con", "de", "del", "el", "en", "la"]);
+const ignoredTokens = new Set([
+  "a", "al", "con", "de", "del", "el", "en", "la", "las", "los",
+  "un", "una", "unos", "unas", "y", "e", "o",
+  "agarre", "tipo", "estilo", "modo", "forma"
+]);
 
 export function normaliseExerciseName(value) {
   let clean = String(value || "")

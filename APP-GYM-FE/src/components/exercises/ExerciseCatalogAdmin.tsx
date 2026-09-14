@@ -16,7 +16,13 @@ const emptyExercise = (): CatalogExercise => ({
   muscleFocus: [], muscles: [], videos: [], supportsWeight: false, weightUnit: "kg",
 });
 
-export function ExerciseCatalogAdmin({ onBack }: { onBack: () => void }) {
+export function ExerciseCatalogAdmin({
+  onBack,
+  onSyncComplete,
+}: {
+  onBack: () => void;
+  onSyncComplete?: () => Promise<void> | void;
+}) {
   const [catalog, setCatalog] = useState<CatalogExercise[]>([]);
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<CatalogExercise | null>(null);
@@ -63,10 +69,13 @@ export function ExerciseCatalogAdmin({ onBack }: { onBack: () => void }) {
     try {
       const result = await syncDriveVideos();
       setNotice(
-        `Vídeos sincronizados con éxito: ${result.database?.videos || 0} vídeos en BD, ${result.exerciseInstancesUpdated} ejercicios actualizados.`,
+        `Vídeos sincronizados con éxito: ${result.database?.videos || 0} vídeos en BD, ${result.exerciseInstancesUpdated || 0} instancias actualizadas (${result.matchedExercises || 0}/${result.uniqueExercises || 0} ejercicios con vídeo).`,
       );
       const updated = await fetchAdminCatalog();
       setCatalog(updated);
+      if (onSyncComplete) {
+        await onSyncComplete();
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudieron sincronizar los vídeos de Drive.");
     } finally {

@@ -1,0 +1,15 @@
+.user-management { display: grid; gap: 20px; padding-block: 20px; }
+.management-heading, .management-summary, .management-filters { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.management-heading { justify-content: space-between; }
+.management-heading h1, .management-user h2, .management-user p { margin: 0; }
+.management-summary span { padding: 14px 18px; border: 1px solid #dce1df; border-radius: 12px; }
+.management-filters .field { flex: 1; min-width: 180px; }
+.user-management input, .user-management select { padding: 10px; border: 1px solid #bbc7c1; border-radius: 8px; background: white; color: #172c24; width: 100%; }
+.management-list { display: grid; gap: 12px; }
+.management-user { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; padding: 20px; border: 1px solid #dce1df; border-radius: 14px; }
+.management-identity { flex: 1; min-width: 180px; overflow-wrap: anywhere; }
+.management-user h2 { font-size: 1.1rem; }
+.management-status { padding: 6px 10px; border-radius: 20px; font-size: .8rem; }
+.management-status.approved { color: #175a37; background: #e4f4e9; }
+.management-status.pending { color: #784c09; background: #fff1d6; }
+@media (max-width: 600px) { .management-user { align-items: stretch; flex-direction: column; } .management-user .management-status { align-self: flex-start; } }

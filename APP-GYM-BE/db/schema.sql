@@ -12,8 +12,8 @@ CREATE TABLE IF NOT EXISTS app_users (
   full_name varchar(150) NOT NULL CHECK (length(btrim(full_name)) >= 3),
   username citext NOT NULL UNIQUE CHECK (username::text ~ '^[A-Za-z0-9._-]{3,50}$'),
   password_hash text NOT NULL,
-  role varchar(20) NOT NULL DEFAULT 'member' CHECK (role IN ('admin', 'member')),
-  is_active boolean NOT NULL DEFAULT true,
+  role varchar(20) NOT NULL DEFAULT 'user' CHECK (role IN ('admin', 'user')),
+  is_active boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   last_login_at timestamptz

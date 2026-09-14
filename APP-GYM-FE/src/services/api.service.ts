@@ -5,7 +5,7 @@ export interface SessionUser {
   id: string;
   fullName: string;
   username: string;
-  role: "admin" | "member";
+  role: "admin" | "user";
 }
 
 export interface AuthStatus {
@@ -45,7 +45,12 @@ export function login(input: { username: string; password: string }) {
   return request<{ user: SessionUser }>("/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
 }
 export function register(input: { fullName: string; username: string; password: string }) {
-  return request<{ user: SessionUser }>("/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
+  return request<{ pendingApproval: true }>("/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
+}
+export interface ManagedUser extends SessionUser { isActive: boolean; createdAt: string }
+export function fetchUsers() { return request<ManagedUser[]>("/admin/users"); }
+export function updateUserAccess(id: string, input: { role: SessionUser["role"]; isActive: boolean }) {
+  return request<ManagedUser>(`/admin/users/${encodeURIComponent(id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
 }
 export async function logout() { await pendingSave.catch(() => undefined); return request<void>("/auth/logout", { method: "POST" }); }
 export function syncDriveVideos() {
