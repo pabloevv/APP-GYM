@@ -239,10 +239,6 @@ async function replaceExerciseChildren(client, exerciseId, exercise) {
   if (exercise.status !== "draft" && exercise.status !== "archived" && classification.muscleAssignment.needsReview) {
     throw new Error("Confirma los músculos del ejercicio o guárdalo como borrador para revisarlo.");
   }
-  if (["warmup", "main", "cooldown"].includes(category)) {
-    parameters.push(category);
-    statusSql += ` AND e.exercise_type = $${parameters.length}`;
-  }
   await assignExerciseMuscles(client, exerciseId, { ...exercise, ...classification }, { replace: true });
   const section = classifyExerciseSection({ ...exercise, ...classification });
   await client.query("UPDATE exercises SET exercise_type=$2, exercise_type_source=$3, section_defaults=$4 WHERE id=$1",
