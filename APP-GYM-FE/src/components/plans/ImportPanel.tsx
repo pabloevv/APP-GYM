@@ -8,6 +8,7 @@ import {
   FileSpreadsheet,
   Info,
   LoaderCircle,
+  Sparkles,
   UploadCloud,
   X,
 } from "lucide-react";
@@ -15,13 +16,16 @@ import type { Plan, PlanCategory } from "../../types";
 import { categories } from "../../lib/storage";
 import { createId } from "../../lib/id";
 import { createEmptyPlan } from "../../lib/planCreator";
+import { RoutineCreationWizard } from "./RoutineCreationWizard";
 
 export function ImportPanel({
   onSave,
   onBack,
+  onProfile,
 }: {
-  onSave: (plan: Plan) => boolean;
+  onSave: (plan: Plan) => boolean | void;
   onBack: () => void;
+  onProfile?: () => void;
 }) {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [filename, setFilename] = useState("");
@@ -30,7 +34,7 @@ export function ImportPanel({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [mode, setMode] = useState<"excel" | "manual">("excel");
+  const [mode, setMode] = useState<"wizard" | "excel" | "manual">("wizard");
   const [manualWeeks, setManualWeeks] = useState(4);
   const [manualDays, setManualDays] = useState(4);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -87,19 +91,28 @@ export function ImportPanel({
       <div className="page-title">
         <div>
           <div className="eyebrow">TU PLAN, A TU MANERA</div>
-          <h1>De Excel a entrenamiento.</h1>
-          <p>Trae tu rutina o crea una nueva para darle seguimiento.</p>
+          <h1>Crea tu rutina<span className="heading-dot">.</span></h1>
+          <p>Genera un plan con el nuevo algoritmo paso a paso, importa un Excel o crea desde cero.</p>
         </div>
       </div>
       
-      <div className="import-mode-toggle" style={{ marginBottom: '1.5rem', display: 'flex', gap: '0.5rem' }}>
+      <div className="import-mode-toggle" style={{ marginBottom: '1.5rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
         <button 
+          type="button"
+          className={mode === "wizard" ? "primary-button" : "secondary-button"} 
+          onClick={() => setMode("wizard")}
+        >
+          <Sparkles size={16} /> Generador inteligente (Paso a paso)
+        </button>
+        <button 
+          type="button"
           className={mode === "excel" ? "primary-button" : "secondary-button"} 
           onClick={() => setMode("excel")}
         >
-          Importar Excel
+          <FileSpreadsheet size={16} /> Importar Excel
         </button>
         <button 
+          type="button"
           className={mode === "manual" ? "primary-button" : "secondary-button"}
           onClick={() => setMode("manual")}
         >
@@ -107,7 +120,14 @@ export function ImportPanel({
         </button>
       </div>
 
-      <div className="import-layout">
+      {mode === "wizard" ? (
+        <RoutineCreationWizard
+          onSave={onSave}
+          onCancel={onBack}
+          onGoToProfile={onProfile}
+        />
+      ) : (
+        <div className="import-layout">
         <div className="panel import-panel">
           {mode === "excel" ? (
             <>
@@ -402,6 +422,7 @@ export function ImportPanel({
           </div>
         </aside>
       </div>
+      )}
     </div>
   );
 }

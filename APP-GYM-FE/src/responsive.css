@@ -236,5 +236,142 @@
     text-overflow: ellipsis;
     max-width: 100%;
   }
+
+  /* Routines Library Mobile Adaptation */
+  .library-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px;
+  }
+  .library-toolbar {
+    margin-bottom: 18px;
+  }
+  .category-filters {
+    padding-bottom: 12px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .category-filters::-webkit-scrollbar {
+    display: none;
+  }
+  .search-field {
+    width: 100% !important;
+    margin-top: 14px;
+    height: 44px;
+  }
+  .library-card {
+    border-radius: 14px;
+  }
+  .library-card-image {
+    height: 180px;
+  }
+  .library-card-content {
+    padding: 16px;
+  }
+  .library-card-content h2 {
+    font-size: 20px;
+  }
+  .new-routine-card {
+    min-height: 220px;
+    padding: 24px 16px;
+  }
+  .new-routine-card h3 {
+    font-size: 18px;
+  }
+
+  /* Routine Creation & Import Mode Mobile Adaptation */
+  .import-mode-toggle {
+    flex-direction: column;
+    width: 100%;
+    gap: 8px !important;
+  }
+  .import-mode-toggle button {
+    width: 100%;
+    min-height: 48px;
+    justify-content: center;
+    font-size: 14px;
+  }
+  .import-layout {
+    grid-template-columns: 1fr !important;
+    gap: 18px;
+  }
+  .import-panel {
+    padding: 18px 14px;
+  }
+  .dropzone {
+    padding: 32px 16px;
+    min-height: 180px;
+  }
+  .import-guide {
+    margin-top: 12px;
+  }
+  .import-guide > .panel {
+    padding: 18px 14px;
+  }
+  .template-columns {
+    font-size: 10px;
+    padding: 8px;
+    gap: 4px;
+    overflow-x: auto;
+  }
+
+  /* Plan Editor Mobile Adaptation */
+  .editor-days-list .panel {
+    padding: 16px 12px !important;
+  }
+  .section-generation-controls {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: 6px;
+  }
+  .section-generation-controls select,
+  .section-generation-controls button {
+    width: 100%;
+    min-height: 44px;
+  }
+  .plan-editor-exercise {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .plan-editor-exercise-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  /* Strength & Progress Page Mobile Adaptation */
+  .strength-chart-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .strength-chart {
+    min-width: 320px;
+    height: auto;
+  }
+  .strength-stats .stat-card,
+  .stat-grid .stat-card {
+    padding: 14px 10px;
+  }
+  .stat-card strong {
+    font-size: 22px;
+  }
+  .stat-card p {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 480px) {
+  .stat-grid {
+    grid-template-columns: 1fr;
+  }
+  .strength-history-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .strength-history-row > span:last-of-type,
+  .strength-history-row small {
+    grid-column: 1;
+  }
 }
 

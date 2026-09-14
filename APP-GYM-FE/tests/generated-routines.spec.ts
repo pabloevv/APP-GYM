@@ -38,6 +38,10 @@ test('profile preferences, generated preview and cross-plan set recall', async (
   await page.getByRole('button', { name: 'Guardar toda la información' }).click();
   await expect.poll(() => profile.athleticGoal).toBe('volleyball');
   await nav.getByRole('button', { name: 'Mis rutinas', exact: true }).click();
+  await page.getByRole('button', { name: 'Crear rutina paso a paso' }).click();
+  await page.getByRole('button', { name: /Siguiente: Fisiología/ }).click();
+  await page.getByRole('button', { name: /Siguiente: Equipamiento/ }).click();
+  await page.getByRole('button', { name: /Siguiente: Duración/ }).click();
   await page.getByLabel('Semanas del plan').fill('1');
   await page.getByRole('button', { name: 'Generar vista previa' }).click();
   await expect(page.getByRole('heading', { name: 'Voleibol · Fuerza y atletismo' })).toBeVisible();

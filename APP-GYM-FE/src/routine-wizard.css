@@ -1,0 +1,1258 @@
+/* ==========================================================================
+   ROUTINE CREATION WIZARD & SMART GENERATOR STYLES
+   ========================================================================== */
+
+.routine-wizard-container {
+  padding: 2rem;
+  margin-bottom: 2rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.routine-wizard-header {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1.5rem;
+  margin-bottom: 1.75rem;
+}
+
+.routine-wizard-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+  gap: 1rem;
+}
+
+.routine-wizard-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(187, 245, 122, 0.12);
+  color: var(--green);
+  border: 1px solid rgba(187, 245, 122, 0.28);
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.routine-wizard-header h2 {
+  font-size: clamp(22px, 3.5vw, 28px);
+  margin: 0.25rem 0 0.5rem;
+  color: var(--text);
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.routine-wizard-subtext {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  max-width: 720px;
+  margin: 0 0 1.5rem;
+}
+
+/* ==========================================================================
+   STEPPER (DESKTOP & TABLET)
+   ========================================================================== */
+
+.routine-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 1rem;
+  position: relative;
+}
+
+.routine-step-indicator {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: left;
+  flex: 1;
+}
+
+.routine-step-indicator:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.routine-step-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  background: #232a20;
+  color: #8e9a83;
+  border: 1px solid #3d4a37;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.routine-step-indicator.active .routine-step-circle {
+  background: var(--green);
+  color: #0d120a;
+  border-color: var(--green);
+  box-shadow: 0 0 12px rgba(187, 245, 122, 0.4);
+}
+
+.routine-step-indicator.completed .routine-step-circle {
+  background: rgba(187, 245, 122, 0.2);
+  color: var(--green);
+  border-color: var(--green);
+}
+
+.routine-step-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.routine-step-text strong {
+  font-size: 13px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.routine-step-indicator.active .routine-step-text strong {
+  color: var(--green);
+}
+
+.routine-step-text small {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   MOBILE STEPPER (COMPACT PROGRESS BAR)
+   ========================================================================== */
+
+.routine-stepper-mobile {
+  display: none;
+  margin-top: 1rem;
+}
+
+.mobile-step-pill {
+  font-size: 13px;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.mobile-step-pill strong {
+  color: var(--green);
+}
+
+.mobile-step-progress-bar {
+  height: 6px;
+  background: #232a20;
+  border-radius: 3px;
+  overflow: hidden;
+  width: 100%;
+}
+
+.mobile-step-progress-fill {
+  height: 100%;
+  background: var(--green);
+  border-radius: 3px;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ==========================================================================
+   WIZARD BODY & STEPS
+   ========================================================================== */
+
+.wizard-loading-box {
+  padding: 3rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--muted);
+}
+
+.wizard-error-banner {
+  background: rgba(255, 59, 48, 0.12);
+  border: 1px solid rgba(255, 59, 48, 0.35);
+  padding: 14px 18px;
+  border-radius: 10px;
+  color: #ffb3ae;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 1.5rem;
+}
+
+.wizard-error-banner strong {
+  display: block;
+  font-size: 14px;
+  color: #ff6961;
+}
+
+.wizard-error-banner p {
+  font-size: 13px;
+  margin: 4px 0 0;
+  line-height: 1.4;
+}
+
+.wizard-section-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 1.75rem;
+}
+
+.step-num-badge {
+  width: 34px;
+  height: 34px;
+  background: var(--green);
+  color: #0d120a;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.wizard-section-intro h3 {
+  font-size: clamp(17px, 2.8vw, 21px);
+  margin: 0 0 4px;
+  color: var(--text);
+}
+
+.wizard-section-intro p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* Goals Grid */
+.wizard-goals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin-bottom: 2rem;
+}
+
+.wizard-goal-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  background: #141912;
+  border: 1px solid #2b3626;
+  border-radius: 12px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.wizard-goal-card:hover {
+  border-color: #4a5c3e;
+  background: #181f15;
+}
+
+.wizard-goal-card.selected {
+  border-color: var(--green);
+  background: rgba(187, 245, 122, 0.08);
+  box-shadow: 0 0 16px rgba(187, 245, 122, 0.15);
+}
+
+.wizard-goal-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #20271d;
+  color: var(--green);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.wizard-goal-card.selected .wizard-goal-icon {
+  background: var(--green);
+  color: #0d120a;
+}
+
+.wizard-goal-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.wizard-goal-info h4 {
+  margin: 0 0 3px;
+  font-size: 15px;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.wizard-goal-info p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.wizard-goal-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid #3d4a37;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: transparent;
+  flex-shrink: 0;
+}
+
+.wizard-goal-card.selected .wizard-goal-check {
+  background: var(--green);
+  border-color: var(--green);
+  color: #0d120a;
+}
+
+/* Sub-sections & Pills */
+.wizard-sub-section {
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.wizard-sub-section h4 {
+  font-size: 15px;
+  color: var(--text);
+  margin: 0 0 8px;
+}
+
+.wizard-options-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.wizard-pill-btn {
+  flex: 1;
+  min-width: 180px;
+  padding: 12px 14px;
+  background: #141912;
+  border: 1px solid #2b3626;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.wizard-pill-btn:hover {
+  border-color: #4a5c3e;
+}
+
+.wizard-pill-btn.active {
+  background: rgba(187, 245, 122, 0.08);
+  border-color: var(--green);
+}
+
+.wizard-pill-btn strong {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.wizard-pill-btn.active strong {
+  color: var(--green);
+}
+
+.wizard-pill-btn small {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.wizard-switch-box {
+  margin-top: 1.5rem;
+  padding: 14px 18px;
+  background: #141912;
+  border: 1px solid #2b3626;
+  border-radius: 10px;
+}
+
+.wizard-checkbox-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.wizard-checkbox-label input[type="checkbox"] {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.wizard-checkbox-label strong {
+  display: block;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.wizard-checkbox-label p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+/* ==========================================================================
+   PASO 2: INPUTS GRID & DAYS PICKER
+   ========================================================================== */
+
+.wizard-inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 1.5rem;
+}
+
+.wizard-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wizard-field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.wizard-field .req {
+  color: #ff6961;
+}
+
+.wizard-field small {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.wizard-field small.error-text {
+  color: #ff6961;
+  font-weight: 600;
+}
+
+.wizard-field small.green-text {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.field-hint {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 12px;
+  line-height: 1.4;
+}
+
+/* Days Picker (1 to 7) */
+.wizard-days-picker {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.wizard-day-num-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 4px;
+  background: #141912;
+  border: 1px solid #2b3626;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-height: 60px;
+}
+
+.wizard-day-num-btn:hover {
+  border-color: #4a5c3e;
+}
+
+.wizard-day-num-btn.active {
+  background: var(--green);
+  border-color: var(--green);
+  color: #0d120a;
+  box-shadow: 0 0 14px rgba(187, 245, 122, 0.35);
+}
+
+.wizard-day-num-btn span {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.wizard-day-num-btn small {
+  font-size: 10px;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.wizard-day-num-btn.active small {
+  color: #0d120a;
+  font-weight: 700;
+}
+
+/* Weekday Chips */
+.wizard-weekdays-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.wizard-weekday-chip {
+  padding: 10px 4px;
+  background: #141912;
+  border: 1px solid #2b3626;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-height: 48px;
+}
+
+.wizard-weekday-chip.active {
+  background: rgba(187, 245, 122, 0.15);
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.wizard-weekday-chip .weekday-letter {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.wizard-weekday-chip .weekday-full {
+  display: none;
+}
+
+/* ==========================================================================
+   PASO 3: EQUIPMENT GRID (LUCIDE ICONS - NO EMOJIS) & INJURIES
+   ========================================================================== */
+
+.wizard-presets-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.presets-label {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.wizard-equipment-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.wizard-equipment-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #141912;
+  border: 1px solid #2b3626;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s ease;
+  min-height: 54px;
+}
+
+.wizard-equipment-card:hover {
+  border-color: #4a5c3e;
+}
+
+.wizard-equipment-card.selected {
+  background: rgba(187, 245, 122, 0.08);
+  border-color: var(--green);
+}
+
+.equip-icon-wrap {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #1e261b;
+  color: var(--green);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.wizard-equipment-card.selected .equip-icon-wrap {
+  background: var(--green);
+  color: #0d120a;
+}
+
+.equip-title {
+  flex: 1;
+  font-size: 13px;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.equip-status-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--green);
+}
+
+.empty-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #333f2a;
+}
+
+.wizard-injury-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.wizard-injuries-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wizard-injury-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #231b12;
+  border: 1px solid #573e1c;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #ffcc66;
+}
+
+.status-tag {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.status-tag.active {
+  background: #4a2810;
+  color: #ff9955;
+}
+
+.status-tag.recovering {
+  background: #172d3d;
+  color: #82caff;
+}
+
+.wizard-no-injuries {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: rgba(187, 245, 122, 0.06);
+  border: 1px solid rgba(187, 245, 122, 0.2);
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+/* ==========================================================================
+   PASO 4: WEEKS SELECTOR & GENERATION
+   ========================================================================== */
+
+.wizard-weeks-selector {
+  padding: 18px;
+  background: #141912;
+  border: 1px solid #2b3626;
+  border-radius: 12px;
+  margin-bottom: 1.5rem;
+}
+
+.wizard-weeks-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  font-size: 15px;
+}
+
+.weeks-count-highlight {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--green);
+}
+
+.wizard-weeks-buttons {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.wizard-weeks-btn {
+  padding: 10px 4px;
+  background: #1b2218;
+  border: 1px solid #33402c;
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-height: 44px;
+}
+
+.wizard-weeks-btn.active {
+  background: var(--green);
+  color: #0d120a;
+  border-color: var(--green);
+  font-weight: 800;
+}
+
+.wizard-weeks-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.weeks-field {
+  width: 5rem !important;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.wizard-summary-card {
+  padding: 18px;
+  background: #121610;
+  border: 1px solid #263021;
+  border-radius: 12px;
+  margin-bottom: 1.5rem;
+}
+
+.wizard-summary-card h4 {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.wizard-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  font-size: 13px;
+}
+
+.wizard-summary-grid span {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.wizard-summary-grid strong {
+  color: var(--text);
+  font-size: 14px;
+}
+
+/* ==========================================================================
+   PASO 5: PREVIEW CARD & ACCORDION
+   ========================================================================== */
+
+.wizard-preview-header {
+  margin-bottom: 1.5rem;
+}
+
+.wizard-preview-meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.green-pill {
+  background: rgba(187, 245, 122, 0.15) !important;
+  color: var(--green) !important;
+  border: 1px solid rgba(187, 245, 122, 0.3) !important;
+}
+
+.wizard-preview-header h3 {
+  font-size: clamp(20px, 3.2vw, 26px);
+  color: var(--text);
+  margin: 0 0 6px;
+}
+
+.preview-desc {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.wizard-warnings-box {
+  background: rgba(255, 170, 0, 0.1);
+  border: 1px solid rgba(255, 170, 0, 0.3);
+  padding: 14px 18px;
+  border-radius: 10px;
+  margin-bottom: 1.5rem;
+}
+
+.warnings-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffaa00;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.wizard-warnings-box ul {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 12px;
+  color: #ffd685;
+  line-height: 1.45;
+}
+
+.wizard-progression-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 18px;
+  background: #141912;
+  border: 1px solid #2c3826;
+  border-radius: 10px;
+  margin-bottom: 1.5rem;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.wizard-progression-box strong {
+  display: block;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.wizard-days-preview-section h4 {
+  font-size: 15px;
+  color: var(--text);
+  margin: 0 0 12px;
+}
+
+.wizard-days-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 1.5rem;
+}
+
+.wizard-day-details {
+  background: #141912;
+  border: 1px solid #283323;
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color 0.2s ease;
+}
+
+.wizard-day-details[open] {
+  border-color: #3f5235;
+}
+
+.wizard-day-summary {
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+}
+
+.wizard-day-summary::-webkit-details-marker {
+  display: none;
+}
+
+.day-summary-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.day-summary-badge {
+  padding: 3px 8px;
+  background: #232b1f;
+  border: 1px solid #3d4a36;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--green);
+  text-transform: uppercase;
+}
+
+.day-summary-left strong {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.day-summary-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.wizard-day-details[open] .chevron {
+  transform: rotate(180deg);
+}
+
+.chevron {
+  transition: transform 0.2s ease;
+}
+
+.wizard-day-content {
+  padding: 0 16px 16px;
+  border-top: 1px solid #232c1e;
+}
+
+.wizard-day-section {
+  margin-top: 14px;
+}
+
+.section-title-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #8e9a83;
+  margin-bottom: 8px;
+}
+
+.section-exercises-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wizard-exercise-item {
+  padding: 10px 14px;
+  background: #192017;
+  border: 1px solid #2a3525;
+  border-radius: 8px;
+}
+
+.exercise-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.exercise-name {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.exercise-dosing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.rest-tag {
+  padding: 2px 6px;
+  background: #111510;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.exercise-technique-details {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.exercise-technique-details summary {
+  color: var(--green);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.exercise-technique-body {
+  padding-top: 6px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.exercise-technique-body ol {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.wizard-sources-details {
+  padding: 12px 16px;
+  background: #141912;
+  border: 1px solid #283323;
+  border-radius: 10px;
+  margin-bottom: 1.5rem;
+  font-size: 12px;
+}
+
+.wizard-sources-details summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sources-list {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+
+.sources-list a {
+  color: var(--green);
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   WIZARD NAVIGATION BUTTONS
+   ========================================================================== */
+
+.wizard-nav-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.wizard-next-btn,
+.wizard-generate-btn,
+.save-routine-btn {
+  min-height: 48px;
+  padding-inline: 24px;
+  font-size: 14px;
+}
+
+.wizard-generate-btn {
+  background: var(--green);
+  color: #0d120a;
+  font-weight: 800;
+}
+
+/* ==========================================================================
+   GENERATE PLAN BANNER (IN ROUTINES PAGE)
+   ========================================================================== */
+
+.generate-plan-banner {
+  background: linear-gradient(135deg, #161d13 0%, #121610 100%);
+  border: 1px solid #33422a;
+  padding: 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+
+.generate-plan-banner-content {
+  flex: 1 1 320px;
+}
+
+.generate-plan-banner-content h2 {
+  font-size: clamp(20px, 3vw, 24px);
+  margin: 0.5rem 0 0.35rem;
+  color: var(--text);
+}
+
+.generate-plan-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(187, 245, 122, 0.12);
+  color: var(--green);
+  border: 1px solid rgba(187, 245, 122, 0.28);
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.wizard-trigger-btn {
+  min-height: 48px;
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 20px;
+}
+
+/* ==========================================================================
+   RESPONSIVE OVERRIDES (MOBILE & TABLET)
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  .routine-wizard-container {
+    padding: 1.25rem 1rem;
+    border-radius: 12px;
+  }
+
+  .routine-stepper {
+    display: none;
+  }
+
+  .routine-stepper-mobile {
+    display: block;
+  }
+
+  .wizard-goals-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .wizard-goal-card {
+    padding: 12px 14px;
+  }
+
+  .wizard-equipment-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .wizard-days-picker {
+    gap: 4px;
+  }
+
+  .wizard-day-num-btn {
+    min-height: 52px;
+    padding: 8px 2px;
+  }
+
+  .wizard-day-num-btn span {
+    font-size: 16px;
+  }
+
+  .wizard-day-num-btn small {
+    font-size: 9px;
+  }
+
+  .wizard-weeks-buttons {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .wizard-nav-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .wizard-nav-actions button {
+    width: 100%;
+    min-height: 48px;
+    justify-content: center;
+  }
+
+  .generate-plan-banner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .wizard-trigger-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .day-summary-right small:first-child {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .wizard-equipment-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .wizard-inputs-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .wizard-pill-btn {
+    min-width: 100%;
+  }
+
+  .day-summary-left strong {
+    font-size: 13px;
+  }
+
+  .day-summary-badge {
+    font-size: 10px;
+    padding: 2px 6px;
+  }
+}

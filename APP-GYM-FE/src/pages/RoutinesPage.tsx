@@ -39,7 +39,7 @@ export function RoutinesPage({
         </div>
         <button className="primary-button" onClick={onImport}><Plus size={18} /> Nueva rutina</button>
       </div>
-      <GeneratePlan onSave={onGenerated} onProfile={onProfile} />
+      <GeneratePlan onSave={onGenerated} onProfile={onProfile} onOpenWizard={onImport} />
       <div className="library-toolbar">
         <div className="category-filters">
           <button className={filter === "all" ? "active" : ""} onClick={() => onFilterChange("all")}>Todas <span>{data.plans.length}</span></button>
@@ -93,8 +93,8 @@ export function RoutinesPage({
         <button className="new-routine-card" onClick={onImport}>
           <span><Plus size={28} /></span>
           <h3>Tu próximo objetivo<br />empieza aquí.</h3>
-          <p>Importa un Excel y crea una nueva rutina.</p>
-          <strong>Importar rutina <ArrowRight size={16} /></strong>
+          <p>Crea tu rutina paso a paso con el algoritmo inteligente o importa un Excel.</p>
+          <strong>Crear o importar rutina <ArrowRight size={16} /></strong>
         </button>
       </div>
       {!visiblePlans.length && <p className="empty-filter">No hay rutinas con estos filtros. Importa una o selecciona otra categoría.</p>}

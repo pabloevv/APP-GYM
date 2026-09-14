@@ -1120,6 +1120,7 @@ function App() {
             <ImportPanel
               onSave={saveImported}
               onBack={() => navigate("library")}
+              onProfile={() => navigate("profile")}
             />
           )}
           {page === "edit-plan" && (planEditor || data.plans.find((p) => p.id === route.planId)) && (
