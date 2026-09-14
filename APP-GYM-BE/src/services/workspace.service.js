@@ -12,6 +12,36 @@ import { normaliseExerciseName } from "../utils/exercise-normalizer.js";
 const directory = dirname(fileURLToPath(import.meta.url));
 const databaseFile = join(directory, "..", "..", "data", "app-data.json");
 const defaultPlanFile = join(directory, "..", "..", "data", "default-plan.json");
+const projectionWorkers = new Map();
+
+function scheduleRelationalProjection(userId, data) {
+  const existing = projectionWorkers.get(userId) || { running: false, latest: null };
+  existing.latest = data;
+  projectionWorkers.set(userId, existing);
+  if (existing.running) return;
+  existing.running = true;
+  setImmediate(async () => {
+    while (existing.latest) {
+      const latest = existing.latest;
+      existing.latest = null;
+      let client;
+      try {
+        client = await getPool().connect();
+        await client.query("BEGIN");
+        await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`workspace:${userId}`]);
+        await syncRelationalState(client, latest, userId);
+        await client.query("COMMIT");
+      } catch (error) {
+        if (client) await client.query("ROLLBACK");
+        console.error(`No se pudo actualizar la proyección relacional de ${userId}:`, error);
+      } finally {
+        client?.release();
+      }
+    }
+    existing.running = false;
+    if (!existing.latest) projectionWorkers.delete(userId);
+  });
+}
 
 function isPlan(plan) {
   return Boolean(plan && typeof plan.id === "string" && typeof plan.name === "string" && Array.isArray(plan.days) && plan.days.length > 0);
@@ -367,24 +397,25 @@ export async function writeAppData(data, userId = null) {
   if (!postgresEnabled) return writeFileData(safeData);
   await ensureSchema();
   safeData = await hydrateFromCatalog(safeData);
+  if (userId) {
+    const saved = await getPool().query(
+      `INSERT INTO user_app_state (user_id, payload, updated_at) VALUES ($1,$2::jsonb,now())
+       ON CONFLICT (user_id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=now()
+       RETURNING user_id`,
+      [userId, JSON.stringify(safeData)],
+    );
+    if (!saved.rowCount) throw new Error("No se pudo guardar el espacio del usuario.");
+    scheduleRelationalProjection(userId, safeData);
+    return safeData;
+  }
   const client = await getPool().connect();
   try {
     await client.query("BEGIN");
-    if (userId) {
-      await client.query("SELECT id FROM app_users WHERE id = $1 FOR UPDATE", [userId]);
-      await syncRelationalState(client, safeData, userId);
-      await client.query(
-        `INSERT INTO user_app_state (user_id, payload, updated_at) VALUES ($1,$2::jsonb,now())
-         ON CONFLICT (user_id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
-        [userId, JSON.stringify(safeData)],
-      );
-    } else {
-      await client.query(
-        `INSERT INTO app_state (id, payload, updated_at) VALUES (1,$1::jsonb,now())
-         ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
-        [JSON.stringify(safeData)],
-      );
-    }
+    await client.query(
+      `INSERT INTO app_state (id, payload, updated_at) VALUES (1,$1::jsonb,now())
+       ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
+      [JSON.stringify(safeData)],
+    );
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
@@ -392,7 +423,7 @@ export async function writeAppData(data, userId = null) {
   } finally {
     client.release();
   }
-  return hydrateFromCatalog(safeData);
+  return safeData;
 }
 
 export async function checkDataStore() {

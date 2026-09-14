@@ -6,6 +6,34 @@ export { normaliseExerciseName } from "../utils/exercise-normalizer.js";
 const DRIVE_FOLDER_MIME = "application/vnd.google-apps.folder";
 const VIDEO_MIME_PREFIX = "video/";
 const QUERY_BATCH_SIZE = 35;
+const DRIVE_CONCURRENCY = 4;
+
+async function mapConcurrent(items, limit, callback) {
+  const results = new Array(items.length);
+  let nextIndex = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (nextIndex < items.length) {
+      const index = nextIndex++;
+      results[index] = await callback(items[index], index);
+    }
+  }));
+  return results;
+}
+
+async function fetchDrive(url) {
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(12_000) });
+      if (response.ok || (response.status < 500 && response.status !== 429)) return response;
+      lastError = new Error(`Google Drive API respondió ${response.status}`);
+    } catch (error) {
+      lastError = error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+  }
+  throw lastError;
+}
 
 function tokens(value) {
   return normaliseExerciseName(value).split(" ").filter(Boolean);
@@ -84,7 +112,7 @@ async function driveList(apiKey, query) {
     url.searchParams.set("supportsAllDrives", "true");
     url.searchParams.set("includeItemsFromAllDrives", "true");
     if (pageToken) url.searchParams.set("pageToken", pageToken);
-    const response = await fetch(url);
+    const response = await fetchDrive(url);
     if (!response.ok) {
       const detail = await response.text();
       throw new Error(`Google Drive API respondió ${response.status}: ${detail}`);
@@ -104,7 +132,7 @@ async function listRootFolders(folderId, apiKey) {
 async function listVideosInFolders(folders, apiKey) {
   const batches = [];
   for (let index = 0; index < folders.length; index += QUERY_BATCH_SIZE) batches.push(folders.slice(index, index + QUERY_BATCH_SIZE));
-  const results = await Promise.all(batches.map(async (batch) => {
+  const results = await mapConcurrent(batches, DRIVE_CONCURRENCY, async (batch) => {
     const parentQuery = batch.map(({ id }) => `'${id}' in parents`).join(" or ");
     try {
       const matches = await driveList(
@@ -115,14 +143,14 @@ async function listVideosInFolders(folders, apiKey) {
     } catch (batchError) {
       // Algunas carpetas públicas de "Mi unidad" rechazan consultas multi-padre.
       // En ese caso se conservan las peticiones concurrentes, pero una por carpeta.
-      const individual = await Promise.allSettled(
-        batch.map((folder) =>
-          driveList(
+      const individual = await mapConcurrent(batch, DRIVE_CONCURRENCY, async (folder) => {
+        try {
+          return { status: "fulfilled", value: await driveList(
             apiKey,
             `'${folder.id}' in parents and trashed=false and mimeType != '${DRIVE_FOLDER_MIME}'`,
-          ),
-        ),
-      );
+          ) };
+        } catch (reason) { return { status: "rejected", reason }; }
+      });
       const recovered = [];
       individual.forEach((result, childIndex) => {
         if (result.status === "fulfilled") {
@@ -134,7 +162,7 @@ async function listVideosInFolders(folders, apiKey) {
       if (individual.every(({ status }) => status === "rejected")) throw batchError;
       return recovered;
     }
-  }));
+  });
   return results.flat();
 }
 
