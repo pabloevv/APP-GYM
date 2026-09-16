@@ -1,13 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateRoutine, validateTrainingPreferences } from './src/services/routine-generator.service.js';
-import { EQUIPMENT } from './src/utils/training-library.js';
+import { EQUIPMENT, EQUIPMENT_LABELS, TRAINING_LIBRARY } from './src/utils/training-library.js';
 import { completeWorkoutSections } from './src/utils/exercise-sections.js';
 import { inferMuscleAssignment } from './src/utils/muscle-inference.js';
 
 const profile = { birthDate: '1995-01-01', heightCm: 180, weightKg: 80, trainingDaysPerWeek: 3,
   experienceLevel: 'intermediate', fitnessGoal: 'muscle', availableEquipment: EQUIPMENT, athleticGoal: 'none', sportDays: [], reduceBodyFat: false };
-const generate = (overrides = {}, options = {}) => generateRoutine({ profile: { ...profile, ...overrides }, now: new Date('2026-09-14T00:00:00Z'), ...options });
+const catalog = TRAINING_LIBRARY.map((template, index) => ({
+  id: `catalog-${index}`,
+  name: template.catalogNames[0],
+  status: 'active',
+  aliases: [],
+  videos: [{ id: `video-${index}`, url: `https://videos.test/${index}` }],
+  material: template.equipment.map((key) => EQUIPMENT_LABELS[key]),
+  muscles: template.muscles,
+  techniqueSteps: template.techniqueSteps,
+}));
+const generate = (overrides = {}, options = {}) => generateRoutine({ profile: { ...profile, ...overrides }, catalog, now: new Date('2026-09-14T00:00:00Z'), ...options });
 const main = (plan) => plan.days.flatMap((day) => day.sections[1].exercises);
 
 test('all weekly availabilities produce exact counts and recovery days across weeks', () => {
@@ -53,13 +63,25 @@ test('active and recovering injuries screen all sections; severe injuries and re
 
 test('available machines ranked; home alternatives still provide technique and balanced patterns', () => {
   const gym = generate();
-  assert.ok(main(gym).some((exercise) => exercise.name === 'Prensa de piernas'));
+  assert.ok(main(gym).some((exercise) => exercise.name === 'Prensa inclinada discos'));
   const home = generate({ fitnessGoal: 'home', availableEquipment: ['bands'] });
   assert.ok(main(home).every((exercise) => exercise.material.every((item) => item === 'Bandas elásticas')));
   assert.ok(main(home).some((exercise) => exercise.prescription.pattern === 'pull'));
   assert.ok(main(home).every((exercise) => exercise.techniqueSteps.length >= 4));
   assert.throws(() => generate({ availableEquipment: [] }), /tracción/);
   assert.throws(() => validateTrainingPreferences({ availableEquipment: ['unknown'] }), /equipo/);
+});
+
+test('generated exercises keep canonical catalog names, ids and videos', () => {
+  const plan = generate();
+  const catalogById = new Map(catalog.map((exercise) => [exercise.id, exercise]));
+  for (const exercise of plan.days.flatMap((day) => day.sections.flatMap((section) => section.exercises))) {
+    const canonical = catalogById.get(exercise.catalogId);
+    assert.ok(canonical);
+    assert.equal(exercise.name, canonical.name);
+    assert.deepEqual(exercise.videos, canonical.videos);
+  }
+  assert.throws(() => generate({}, { catalog: [] }), /catálogo/);
 });
 
 test('progression reduces fourth-week sets; generated anatomy and preparation survive normalization', () => {

@@ -1,34 +1,31 @@
 import { useEffect, useState } from 'react';
 import {
-  Activity,
-  AlertCircle,
-  Anchor,
-  ArrowDownToLine,
-  ArrowLeft,
-  ArrowRight,
-  Award,
-  Bike,
-  Cable,
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  Dumbbell,
-  Flame,
-  HeartPulse,
-  Home,
-  Info,
-  LayoutGrid,
-  LoaderCircle,
-  RotateCcw,
-  PersonStanding,
-  ShieldAlert,
-  SlidersHorizontal,
-  Sparkles,
-  Square,
-  Target,
-  Volleyball,
-  Zap,
-} from 'lucide-react';
+  IconActivity as Activity,
+  IconAlertCircle as AlertCircle,
+  IconArrowDown as ArrowDownToLine,
+  IconArrowLeft as ArrowLeft,
+  IconArrowRight as ArrowRight,
+  IconAward as Award,
+  IconBike as Bike,
+  IconArrowsExchange as Cable,
+  IconCheck as Check,
+  IconCircleCheck as CheckCircle2,
+  IconBarbell as Dumbbell,
+  IconFlame as Flame,
+  IconHeartbeat as HeartPulse,
+  IconHome as Home,
+  IconInfoCircle as Info,
+  IconLayoutGrid as LayoutGrid,
+  IconLoader2 as LoaderCircle,
+  IconRefresh as RotateCcw,
+  IconStretching as PersonStanding,
+  IconShieldExclamation as ShieldAlert,
+  IconSparkles as Sparkles,
+  IconTargetArrow as Target,
+  IconBallVolleyball as Volleyball,
+  IconBolt as Zap,
+  IconPlayerPlay as PlayerPlay,
+} from '@tabler/icons-react';
 import type { Plan } from '../../types';
 import {
   fetchUserProfile,
@@ -230,6 +227,8 @@ export function RoutineCreationWizard({
   ];
 
   const currentGoalMeta = FITNESS_GOALS.find((g) => g.id === selectedGoal);
+  const previewDays = preview?.days.filter((day) => day.week === 1) || [];
+  const selectedPreviewDay = previewDays.find((day) => day.day === activePreviewDay) || previewDays[0];
 
   return (
     <div className="routine-wizard-container panel">
@@ -794,84 +793,67 @@ export function RoutineCreationWizard({
                 </div>
               )}
 
-              {/* Weekly schedule preview */}
+              {/* Compact weekly schedule preview */}
               <div className="wizard-days-preview-section">
-                <h4>Desglose de la primera semana:</h4>
-                <div className="wizard-days-accordion">
-                  {preview.days
-                    .filter((d) => d.week === 1)
-                    .map((day) => {
-                      const dayName = WEEK_DAYS[day.day - 1] || `Día ${day.day}`;
-                      const isOpen = activePreviewDay === day.day;
-                      const totalExercises = day.sections.reduce((acc, s) => acc + s.exercises.length, 0);
-
-                      return (
-                        <details
-                          key={day.id}
-                          className="wizard-day-details"
-                          open={isOpen}
-                          onToggle={(e) => {
-                            if ((e.currentTarget as HTMLDetailsElement).open) {
-                              setActivePreviewDay(day.day);
-                            }
-                          }}
-                        >
-                          <summary className="wizard-day-summary">
-                            <div className="day-summary-left">
-                              <span className="day-summary-badge">{dayName}</span>
-                              <strong>{day.type}</strong>
-                            </div>
-                            <div className="day-summary-right">
-                              <small>{day.estimatedMinutes} min</small>
-                              <small>{totalExercises} ejercicios</small>
-                              <ChevronDown size={18} className="chevron" />
-                            </div>
-                          </summary>
-
-                          <div className="wizard-day-content">
-                            {day.sections.map((section) => (
-                              section.exercises.length > 0 && (
-                                <div key={section.id} className="wizard-day-section">
-                                  <div className="section-title-tag">{section.title}</div>
-                                  <div className="section-exercises-list">
-                                    {section.exercises.map((exercise) => (
-                                      <div key={exercise.id} className="wizard-exercise-item">
-                                        <div className="exercise-header-row">
-                                          <strong className="exercise-name">{exercise.name}</strong>
-                                          <div className="exercise-dosing">
-                                            <span>{exercise.sets} series × {exercise.reps} reps</span>
-                                            <span className="rest-tag">Descanso: {exercise.restSeconds ?? 60}s</span>
-                                          </div>
-                                        </div>
-
-                                        {(exercise.techniqueExplanation || (exercise.techniqueSteps && exercise.techniqueSteps.length > 0)) && (
-                                          <details className="exercise-technique-details">
-                                            <summary>
-                                              <span>Técnica y equipo</span>
-                                            </summary>
-                                            <div className="exercise-technique-body">
-                                              {exercise.techniqueExplanation && <p>{exercise.techniqueExplanation}</p>}
-                                              {exercise.techniqueSteps && exercise.techniqueSteps.length > 0 && (
-                                                <ol>
-                                                  {exercise.techniqueSteps.map((step, idx) => (
-                                                    <li key={idx}>{step}</li>
-                                                  ))}
-                                                </ol>
-                                              )}
-                                            </div>
-                                          </details>
-                                        )}
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              )
-                            ))}
-                          </div>
-                        </details>
-                      );
-                    })}
+                <div className="preview-section-heading">
+                  <div><span>Semana 1</span><h4>Tu agenda inicial</h4></div>
+                  <small>Elige un día para ver ejercicios y técnica.</small>
                 </div>
+                <div className="wizard-day-tabs" role="tablist" aria-label="Días de la primera semana">
+                  {previewDays.map((day) => {
+                    const total = day.sections.reduce((count, section) => count + section.exercises.length, 0);
+                    return (
+                      <button key={day.id} type="button" role="tab" aria-selected={selectedPreviewDay?.id === day.id}
+                        className={`wizard-day-tab ${selectedPreviewDay?.id === day.id ? 'active' : ''} ${day.isRest ? 'rest' : ''}`}
+                        onClick={() => setActivePreviewDay(day.day)}>
+                        <span>{WEEK_DAYS[day.day - 1]?.slice(0, 3)}</span>
+                        <strong>{day.isRest ? 'Descanso' : `${day.estimatedMinutes} min`}</strong>
+                        <small>{day.isRest ? 'Recuperar' : `${total} ejercicios`}</small>
+                      </button>
+                    );
+                  })}
+                </div>
+                {selectedPreviewDay && (
+                  <div className="wizard-day-panel" role="tabpanel">
+                    <div className="wizard-day-panel-head">
+                      <div><span>{WEEK_DAYS[selectedPreviewDay.day - 1]}</span><h5>{selectedPreviewDay.type}</h5></div>
+                      {!selectedPreviewDay.isRest && <strong>{selectedPreviewDay.estimatedMinutes} min</strong>}
+                    </div>
+                    {selectedPreviewDay.isRest ? (
+                      <div className="wizard-rest-message"><CheckCircle2 size={22} /><span>Día libre para recuperar y llegar fuerte a la próxima sesión.</span></div>
+                    ) : selectedPreviewDay.sections.map((section) => section.exercises.length > 0 && (
+                      <div key={section.id} className="wizard-day-section">
+                        <div className="section-title-tag">{section.title}</div>
+                        <div className="section-exercises-list">
+                          {section.exercises.map((exercise) => (
+                            <div key={exercise.id} className="wizard-exercise-item">
+                              <div className="exercise-index"><Dumbbell size={17} /></div>
+                              <div className="exercise-main">
+                                <div className="exercise-header-row">
+                                  <strong className="exercise-name">{exercise.name}</strong>
+                                  {exercise.videos?.length > 0 && <span className="video-ready"><PlayerPlay size={13} /> Video</span>}
+                                </div>
+                                <div className="exercise-dosing">
+                                  <span>{exercise.sets} series × {exercise.reps}</span>
+                                  <span>Descanso {exercise.restSeconds ?? 60}s</span>
+                                </div>
+                                {(exercise.techniqueExplanation || exercise.techniqueSteps?.length) && (
+                                  <details className="exercise-technique-details">
+                                    <summary>Técnica y ejecución</summary>
+                                    <div className="exercise-technique-body">
+                                      {exercise.techniqueExplanation && <p>{exercise.techniqueExplanation}</p>}
+                                      {!!exercise.techniqueSteps?.length && <ol>{exercise.techniqueSteps.map((item, index) => <li key={index}>{item}</li>)}</ol>}
+                                    </div>
+                                  </details>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Scientific Sources */}

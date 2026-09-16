@@ -1,17 +1,17 @@
 import { useRef, useState } from "react";
 import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  Download,
-  FileSpreadsheet,
-  Info,
-  LoaderCircle,
-  Sparkles,
-  UploadCloud,
-  X,
-} from "lucide-react";
+  IconArrowLeft as ArrowLeft,
+  IconArrowRight as ArrowRight,
+  IconCheck as Check,
+  IconCircleCheck as CheckCircle2,
+  IconDownload as Download,
+  IconFileSpreadsheet as FileSpreadsheet,
+  IconInfoCircle as Info,
+  IconLoader2 as LoaderCircle,
+  IconSparkles as Sparkles,
+  IconUpload as UploadCloud,
+  IconX as X,
+} from "@tabler/icons-react";
 import type { Plan, PlanCategory } from "../../types";
 import { categories } from "../../lib/storage";
 import { createId } from "../../lib/id";

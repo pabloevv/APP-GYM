@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { TRAINING_LIBRARY, TRAINING_SOURCES, EQUIPMENT, EQUIPMENT_LABELS } from '../utils/training-library.js';
 import { normaliseExerciseName } from '../utils/exercise-normalizer.js';
 
-export const GENERATOR_VERSION = '1.0.0';
+export const GENERATOR_VERSION = '1.1.0';
 export const EVIDENCE_REVIEWED_AT = '2026-09-14';
 
 export function validateTrainingPreferences(data) {
@@ -71,9 +71,18 @@ export function generateRoutine({ profile, injuries = [], catalog = [], history 
   // Conservative product rule, not a diagnosis or a cutoff validated in the cited trials.
   const impactReady = activeInjuries.length === 0 && bmi < 30 && age < 65;
   if (volleyball && !impactReady) warnings.add('Empieza con fuerza y acondicionamiento sin impacto; la preparación para saltos requiere valoración individual.');
+  const byName = new Map();
+  for (const exercise of catalog) if (exercise.status === 'active') {
+    for (const name of [exercise.name, ...(exercise.aliases || [])]) byName.set(normaliseExerciseName(name), exercise);
+  }
+  if (!byName.size) throw new Error('El catálogo no contiene ejercicios activos con video para generar la rutina.');
+  const resolveCatalogExercise = (template) => (template.catalogNames || [])
+    .map((name) => byName.get(normaliseExerciseName(name)))
+    .find((exercise) => exercise?.videos?.length);
   const available = new Set(preferences.availableEquipment);
-  const eligible = TRAINING_LIBRARY.filter((exercise) => exercise.equipment.every((key) => available.has(key)) &&
-    !exercise.muscles.some((code) => restricted.has(code)) && (!exercise.impact || impactReady));
+  const eligible = TRAINING_LIBRARY.map((exercise) => ({ ...exercise, catalogExercise: resolveCatalogExercise(exercise) }))
+    .filter((exercise) => exercise.catalogExercise && exercise.equipment.every((key) => available.has(key)) &&
+      !exercise.muscles.some((code) => restricted.has(code)) && (!exercise.impact || impactReady));
   const score = (exercise) => (exercise.machine ? 3 : 0) + (exercise.equipment.length ? 1 : 0);
   const select = (pattern) => eligible.filter((exercise) => exercise.pattern === pattern)
     .sort((a, b) => score(b) - score(a) || a.key.localeCompare(b.key))[0];
@@ -82,15 +91,11 @@ export function generateRoutine({ profile, injuries = [], catalog = [], history 
   picks.pull ||= picks['vertical-pull'];
   const strengthPatterns = ['squat', 'hinge', 'push', 'pull', 'core', 'calf'];
   if (strengthPatterns.filter((pattern) => picks[pattern]).length < 2 || !picks.aerobic) {
-    throw new Error('Las lesiones y el equipo disponible no permiten un plan completo. Solicita una selección individual de ejercicios.');
+    throw new Error('El catálogo no contiene suficientes ejercicios activos con video para este equipo y restricciones. Revisa el catálogo o solicita una selección individual.');
   }
   for (const pattern of strengthPatterns) if (!picks[pattern]) warnings.add(`Patrón omitido por las restricciones actuales: ${pattern}. Requiere revisión individual.`);
   if (volleyball && (!picks.power || !picks.conditioning)) warnings.add('El bloque específico de cancha requiere espacio despejado y tolerancia al impacto.');
 
-  const byName = new Map();
-  for (const exercise of catalog) if (exercise.status === 'active') {
-    for (const name of [exercise.name, ...(exercise.aliases || [])]) byName.set(normaliseExerciseName(name), exercise);
-  }
   const id = randomUUID();
   const weeklyDays = schedules[daysPerWeek];
   const strengthDays = daysPerWeek <= 3 ? weeklyDays : [1, 2, 4, 5];
@@ -101,9 +106,10 @@ export function generateRoutine({ profile, injuries = [], catalog = [], history 
   const progression = 'Completa el extremo alto del rango en todas las series con 2–3 repeticiones en reserva y sin dolor durante dos sesiones. Después prueba el menor incremento disponible y vuelve al extremo bajo; si pierdes técnica, reduce carga o series.';
 
   function prescription(template, section, week, overrides = {}) {
-    const match = byName.get(normaliseExerciseName(template.name));
+    const match = template.catalogExercise;
+    if (!match) throw new Error(`No existe ejercicio canónico con video para ${template.name}.`);
     const sameHistory = history.filter((entry) => entry.completedAt && (match?.id && entry.catalogId
-      ? entry.catalogId === match.id : normaliseExerciseName(entry.name) === normaliseExerciseName(template.name)))
+      ? entry.catalogId === match.id : normaliseExerciseName(entry.name) === normaliseExerciseName(match.name)))
       .sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt));
     const reference = sameHistory[0];
     const deload = week % 4 === 0;
@@ -116,15 +122,16 @@ export function generateRoutine({ profile, injuries = [], catalog = [], history 
       ? 'Disponible y permite apoyo estable y ajuste de carga. Confirma que asiento, ejes y rango se adapten a tu cuerpo.'
       : 'Compatible con el equipo disponible y las restricciones registradas.';
     return {
-      id: randomUUID(), catalogId: match?.id, name: template.name, category: section, categorySource: 'manual',
+      id: randomUUID(), catalogId: match.id, name: match.name, category: section, categorySource: 'manual',
       sets, reps: overrides.reps ?? reps, restSeconds, estimatedMinutes, durationIsEstimated: true,
-      material: template.equipment.map((key) => EQUIPMENT_LABELS[key]), materialIsInferred: false,
-      muscles: template.muscles, muscleAssignment: { source: 'manual', confidence: 1, rule: 'training-library-v1', needsReview: false, version: 1 },
-      muscleFocus: template.muscles.map((code, index) => ({ code, focus: index === 0 ? 'primary' : 'secondary', emphasis: index === 0 ? 1 : 0.5 })),
-      videos: match?.videos || [], supportsWeight: template.equipment.some((key) => !['bands', 'bike', 'court'].includes(key)),
+      material: match.material?.length ? match.material : template.equipment.map((key) => EQUIPMENT_LABELS[key]), materialIsInferred: false,
+      muscles: match.muscles?.length ? match.muscles : template.muscles,
+      muscleAssignment: match.muscleAssignment || { source: 'manual', confidence: 1, rule: 'training-library-v1', needsReview: false, version: 1 },
+      muscleFocus: match.muscleFocus?.length ? match.muscleFocus : template.muscles.map((code, index) => ({ code, focus: index === 0 ? 'primary' : 'secondary', emphasis: index === 0 ? 1 : 0.5 })),
+      videos: match.videos, supportsWeight: match.supportsWeight ?? template.equipment.some((key) => !['bands', 'bike', 'court'].includes(key)),
       targetWeight: null, weightUnit: profile.weightUnit === 'lb' ? 'lb' : 'kg',
-      techniqueExplanation: `${equipmentReason} Ajusta apoyos a tu estatura (${profile.heightCm} cm) y verifica la capacidad del equipo para tu peso (${profile.weightKg} kg).`,
-      techniqueSteps: template.techniqueSteps,
+      techniqueExplanation: match.techniqueExplanation || `${equipmentReason} Ajusta apoyos a tu estatura (${profile.heightCm} cm) y verifica la capacidad del equipo para tu peso (${profile.weightKg} kg).`,
+      techniqueSteps: match.techniqueSteps?.length ? match.techniqueSteps : template.techniqueSteps,
       recommendations: ['Detén el ejercicio ante dolor agudo, mareo o pérdida de control.', equipmentReason,
         section === 'main' && !durationSeconds ? progression : 'Mantén esfuerzo cómodo y técnica estable.'],
       notes: overrides.notes ?? `Deja ${beginner || deload ? '3' : '2–3'} repeticiones en reserva. ${deload ? 'Semana de menor volumen.' : ''}`,

@@ -1256,3 +1256,118 @@
     padding: 2px 6px;
   }
 }
+
+/* 2026 wizard refresh */
+.routine-wizard-container {
+  --wizard-accent: #b9f36b;
+  --wizard-accent-soft: rgba(185, 243, 107, .1);
+  --wizard-card: rgba(21, 27, 20, .82);
+  overflow: hidden;
+  padding: 0;
+  border-radius: 22px;
+  border-color: rgba(185, 243, 107, .14);
+  background:
+    radial-gradient(circle at 5% 0%, rgba(185, 243, 107, .09), transparent 28rem),
+    linear-gradient(145deg, #11150f 0%, #0d110c 100%);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .36);
+}
+
+.routine-wizard-header {
+  padding: 2rem 2.25rem 1.35rem;
+  margin: 0;
+  background: linear-gradient(115deg, rgba(185, 243, 107, .055), transparent 65%);
+}
+
+.routine-wizard-header h2 { max-width: 680px; font-size: clamp(25px, 4vw, 36px); line-height: 1.08; letter-spacing: -.04em; }
+.routine-wizard-subtext { max-width: 640px; margin-bottom: 1.75rem; font-size: 13px; }
+.routine-wizard-badge { padding: 6px 10px; border-radius: 8px; letter-spacing: .08em; }
+.routine-wizard-body { padding: 2rem 2.25rem 2.25rem; }
+.wizard-step-content { max-width: 1040px; margin-inline: auto; }
+
+.routine-stepper { gap: 0; padding: 5px; border: 1px solid #293225; border-radius: 14px; background: rgba(7, 10, 7, .5); }
+.routine-step-indicator { position: relative; gap: 9px; min-width: 0; padding: 9px 10px; border-radius: 10px; }
+.routine-step-indicator.active { background: #1c2418; }
+.routine-step-circle { width: 27px; height: 27px; border-radius: 8px; background: #171c15; box-shadow: none !important; }
+.routine-step-indicator.active .routine-step-circle { background: var(--wizard-accent); }
+.routine-step-text strong { font-size: 12px; }
+.routine-step-text small { font-size: 10px; }
+
+.wizard-section-intro { max-width: 720px; margin-bottom: 1.5rem; }
+.step-num-badge { width: 38px; height: 38px; border-radius: 12px; background: var(--wizard-accent-soft); border: 1px solid rgba(185, 243, 107, .3); color: var(--wizard-accent); }
+.wizard-section-intro h3 { font-size: clamp(20px, 3vw, 25px); letter-spacing: -.025em; }
+
+.wizard-goals-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.wizard-goal-card { align-items: flex-start; min-height: 138px; padding: 16px; border-radius: 14px; background: var(--wizard-card); }
+.wizard-goal-card:hover { transform: translateY(-2px); border-color: #586d49; }
+.wizard-goal-card.selected { border-color: var(--wizard-accent); background: linear-gradient(145deg, rgba(185, 243, 107, .13), rgba(185, 243, 107, .04)); box-shadow: inset 0 0 0 1px rgba(185, 243, 107, .08); }
+.wizard-goal-icon { width: 38px; height: 38px; border-radius: 11px; }
+.wizard-goal-info h4 { font-size: 14px; }
+.wizard-goal-info p { margin-top: 5px; line-height: 1.45; }
+.wizard-goal-check { position: absolute; top: 12px; right: 12px; width: 20px; height: 20px; }
+
+.wizard-sub-section, .wizard-switch-box, .wizard-weeks-selector, .wizard-summary-card { border-radius: 14px; }
+.wizard-sub-section { padding: 18px; border: 1px solid #293225; background: rgba(18, 23, 16, .56); }
+.wizard-options-row { display: grid; grid-template-columns: repeat(3, 1fr); }
+.wizard-pill-btn { min-width: 0; border-radius: 11px; }
+.wizard-switch-box { border-color: #34432d; background: rgba(185, 243, 107, .055); }
+.wizard-inputs-grid { gap: 10px; }
+.wizard-field { padding: 15px; border: 1px solid #293225; border-radius: 13px; background: var(--wizard-card); }
+.wizard-field .text-input { margin-top: 3px; }
+.wizard-day-num-btn, .wizard-weekday-chip, .wizard-weeks-btn { border-radius: 10px; background: #171d15; }
+.wizard-day-num-btn.active, .wizard-weeks-btn.active { box-shadow: none; background: var(--wizard-accent); }
+.wizard-equipment-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wizard-equipment-card { border-radius: 12px; background: var(--wizard-card); }
+.wizard-equipment-card.selected { background: var(--wizard-accent-soft); box-shadow: inset 3px 0 0 var(--wizard-accent); }
+.equip-icon-wrap { border-radius: 10px; }
+.wizard-summary-card { background: linear-gradient(135deg, #172014, #11150f); border-color: #35442e; }
+.wizard-nav-actions { position: sticky; bottom: 0; z-index: 5; margin-inline: -2.25rem; padding: 1rem 2.25rem 0; background: linear-gradient(0deg, #0d110c 70%, transparent); }
+.wizard-next-btn, .wizard-generate-btn, .save-routine-btn { border-radius: 11px; }
+
+.wizard-preview-header { padding: 20px; border: 1px solid #33412c; border-radius: 16px; background: linear-gradient(135deg, rgba(185, 243, 107, .12), rgba(185, 243, 107, .025)); }
+.wizard-preview-header h3 { font-size: clamp(25px, 4vw, 34px); letter-spacing: -.035em; }
+.wizard-progression-box, .wizard-warnings-box { border-radius: 13px; }
+.preview-section-heading { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 12px; }
+.preview-section-heading span { color: var(--wizard-accent); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.preview-section-heading h4 { margin: 2px 0 0; font-size: 20px; }
+.preview-section-heading small { color: var(--muted); }
+.wizard-day-tabs { display: grid; grid-template-columns: repeat(7, minmax(86px, 1fr)); gap: 7px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; }
+.wizard-day-tab { min-height: 82px; padding: 10px; border: 1px solid #2b3527; border-radius: 12px; background: #121610; color: var(--text); text-align: left; cursor: pointer; }
+.wizard-day-tab span { display: block; color: var(--muted); font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
+.wizard-day-tab strong { display: block; margin-top: 8px; font-size: 12px; }
+.wizard-day-tab small { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+.wizard-day-tab.active { border-color: var(--wizard-accent); background: var(--wizard-accent); color: #10150d; }
+.wizard-day-tab.active span, .wizard-day-tab.active small { color: #344522; }
+.wizard-day-tab.rest { opacity: .65; }
+.wizard-day-tab.rest.active { opacity: 1; }
+.wizard-day-panel { margin-top: 8px; padding: 18px; border: 1px solid #2d3928; border-radius: 15px; background: rgba(14, 18, 13, .74); }
+.wizard-day-panel-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid #273123; }
+.wizard-day-panel-head span { color: var(--wizard-accent); font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.wizard-day-panel-head h5 { margin: 2px 0 0; font-size: 18px; }
+.wizard-day-panel-head > strong { color: var(--wizard-accent); font-size: 13px; }
+.wizard-exercise-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px; background: #171d15; }
+.exercise-index { display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 auto; border-radius: 9px; background: var(--wizard-accent-soft); color: var(--wizard-accent); }
+.exercise-main { min-width: 0; flex: 1; }
+.video-ready { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 6px; background: rgba(185, 243, 107, .1); color: var(--wizard-accent); font-size: 10px; font-weight: 800; }
+.exercise-dosing { margin-top: 4px; }
+.wizard-rest-message { display: flex; align-items: center; gap: 10px; padding: 28px 4px 10px; color: var(--muted); }
+
+@media (max-width: 860px) {
+  .routine-wizard-header, .routine-wizard-body { padding-inline: 1.25rem; }
+  .wizard-nav-actions { margin-inline: -1.25rem; padding-inline: 1.25rem; }
+  .wizard-goals-grid, .wizard-equipment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .routine-step-text small { display: none; }
+}
+
+@media (max-width: 600px) {
+  .routine-wizard-container { border-radius: 15px; }
+  .routine-wizard-header { padding-top: 1.35rem; }
+  .routine-wizard-body { padding-top: 1.35rem; }
+  .wizard-goals-grid, .wizard-equipment-grid, .wizard-options-row { grid-template-columns: 1fr; }
+  .wizard-goal-card { min-height: 0; }
+  .wizard-sub-section { padding: 14px; }
+  .wizard-days-picker { grid-template-columns: repeat(4, 1fr); }
+  .preview-section-heading { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .wizard-day-tabs { grid-template-columns: repeat(7, 92px); }
+  .wizard-day-panel { padding: 13px; }
+  .wizard-nav-actions { position: static; }
+}
