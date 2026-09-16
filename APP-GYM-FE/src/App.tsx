@@ -37,6 +37,7 @@ import type {
   Plan,
   SectionId,
   WorkoutDay,
+  WorkoutSection,
 } from "./types";
 import { categoryLabel, formatDuration } from "./lib/storage";
 import { findPersonalRecord } from "./lib/personal-record";
@@ -288,6 +289,58 @@ function App() {
 
     const nextDays = globallyUpdatedPlan.days.map((d) => (d.id === day.id ? nextDay : d));
     const nextPlan = { ...globallyUpdatedPlan, days: nextDays };
+
+    if (updatePlan(nextPlan)) {
+      notify(replacements.length
+        ? "Alternativa aplicada en todo el plan."
+        : "Orden de ejercicios actualizado correctamente.");
+    }
+  }
+  function handleUpdateDaySections(updatedSections: WorkoutSection[]) {
+    const updatedExercises = updatedSections.flatMap((candidate) => candidate.exercises);
+    const replacements = day.sections.flatMap((currentSection) =>
+      currentSection.exercises.flatMap((original) => {
+        const updated = updatedExercises.find((candidate) => candidate.id === original.id);
+        return updated && exerciseCatalogChanged(original, updated)
+          ? [{ source: original, replacement: updated }]
+          : [];
+      }),
+    );
+    const globallyUpdatedPlan = replaceExercisesAcrossPlan(plan, replacements);
+    const globallyUpdatedDay = globallyUpdatedPlan.days.find((candidate) => candidate.id === day.id) || day;
+    const globallyUpdatedExercises = globallyUpdatedDay.sections.flatMap((candidate) => candidate.exercises);
+    const nextSections = globallyUpdatedDay.sections.map((currentSection) => {
+      const updated = updatedSections.find((candidate) => candidate.id === currentSection.id);
+      if (!updated) return currentSection;
+      const exercises = updated.exercises.map((exercise) =>
+        globallyUpdatedExercises.find((candidate) => candidate.id === exercise.id) || exercise,
+      );
+      const estimatedMinutes = exercises.reduce(
+        (total, exercise) => total + (exercise.estimatedMinutes || 0),
+        0,
+      );
+      return {
+        ...currentSection,
+        ...updated,
+        exercises,
+        estimatedMinutes,
+        durationIsEstimated: exercises.length > 0,
+        generation: { ...currentSection.generation, ...updated.generation, mode: "manual" as const },
+      };
+    });
+    const allSectionExercises = nextSections.flatMap((candidate) => candidate.exercises);
+    const nextDay = {
+      ...globallyUpdatedDay,
+      sections: nextSections,
+      estimatedMinutes: nextSections.reduce((total, candidate) => total + candidate.estimatedMinutes, 0),
+      durationIsEstimated: allSectionExercises.length > 0,
+      muscles: [...new Set(allSectionExercises.flatMap((exercise) => exercise.muscles || []))],
+      material: [...new Set(allSectionExercises.flatMap((exercise) => exercise.material || []))],
+    };
+    const nextPlan = {
+      ...globallyUpdatedPlan,
+      days: globallyUpdatedPlan.days.map((candidate) => candidate.id === day.id ? nextDay : candidate),
+    };
 
     if (updatePlan(nextPlan)) {
       notify(replacements.length
@@ -1345,9 +1398,11 @@ function App() {
           editable={false}
           allExercises={allExercises}
           reorderExercises={playerSection?.exercises}
+          reorderSections={day.sections}
           catalog={catalog}
           allPlanExercises={fullPlanExercises}
           onUpdateExercises={(reordered) => handleUpdateExercises(reordered, playerSection?.id)}
+          onUpdateSections={handleUpdateDaySections}
           onSelectExercise={(nextEx) =>
             navigate("plan", { day: day.day, exerciseId: nextEx.id, scroll: false })
           }
@@ -1362,12 +1417,13 @@ function App() {
         <ReorderExercisesModal
           isOpen={dayReorderOpen}
           onClose={() => setDayReorderOpen(false)}
-          exercises={section.exercises}
-          catalog={catalog.filter((exercise) => (exercise.category || "main") === section.id)}
-          allPlanExercises={fullPlanExercises.filter((exercise) => (exercise.category || "main") === section.id)}
+          exercises={allExercises}
+          sections={day.sections}
+          catalog={catalog}
+          allPlanExercises={fullPlanExercises}
           allDayExercises={allExercises}
-          onSave={(reordered) => handleUpdateExercises(reordered, section.id)}
-          title={`Reordenar ${section.title.toLowerCase()}`}
+          onSaveSections={handleUpdateDaySections}
+          title="Reordenar ejercicios"
         />
       )}
       {finishOpen && (

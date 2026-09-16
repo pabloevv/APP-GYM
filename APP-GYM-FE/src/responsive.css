@@ -140,7 +140,12 @@
   .ep-historial-row strong { grid-column: 1 / -1; }
   .ep-reorder-header { padding: 16px; gap: 12px; }
   .ep-reorder-header h2 { font-size: 18px; }
-  .ep-reorder-list { padding: 12px; }
+  .ep-reorder-list { padding: 12px; gap: 18px; max-height: calc(100dvh - 158px); }
+  .ep-reorder-section { gap: 8px; }
+  .ep-reorder-section-items { gap: 8px; }
+  .ep-reorder-section-header { min-height: 30px; padding-inline: 2px; }
+  .ep-reorder-section-header h3 { font-size: 11px; letter-spacing: 0.06em; }
+  .ep-reorder-section-count { padding: 3px 7px; }
   .ep-reorder-item { flex-wrap: wrap; padding: 12px 8px; gap: 8px; }
   .ep-reorder-name-col { flex-basis: calc(100% - 120px); }
   .ep-reorder-name-col strong { white-space: normal; overflow-wrap: anywhere; }

@@ -11,7 +11,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import type { CatalogExercise, Exercise } from "../../types";
+import type { CatalogExercise, Exercise, WorkoutSection } from "../../types";
 import {
   detectEquipment,
   findAlternativeExercises,
@@ -57,7 +57,9 @@ interface ReorderExercisesModalProps {
   catalog: CatalogExercise[];
   allPlanExercises?: Exercise[];
   allDayExercises?: Exercise[];
-  onSave: (reordered: Exercise[]) => void;
+  sections?: WorkoutSection[];
+  onSave?: (reordered: Exercise[]) => void;
+  onSaveSections?: (sections: WorkoutSection[]) => void;
   title?: string;
 }
 
@@ -68,10 +70,14 @@ export function ReorderExercisesModal({
   catalog,
   allPlanExercises = [],
   allDayExercises = [],
+  sections,
   onSave,
+  onSaveSections,
   title = "Reordenar ejercicios",
 }: ReorderExercisesModalProps) {
-  const [items, setItems] = useState<Exercise[]>(() => [...exercises]);
+  const [items, setItems] = useState<Exercise[]>(() =>
+    sections ? sections.flatMap((section) => section.exercises) : [...exercises],
+  );
   const [replacingIndex, setReplacingIndex] = useState<number | null>(null);
   const [previewCandidate, setPreviewCandidate] = useState<CatalogExercise | null>(null);
   const [originalExercises, setOriginalExercises] = useState<Record<string, Exercise>>({});
@@ -105,13 +111,39 @@ export function ReorderExercisesModal({
 
   if (!isOpen) return null;
 
+  const sectionGroups = sections?.length
+    ? sections
+    : [{
+        id: "main" as const,
+        title: title.replace(/^Reordenar\s*/i, "") || "Principal",
+        exercises,
+        estimatedMinutes: 0,
+        durationIsEstimated: true,
+      }];
+  const sectionIdByExercise = new Map(
+    sectionGroups.flatMap((group) =>
+      group.exercises.map((exercise) => [exercise.id, group.id] as const),
+    ),
+  );
+  const sectionIdForIndex = (index: number) =>
+    sectionIdByExercise.get(items[index]?.id);
+  const indexesInSection = (index: number) => {
+    const sectionId = sectionIdForIndex(index);
+    return items.flatMap((exercise, itemIndex) =>
+      sectionIdByExercise.get(exercise.id) === sectionId ? [itemIndex] : [],
+    );
+  };
+
   // Move item up
   const moveUp = (index: number) => {
-    if (index <= 0) return;
+    const sectionIndexes = indexesInSection(index);
+    const localIndex = sectionIndexes.indexOf(index);
+    if (localIndex <= 0) return;
+    const targetIndex = sectionIndexes[localIndex - 1];
     setItems((current) => {
       const next = [...current];
-      const temp = next[index - 1];
-      next[index - 1] = next[index];
+      const temp = next[targetIndex];
+      next[targetIndex] = next[index];
       next[index] = temp;
       return next;
     });
@@ -119,18 +151,24 @@ export function ReorderExercisesModal({
 
   // Move item down
   const moveDown = (index: number) => {
-    if (index >= items.length - 1) return;
+    const sectionIndexes = indexesInSection(index);
+    const localIndex = sectionIndexes.indexOf(index);
+    if (localIndex < 0 || localIndex >= sectionIndexes.length - 1) return;
+    const targetIndex = sectionIndexes[localIndex + 1];
     setItems((current) => {
       const next = [...current];
-      const temp = next[index + 1];
-      next[index + 1] = next[index];
+      const temp = next[targetIndex];
+      next[targetIndex] = next[index];
       next[index] = temp;
       return next;
     });
   };
 
   const moveItem = (sourceIndex: number, targetIndex: number) => {
-    if (sourceIndex === targetIndex) return;
+    if (
+      sourceIndex === targetIndex ||
+      sectionIdForIndex(sourceIndex) !== sectionIdForIndex(targetIndex)
+    ) return;
     setItems((current) => {
       const next = [...current];
       const [draggedItem] = next.splice(sourceIndex, 1);
@@ -147,6 +185,10 @@ export function ReorderExercisesModal({
 
   const handleDragOver = (e: React.DragEvent, index: number) => {
     e.preventDefault();
+    if (draggedIndex !== null && sectionIdForIndex(draggedIndex) !== sectionIdForIndex(index)) {
+      e.dataTransfer.dropEffect = "none";
+      return;
+    }
     if (dragOverIndex !== index) {
       setDragOverIndex(index);
     }
@@ -169,7 +211,12 @@ export function ReorderExercisesModal({
       .elementFromPoint(clientX, clientY)
       ?.closest<HTMLElement>("[data-reorder-index]");
     const index = target ? Number(target.dataset.reorderIndex) : NaN;
-    if (Number.isNaN(index)) return;
+    const sourceIndex = pointerDragRef.current?.sourceIndex;
+    if (
+      Number.isNaN(index) ||
+      sourceIndex === undefined ||
+      sectionIdForIndex(sourceIndex) !== sectionIdForIndex(index)
+    ) return;
     pointerTargetRef.current = index;
     setDragOverIndex((current) => (current === index ? current : index));
   };
@@ -293,7 +340,17 @@ export function ReorderExercisesModal({
   };
 
   const handleSave = () => {
-    onSave(items);
+    if (sections?.length && onSaveSections) {
+      onSaveSections(sections.map((group) => ({
+        ...group,
+        generation: { ...group.generation, mode: "manual" },
+        exercises: items.filter(
+          (exercise) => sectionIdByExercise.get(exercise.id) === group.id,
+        ),
+      })));
+    } else {
+      onSave?.(items);
+    }
     onClose();
   };
 
@@ -303,11 +360,23 @@ export function ReorderExercisesModal({
   const excludeList =
     allDayExercises.length > 0 ? allDayExercises : items;
 
+  const replacementSectionId = replacingIndex !== null
+    ? sectionIdForIndex(replacingIndex)
+    : undefined;
+  const sectionCatalog = replacementSectionId
+    ? catalog.filter((exercise) => (exercise.category || "main") === replacementSectionId)
+    : catalog;
+  const sectionPlanExercises = replacementSectionId
+    ? allPlanExercises.filter((exercise) =>
+        sectionIdByExercise.get(exercise.id) === replacementSectionId ||
+        (exercise.category || "main") === replacementSectionId,
+      )
+    : allPlanExercises;
   const alternatives = exerciseToReplace
     ? findAlternativeExercises(
         exerciseToReplace,
-        catalog,
-        allPlanExercises,
+        sectionCatalog,
+        sectionPlanExercises,
         excludeList,
       )
     : [];
@@ -352,7 +421,29 @@ export function ReorderExercisesModal({
         </header>
 
         <div className="ep-reorder-list" ref={listRef}>
-          {items.map((ex, index) => {
+          {sectionGroups.map((group) => {
+            const groupItems = items.flatMap((exercise, index) =>
+              sectionIdByExercise.get(exercise.id) === group.id
+                ? [{ exercise, index }]
+                : [],
+            );
+
+            return (
+              <section className={`ep-reorder-section ep-reorder-section--${group.id}`} key={group.id}>
+                <div className="ep-reorder-section-header">
+                  <div>
+                    <span className="ep-reorder-section-dot" aria-hidden="true" />
+                    <h3>{group.title}</h3>
+                  </div>
+                  <span className="ep-reorder-section-count">
+                    {groupItems.length} {groupItems.length === 1 ? "ejercicio" : "ejercicios"}
+                  </span>
+                </div>
+                {groupItems.length === 0 && (
+                  <p className="ep-reorder-section-empty">Sin ejercicios en esta sección.</p>
+                )}
+                <div className="ep-reorder-section-items">
+          {groupItems.map(({ exercise: ex, index }, localIndex) => {
             const isDragging = draggedIndex === index;
             const isDragOver = dragOverIndex === index;
 
@@ -378,7 +469,7 @@ export function ReorderExercisesModal({
                   <GripVertical size={18} />
                 </div>
 
-                <div className="ep-reorder-num">{index + 1}</div>
+                <div className="ep-reorder-num">{localIndex + 1}</div>
 
                 <div className="ep-reorder-thumb">
                   <ExerciseThumb exercise={ex} fallbackIconSize={20} />
@@ -404,7 +495,7 @@ export function ReorderExercisesModal({
                 <div className="ep-reorder-chevrons">
                   <button
                     type="button"
-                    disabled={index === 0}
+                    disabled={localIndex === 0}
                     onClick={() => moveUp(index)}
                     aria-label={`Mover ${ex.name} hacia arriba`}
                   >
@@ -412,7 +503,7 @@ export function ReorderExercisesModal({
                   </button>
                   <button
                     type="button"
-                    disabled={index === items.length - 1}
+                    disabled={localIndex === groupItems.length - 1}
                     onClick={() => moveDown(index)}
                     aria-label={`Mover ${ex.name} hacia abajo`}
                   >
@@ -420,6 +511,10 @@ export function ReorderExercisesModal({
                   </button>
                 </div>
               </div>
+            );
+          })}
+                </div>
+              </section>
             );
           })}
         </div>

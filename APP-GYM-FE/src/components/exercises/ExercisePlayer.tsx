@@ -21,7 +21,7 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import type { CatalogExercise, Exercise, ExerciseSetPerformance, ExerciseVideo } from "../../types";
+import type { CatalogExercise, Exercise, ExerciseSetPerformance, ExerciseVideo, WorkoutSection } from "../../types";
 import { MuscleMap } from "../training/MuscleMap";
 import { ReorderExercisesModal } from "./ReorderExercisesModal";
 import { createId } from "../../lib/id";
@@ -43,12 +43,14 @@ interface ExercisePlayerProps {
   fixedRestSeconds?: number;
   allExercises?: Exercise[];
   reorderExercises?: Exercise[];
+  reorderSections?: WorkoutSection[];
   onSelectExercise?: (exercise: Exercise) => void;
   onCompleteDay?: () => void;
   blockTitle?: string;
   catalog?: CatalogExercise[];
   allPlanExercises?: Exercise[];
   onUpdateExercises?: (exercises: Exercise[]) => void;
+  onUpdateSections?: (sections: WorkoutSection[]) => void;
 }
 
 type VideoSource = { type: "file" | "youtube"; src: string };
@@ -137,12 +139,14 @@ export function ExercisePlayer({
   fixedRestSeconds = 0,
   allExercises,
   reorderExercises,
+  reorderSections,
   onSelectExercise,
   onCompleteDay,
   blockTitle = "Principal",
   catalog = [],
   allPlanExercises,
   onUpdateExercises,
+  onUpdateSections,
 }: ExercisePlayerProps) {
   const headingId = useId();
   const labelOptionsId = useId();
@@ -194,6 +198,21 @@ export function ExercisePlayer({
       if (replacement && onSelectExercise) {
         onSelectExercise(replacement);
       }
+    }
+  };
+
+  const handleSaveSections = (newSections: WorkoutSection[]) => {
+    onUpdateSections?.(newSections);
+    const newExercises = newSections.flatMap((section) => section.exercises);
+    const updatedCurrent = newExercises.find((item) => item.id === exercise.id);
+    const currentChanged = updatedCurrent && (
+      updatedCurrent.catalogId !== exercise.catalogId || updatedCurrent.name !== exercise.name
+    );
+    if (currentChanged && onSelectExercise) {
+      onSelectExercise(updatedCurrent);
+    } else if (!updatedCurrent) {
+      const replacement = newExercises[currentIndex] || newExercises[0];
+      if (replacement && onSelectExercise) onSelectExercise(replacement);
     }
   };
 
@@ -1508,10 +1527,12 @@ export function ExercisePlayer({
           isOpen={reorderOpen}
           onClose={() => setReorderOpen(false)}
           exercises={reorderExercises || allExercises || [exercise]}
+          sections={reorderSections}
           catalog={catalog}
           allPlanExercises={allPlanExercises || allExercises || []}
           allDayExercises={allExercises || []}
           onSave={handleSaveReordered}
+          onSaveSections={handleSaveSections}
           title="Reordenar ejercicios"
         />
       )}
