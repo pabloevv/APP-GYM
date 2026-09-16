@@ -297,10 +297,11 @@ function App() {
     }
   }
   function handleUpdateDaySections(updatedSections: WorkoutSection[]) {
-    const updatedExercises = updatedSections.flatMap((candidate) => candidate.exercises);
     const replacements = day.sections.flatMap((currentSection) =>
       currentSection.exercises.flatMap((original) => {
-        const updated = updatedExercises.find((candidate) => candidate.id === original.id);
+        const updated = updatedSections
+          .find((candidate) => candidate.id === currentSection.id)
+          ?.exercises.find((candidate) => candidate.id === original.id);
         return updated && exerciseCatalogChanged(original, updated)
           ? [{ source: original, replacement: updated }]
           : [];
@@ -308,12 +309,14 @@ function App() {
     );
     const globallyUpdatedPlan = replaceExercisesAcrossPlan(plan, replacements);
     const globallyUpdatedDay = globallyUpdatedPlan.days.find((candidate) => candidate.id === day.id) || day;
-    const globallyUpdatedExercises = globallyUpdatedDay.sections.flatMap((candidate) => candidate.exercises);
     const nextSections = globallyUpdatedDay.sections.map((currentSection) => {
       const updated = updatedSections.find((candidate) => candidate.id === currentSection.id);
       if (!updated) return currentSection;
+      const globallyUpdatedSection = globallyUpdatedDay.sections.find(
+        (candidate) => candidate.id === currentSection.id,
+      );
       const exercises = updated.exercises.map((exercise) =>
-        globallyUpdatedExercises.find((candidate) => candidate.id === exercise.id) || exercise,
+        globallyUpdatedSection?.exercises.find((candidate) => candidate.id === exercise.id) || exercise,
       );
       const estimatedMinutes = exercises.reduce(
         (total, exercise) => total + (exercise.estimatedMinutes || 0),

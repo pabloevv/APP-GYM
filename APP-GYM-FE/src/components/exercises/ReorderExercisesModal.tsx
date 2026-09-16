@@ -120,18 +120,20 @@ export function ReorderExercisesModal({
         estimatedMinutes: 0,
         durationIsEstimated: true,
       }];
-  const sectionIdByExercise = new Map(
-    sectionGroups.flatMap((group) =>
-      group.exercises.map((exercise) => [exercise.id, group.id] as const),
-    ),
-  );
-  const sectionIdForIndex = (index: number) =>
-    sectionIdByExercise.get(items[index]?.id);
+  let nextSectionStart = 0;
+  const sectionRanges = sectionGroups.map((group) => {
+    const start = nextSectionStart;
+    nextSectionStart += group.exercises.length;
+    return { id: group.id, start, end: nextSectionStart };
+  });
+  const sectionRangeForIndex = (index: number) =>
+    sectionRanges.find((range) => index >= range.start && index < range.end);
+  const sectionIdForIndex = (index: number) => sectionRangeForIndex(index)?.id;
   const indexesInSection = (index: number) => {
-    const sectionId = sectionIdForIndex(index);
-    return items.flatMap((exercise, itemIndex) =>
-      sectionIdByExercise.get(exercise.id) === sectionId ? [itemIndex] : [],
-    );
+    const range = sectionRangeForIndex(index);
+    return range
+      ? Array.from({ length: range.end - range.start }, (_, offset) => range.start + offset)
+      : [];
   };
 
   // Move item up
@@ -341,13 +343,14 @@ export function ReorderExercisesModal({
 
   const handleSave = () => {
     if (sections?.length && onSaveSections) {
-      onSaveSections(sections.map((group) => ({
-        ...group,
-        generation: { ...group.generation, mode: "manual" },
-        exercises: items.filter(
-          (exercise) => sectionIdByExercise.get(exercise.id) === group.id,
-        ),
-      })));
+      onSaveSections(sections.map((group, groupIndex) => {
+        const range = sectionRanges[groupIndex];
+        return {
+          ...group,
+          generation: { ...group.generation, mode: "manual" },
+          exercises: items.slice(range.start, range.end),
+        };
+      }));
     } else {
       onSave?.(items);
     }
@@ -368,7 +371,6 @@ export function ReorderExercisesModal({
     : catalog;
   const sectionPlanExercises = replacementSectionId
     ? allPlanExercises.filter((exercise) =>
-        sectionIdByExercise.get(exercise.id) === replacementSectionId ||
         (exercise.category || "main") === replacementSectionId,
       )
     : allPlanExercises;
@@ -421,12 +423,11 @@ export function ReorderExercisesModal({
         </header>
 
         <div className="ep-reorder-list" ref={listRef}>
-          {sectionGroups.map((group) => {
-            const groupItems = items.flatMap((exercise, index) =>
-              sectionIdByExercise.get(exercise.id) === group.id
-                ? [{ exercise, index }]
-                : [],
-            );
+          {sectionGroups.map((group, groupIndex) => {
+            const range = sectionRanges[groupIndex];
+            const groupItems = items
+              .slice(range.start, range.end)
+              .map((exercise, offset) => ({ exercise, index: range.start + offset }));
 
             return (
               <section className={`ep-reorder-section ep-reorder-section--${group.id}`} key={group.id}>
