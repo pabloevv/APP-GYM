@@ -41,6 +41,7 @@ import type {
 import { categoryLabel, formatDuration } from "./lib/storage";
 import { findPersonalRecord } from "./lib/personal-record";
 import { latestExerciseSets, retainExerciseHistory } from './lib/exercise-history';
+import { exerciseCatalogChanged, replaceExercisesAcrossPlan } from "./lib/plan-exercise-replacements";
 import type { AppData } from "./lib/storage";
 import { fetchAdminCatalog, fetchAppData, fetchAuthStatus, logout, saveAppData } from "./services/api.service";
 import type { AuthStatus, SessionUser } from "./services/api.service";
@@ -211,6 +212,9 @@ function App() {
   const playerExercise = route.exerciseId
     ? allExercises.find((exercise) => exercise.id === route.exerciseId) || null
     : null;
+  const playerSection = playerExercise
+    ? day.sections.find((candidate) => candidate.exercises.some((exercise) => exercise.id === playerExercise.id))
+    : null;
   const playerPersonalRecord = playerExercise
     ? findPersonalRecord(data, playerExercise)
     : null;
@@ -253,7 +257,17 @@ function App() {
       )?.id ||
       section.id;
 
-    const nextSections = day.sections.map((s) => {
+    const currentSection = day.sections.find((candidate) => candidate.id === targetSectionId);
+    const replacements = (currentSection?.exercises || []).flatMap((original) => {
+      const updated = updatedExercises.find((candidate) => candidate.id === original.id);
+      return updated && exerciseCatalogChanged(original, updated)
+        ? [{ source: original, replacement: updated }]
+        : [];
+    });
+    const globallyUpdatedPlan = replaceExercisesAcrossPlan(plan, replacements);
+    const globallyUpdatedDay = globallyUpdatedPlan.days.find((candidate) => candidate.id === day.id) || day;
+
+    const nextSections = globallyUpdatedDay.sections.map((s) => {
       if (s.id === targetSectionId) {
         return {
           ...s,
@@ -266,17 +280,19 @@ function App() {
 
     const allSecExs = nextSections.flatMap((s) => s.exercises);
     const nextDay = {
-      ...day,
+      ...globallyUpdatedDay,
       sections: nextSections,
       muscles: [...new Set(allSecExs.flatMap((e) => e.muscles || []))],
       material: [...new Set(allSecExs.flatMap((e) => e.material || []))],
     };
 
-    const nextDays = plan.days.map((d) => (d.id === day.id ? nextDay : d));
-    const nextPlan = { ...plan, days: nextDays };
+    const nextDays = globallyUpdatedPlan.days.map((d) => (d.id === day.id ? nextDay : d));
+    const nextPlan = { ...globallyUpdatedPlan, days: nextDays };
 
     if (updatePlan(nextPlan)) {
-      notify("Orden de ejercicios actualizado correctamente.");
+      notify(replacements.length
+        ? "Alternativa aplicada en todo el plan."
+        : "Orden de ejercicios actualizado correctamente.");
     }
   }
   function navigate(
@@ -1319,7 +1335,7 @@ function App() {
           timersActive={started}
           onSavePerformance={(sets) => saveExercisePerformance(playerExercise, sets)}
           fixedRestSeconds={
-            (day.sections.find((s) => s.exercises.some((e) => e.id === playerExercise.id))?.id || section.id) === "main"
+            (playerSection?.id || section.id) === "main"
               ? playerExercise.restSeconds ?? 90
               : 0
           }
@@ -1328,9 +1344,10 @@ function App() {
           }}
           editable={false}
           allExercises={allExercises}
+          reorderExercises={playerSection?.exercises}
           catalog={catalog}
           allPlanExercises={fullPlanExercises}
-          onUpdateExercises={(reordered) => handleUpdateExercises(reordered)}
+          onUpdateExercises={(reordered) => handleUpdateExercises(reordered, playerSection?.id)}
           onSelectExercise={(nextEx) =>
             navigate("plan", { day: day.day, exerciseId: nextEx.id, scroll: false })
           }
@@ -1338,9 +1355,7 @@ function App() {
             navigate("plan", { day: day.day, replace: true, scroll: false });
             setFinishOpen(true);
           }}
-          blockTitle={
-            day.sections.find((s) => s.exercises.some((e) => e.id === playerExercise.id))?.title || "Principal"
-          }
+          blockTitle={playerSection?.title || "Principal"}
         />
       )}
       {dayReorderOpen && (

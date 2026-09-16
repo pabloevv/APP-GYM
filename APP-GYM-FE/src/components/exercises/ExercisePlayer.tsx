@@ -42,6 +42,7 @@ interface ExercisePlayerProps {
   timersActive?: boolean;
   fixedRestSeconds?: number;
   allExercises?: Exercise[];
+  reorderExercises?: Exercise[];
   onSelectExercise?: (exercise: Exercise) => void;
   onCompleteDay?: () => void;
   blockTitle?: string;
@@ -135,6 +136,7 @@ export function ExercisePlayer({
   timersActive = false,
   fixedRestSeconds = 0,
   allExercises,
+  reorderExercises,
   onSelectExercise,
   onCompleteDay,
   blockTitle = "Principal",
@@ -178,8 +180,13 @@ export function ExercisePlayer({
     if (onUpdateExercises) {
       onUpdateExercises(newExercises);
     }
-    const currentStillExists = newExercises.find((e) => e.id === exercise.id);
-    if (!currentStillExists) {
+    const updatedCurrent = newExercises.find((item) => item.id === exercise.id);
+    const currentChanged = updatedCurrent && (
+      updatedCurrent.catalogId !== exercise.catalogId || updatedCurrent.name !== exercise.name
+    );
+    if (currentChanged && onSelectExercise) {
+      onSelectExercise(updatedCurrent);
+    } else if (!updatedCurrent) {
       const replacement =
         currentIndex >= 0 && currentIndex < newExercises.length
           ? newExercises[currentIndex]
@@ -231,7 +238,8 @@ export function ExercisePlayer({
   const [restPaused, setRestPaused] = useState(false);
   const [elapsedSetSeconds, setElapsedSetSeconds] = useState(0);
   const [setTimerPaused, setSetTimerPaused] = useState(false);
-  const lastExerciseIdRef = useRef(exercise.id);
+  const exerciseIdentity = `${exercise.id}:${exercise.catalogId || exercise.name}`;
+  const lastExerciseIdentityRef = useRef(exerciseIdentity);
   const setTimerStartedAtRef = useRef<number | null>(null);
   const restEndsAtRef = useRef<number | null>(null);
 
@@ -263,10 +271,10 @@ export function ExercisePlayer({
     );
   }, [exercise.id, exercise.videos]);
 
-  // Only re-initialize performance and reset timers when the exercise ID actually changes
+  // Reset local session state when occurrence or selected catalog exercise changes.
   useEffect(() => {
-    if (lastExerciseIdRef.current !== exercise.id) {
-      lastExerciseIdRef.current = exercise.id;
+    if (lastExerciseIdentityRef.current !== exerciseIdentity) {
+      lastExerciseIdentityRef.current = exerciseIdentity;
       setSetPerformance(makePerformance());
       setRestRemaining(null);
       setRestPaused(false);
@@ -276,7 +284,7 @@ export function ExercisePlayer({
       setTimerStartedAtRef.current = timersActive ? Date.now() : null;
       restEndsAtRef.current = null;
     }
-  }, [exercise.id, timersActive]);
+  }, [exerciseIdentity, timersActive]);
 
   function readElapsedSetSeconds() {
     const startedAt = setTimerStartedAtRef.current;
@@ -1499,7 +1507,7 @@ export function ExercisePlayer({
         <ReorderExercisesModal
           isOpen={reorderOpen}
           onClose={() => setReorderOpen(false)}
-          exercises={allExercises || [exercise]}
+          exercises={reorderExercises || allExercises || [exercise]}
           catalog={catalog}
           allPlanExercises={allPlanExercises || allExercises || []}
           allDayExercises={allExercises || []}
