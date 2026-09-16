@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { TRAINING_LIBRARY, TRAINING_SOURCES, EQUIPMENT, EQUIPMENT_LABELS } from '../utils/training-library.js';
 import { normaliseExerciseName } from '../utils/exercise-normalizer.js';
 
-export const GENERATOR_VERSION = '1.1.0';
-export const EVIDENCE_REVIEWED_AT = '2026-09-14';
+export const GENERATOR_VERSION = '1.2.0';
+export const EVIDENCE_REVIEWED_AT = '2026-09-16';
 
 export function validateTrainingPreferences(data) {
   const athleticGoal = data.athleticGoal ?? 'none';
@@ -23,6 +23,14 @@ export function validateTrainingPreferences(data) {
 const schedules = { 1: [1], 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6], 7: [1, 2, 3, 4, 5, 6, 7] };
 const lower = ['quads', 'hamstrings', 'glutes', 'calves', 'adductors', 'abductors', 'tibialis', 'hip-flexors'];
 const upper = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'forearms', 'rotator-cuff'];
+
+function isGoogleDriveVideo(video) {
+  try {
+    return /(?:^|\.)drive\.google\.com$/i.test(new URL(video.url).hostname);
+  } catch {
+    return false;
+  }
+}
 
 function injuryRestrictions(injuries) {
   const restricted = new Set();
@@ -76,9 +84,12 @@ export function generateRoutine({ profile, injuries = [], catalog = [], history 
     for (const name of [exercise.name, ...(exercise.aliases || [])]) byName.set(normaliseExerciseName(name), exercise);
   }
   if (!byName.size) throw new Error('El catálogo no contiene ejercicios activos con video para generar la rutina.');
-  const resolveCatalogExercise = (template) => (template.catalogNames || [])
-    .map((name) => byName.get(normaliseExerciseName(name)))
-    .find((exercise) => exercise?.videos?.length);
+  const resolveCatalogExercise = (template) => {
+    const candidates = (template.catalogNames || [])
+      .map((name) => byName.get(normaliseExerciseName(name)))
+      .filter((exercise) => exercise?.videos?.length);
+    return candidates.find((exercise) => exercise.videos.some(isGoogleDriveVideo)) || candidates[0];
+  };
   const available = new Set(preferences.availableEquipment);
   const eligible = TRAINING_LIBRARY.map((exercise) => ({ ...exercise, catalogExercise: resolveCatalogExercise(exercise) }))
     .filter((exercise) => exercise.catalogExercise && exercise.equipment.every((key) => available.has(key)) &&
@@ -86,10 +97,12 @@ export function generateRoutine({ profile, injuries = [], catalog = [], history 
   const score = (exercise) => (exercise.machine ? 3 : 0) + (exercise.equipment.length ? 1 : 0);
   const select = (pattern) => eligible.filter((exercise) => exercise.pattern === pattern)
     .sort((a, b) => score(b) - score(a) || a.key.localeCompare(b.key))[0];
-  const picks = Object.fromEntries(['squat', 'hinge', 'push', 'pull', 'vertical-pull', 'core', 'calf', 'knee-flexion', 'power', 'conditioning', 'aerobic'].map((pattern) => [pattern, select(pattern)]));
+  const picks = Object.fromEntries(['squat', 'hinge', 'push', 'pull', 'vertical-pull', 'shoulder', 'biceps', 'triceps', 'core', 'calf', 'knee-flexion', 'power', 'conditioning', 'aerobic'].map((pattern) => [pattern, select(pattern)]));
   if (!picks.pull && !picks['vertical-pull'] && !activeInjuries.length) throw new Error('Para equilibrar empuje y tracción, añade bandas, mancuernas, remo en polea o jalón al equipo disponible.');
   picks.pull ||= picks['vertical-pull'];
   const strengthPatterns = ['squat', 'hinge', 'push', 'pull', 'core', 'calf'];
+  const upperPatterns = ['push', 'pull', 'shoulder', 'biceps', 'triceps'];
+  const lowerPatterns = ['squat', 'hinge', 'calf', 'core'];
   if (strengthPatterns.filter((pattern) => picks[pattern]).length < 2 || !picks.aerobic) {
     throw new Error('El catálogo no contiene suficientes ejercicios activos con video para este equipo y restricciones. Revisa el catálogo o solicita una selección individual.');
   }
@@ -147,12 +160,16 @@ export function generateRoutine({ profile, injuries = [], catalog = [], history 
     const training = weeklyDays.includes(weekday);
     const strengthIndex = strengthDays.indexOf(weekday);
     const strength = training && strengthIndex >= 0;
-    const fullBody = strengthDays.length <= 3;
-    const lowerDay = fullBody || strengthIndex % 2 === 1;
-    const patterns = fullBody ? strengthPatterns : lowerDay ? ['squat', 'hinge', 'calf', 'core'] : ['push', 'pull', 'core'];
+    const fullBody = strengthDays.length <= 2;
+    // Three days alternate upper/lower emphasis across weeks. This avoids three
+    // identical full-body sessions while balancing both regions over two weeks.
+    const lowerDay = strengthDays.length === 3
+      ? (strengthIndex + week) % 2 === 0
+      : !fullBody && strengthIndex % 2 === 1;
+    const patterns = fullBody ? strengthPatterns : lowerDay ? lowerPatterns : upperPatterns;
     const nearSport = preferences.sportDays.some((sportDay) => Math.min(Math.abs(weekday - sportDay), 7 - Math.abs(weekday - sportDay)) <= 1);
     const powerDay = volleyball && strength && lowerDay && strengthIndex !== 1 && !nearSport;
-    // Upper/lower plans use their two lower days; full-body plans use first and last.
+    // Split plans use lower-body days; one/two-day full-body plans use first and last.
     const splitPowerDay = volleyball && strength && !fullBody && lowerDay && !nearSport;
     const doPower = Boolean((powerDay || splitPowerDay) && picks.power);
     const sections = ['warmup', 'main', 'cooldown'].map((section) => ({
@@ -181,7 +198,7 @@ export function generateRoutine({ profile, injuries = [], catalog = [], history 
     for (const section of sections) section.estimatedMinutes = section.exercises.reduce((sum, exercise) => sum + exercise.estimatedMinutes, 0);
     const exercises = sections.flatMap((section) => section.exercises);
     days.push({ id: randomUUID(), day: (week - 1) * 7 + weekday, week, phase: week % 4 === 0 ? 'Recuperación' : 'Desarrollo',
-      type: !training ? 'Descanso' : !strength ? 'Actividad suave' : doPower ? 'Potencia y fuerza · Voleibol' : fullBody ? 'Fuerza de cuerpo completo' : lowerDay ? 'Tren inferior' : 'Tren superior',
+      type: !training ? 'Descanso' : !strength ? 'Actividad suave' : doPower ? `Potencia y fuerza · ${lowerDay ? 'Tren inferior' : 'Voleibol'}` : fullBody ? 'Fuerza de cuerpo completo' : lowerDay ? 'Tren inferior' : 'Tren superior',
       isRest: !training, sections, estimatedMinutes: sections.reduce((sum, section) => sum + section.estimatedMinutes, 0),
       durationIsEstimated: true, material: [...new Set(exercises.flatMap((exercise) => exercise.material))], materialIsInferred: false,
       muscles: [...new Set(exercises.flatMap((exercise) => exercise.muscles))] });
@@ -200,6 +217,8 @@ export function generateRoutine({ profile, injuries = [], catalog = [], history 
     metadata: { sheetName: 'Personalizado', summaryRows: [], warnings: [...warnings], estimationNote: 'Duraciones estimadas; añade tiempo para ajustes y series de aproximación.',
       generation: { version: GENERATOR_VERSION, evidenceReviewedAt: EVIDENCE_REVIEWED_AT, profile: { ...profile, ...preferences }, injuries: activeInjuries,
         sources: TRAINING_SOURCES.filter((source) => volleyball || !source.id.startsWith('volleyball')),
+        split: strengthDays.length <= 2 ? 'full-body' : 'upper-lower',
+        videoPolicy: 'prefer-google-drive',
         weeklySetsByPattern: weeklySets, progression,
         rules: ['La selección y las dosis exactas son reglas conservadoras del producto, no protocolos clínicamente validados.', 'No se estima 1RM ni porcentaje de grasa a partir de peso y altura.', 'La cuarta semana reduce volumen; los registros previos son referencia, no una carga obligatoria.'] } },
   };

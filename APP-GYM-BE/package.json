@@ -12,6 +12,7 @@
     "migrate-muscles": "node --env-file-if-exists=.env scripts/migrate-muscles.js",
     "migrate-sections": "node --env-file-if-exists=.env scripts/migrate-sections.js",
     "sync-muscle-classifier": "node scripts/sync-muscle-classifier.js",
+    "enrich-content": "node --env-file-if-exists=.env scripts/enrich-exercise-content.js",
     "test": "node --test",
     "test:database": "node --env-file-if-exists=.env scripts/run-database-checks.js"
   },

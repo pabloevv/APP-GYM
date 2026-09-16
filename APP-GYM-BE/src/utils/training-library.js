@@ -2,6 +2,7 @@
 // claim that these exact cues or prescriptions have been clinically validated.
 export const TRAINING_SOURCES = [
   { id: 'acsm-2026', title: 'ACSM: resistance training guidelines (2026)', url: 'https://acsm.org/resistance-training-guidelines-update-2026/', scope: 'Strength, hypertrophy, individualization and equipment equivalence in healthy adults.' },
+  { id: 'split-fullbody-2024', title: 'Ramos-Campo et al.: split versus full-body meta-analysis (2024)', url: 'https://pubmed.ncbi.nlm.nih.gov/38595233/', scope: 'Split and full-body routines produce similar strength and hypertrophy when weekly volume is equated; schedule by availability and preference.' },
   { id: 'volleyball-2025', title: 'Iranpour et al.: volleyball plyometric training RCT (2025)', url: 'https://pubmed.ncbi.nlm.nih.gov/40014606/', scope: 'Sport-specific power training; trained players, not injury rehabilitation.' },
   { id: 'volleyball-2026', title: 'Motor imagery and action observation plyometric training RCT (2026)', url: 'https://pubmed.ncbi.nlm.nih.gov/42099095/', scope: 'Emerging volleyball evidence; does not establish a universal best jump protocol.' },
   { id: 'adiposity-2024', title: 'ACSM: physical activity and adiposity consensus (2024)', url: 'https://pubmed.ncbi.nlm.nih.gov/39277776/', scope: 'Activity supports weight management; body fat cannot be inferred from BMI alone.' },
@@ -43,7 +44,7 @@ export const TRAINING_LIBRARY = [
     'Mantén cuello y espalda alineados, abdomen firme y cargas cerca del cuerpo.',
     'Lleva la cadera atrás sin convertir el movimiento en una sentadilla; baja hasta notar tensión cómoda en muslos posteriores.',
     'Empuja el suelo y extiende cadera para volver erguido; evita inclinarte hacia atrás al terminar.',
-  ], { catalogNames: ['PESO MUERTO RUMANO CON MANCUERNA'] }),
+  ], { catalogNames: ['PESO MUERTO RUMANO CON MANCUERNA', 'Peso muerto rumano', 'Peso muerto B-stance', 'Peso muerto convencional'] }),
   item('bridge', 'Puente de glúteos', 'hinge', [], ['glutes', 'hamstrings', 'abs', 'back'], [
     'Túmbate boca arriba, rodillas flexionadas y pies apoyados a una distancia cómoda de la pelvis.',
     'Mantén costillas controladas, cuello relajado y brazos apoyados.',
@@ -62,6 +63,18 @@ export const TRAINING_LIBRARY = [
     'Flexiona codos en diagonal hacia atrás y acerca el pecho al suelo sin hundir la zona lumbar.',
     'Empuja al exhalar y vuelve a la posición inicial; acorta el rango si pierdes la postura.',
   ], { catalogNames: ['Flexiones', 'FLEXIONES CON RODILLAS', 'FLEXIONES INCLINADAS'] }),
+  item('shoulder-press', 'Press militar con mancuernas', 'shoulder', ['dumbbells'], ['shoulders', 'triceps', 'rotator-cuff'], [
+    'Siéntate o permanece de pie con ambos pies firmes y las mancuernas a los lados de los hombros.',
+    'Mantén abdomen firme, costillas controladas y muñecas alineadas con los antebrazos.',
+    'Empuja las mancuernas hacia arriba sin arquear la zona lumbar ni encoger los hombros.',
+    'Baja con control hasta un rango cómodo y detente si aparece dolor en hombro o cuello.',
+  ], { catalogNames: ['Press militar mancuernas', 'Press militar manc', 'PRESS MILITAR MANCUERNAS'] }),
+  item('lateral-raise', 'Elevaciones laterales con mancuernas', 'shoulder', ['dumbbells'], ['shoulders', 'rotator-cuff'], [
+    'Sostén las mancuernas a los lados con codos ligeramente flexionados y torso estable.',
+    'Eleva los brazos en el plano escapular sin usar impulso ni encoger los hombros.',
+    'Detén el ascenso en un rango cómodo, aproximadamente a la altura de los hombros.',
+    'Baja lentamente y conserva la misma postura durante toda la serie.',
+  ], { catalogNames: ['Elevaciones laterales mancuernas', 'Elevaciones lat', 'ELEVACIONES LATERALES MANCUERNAS'] }),
   item('cable-row', 'Remo sentado en polea', 'pull', ['cable-row'], ['back', 'biceps', 'forearms', 'shoulders', 'rotator-cuff'], [
     'Ajusta asiento y apoyo de pies; empieza con rodillas ligeramente flexionadas y agarre firme.',
     'Mantén el torso estable y hombros alejados de las orejas, sin redondear la espalda.',
@@ -86,12 +99,24 @@ export const TRAINING_LIBRARY = [
     'Tira de la banda hacia el abdomen guiando codos hacia atrás sin balancear el cuerpo.',
     'Regresa lentamente; detente si la banda se desliza o muestra daños, y evita dirigirla hacia la cara.',
   ], { catalogNames: ['DOMINADAS CON GOMA'] }),
+  item('hammer-curl', 'Curl de bíceps martillo', 'biceps', ['dumbbells'], ['biceps', 'forearms'], [
+    'De pie o sentado, sostén las mancuernas con agarre neutro y brazos junto al cuerpo.',
+    'Mantén hombros estables y codos cerca del torso sin adelantar las muñecas.',
+    'Flexiona los codos sin balancear el tronco y conserva las muñecas neutras.',
+    'Baja con control hasta extender los brazos sin bloquear bruscamente los codos.',
+  ], { catalogNames: ['Curl de bíceps martillo', 'Curl bíceps martillo', 'CURL BÍCEPS MARTILLO'] }),
+  item('overhead-triceps', 'Extensión de tríceps sobre la cabeza', 'triceps', ['dumbbells'], ['triceps', 'shoulders'], [
+    'Sujeta una mancuerna con agarre firme por encima de la cabeza y mantén el torso estable.',
+    'Orienta los codos hacia delante y evita abrirlos o arquear la zona lumbar.',
+    'Flexiona los codos y baja la carga detrás de la cabeza solo dentro de un rango cómodo.',
+    'Extiende los codos con control sin bloquearlos bruscamente ni mover los hombros.',
+  ], { catalogNames: ['Press francés mancuernas', 'Press francés manc', 'Tríceps overhead', 'TRÍCEPS OVERHEAD'] }),
   item('curl', 'Curl femoral sentado en máquina', 'knee-flexion', ['leg-curl'], ['hamstrings', 'calves'], [
     'Alinea el eje de la máquina con las rodillas y ajusta el respaldo para mantener la pelvis apoyada.',
     'Fija el apoyo de muslos y coloca el rodillo sobre la zona baja de las piernas, por encima del talón.',
     'Flexiona las rodillas suavemente sin levantar caderas ni usar impulso.',
     'Regresa lentamente hasta un rango cómodo sin golpear las placas ni bloquear las rodillas.',
-  ], { machine: true, catalogNames: ['Curl femoral máquina', 'Curl femoral'] }),
+  ], { machine: true, catalogNames: ['Curl femoral máquina', 'Curl femoral', 'Curl isquios sentado', 'Curl isquios tumbado', 'Curl isquios'] }),
   item('calf', 'Elevación de talones de pie', 'calf', [], ['calves', 'tibialis'], [
     'De pie sobre suelo firme, separa los pies al ancho de caderas; usa una pared para equilibrio si está disponible.',
     'Mantén rodillas desbloqueadas y reparte el apoyo entre ambos pies.',

@@ -317,8 +317,14 @@ async function hydrateFromCatalog(data, suppliedCatalog = null) {
             }
             if (!exercise) return occurrence;
             // Generated prescriptions include curated technique and injury-screened materials.
-            if (occurrence.prescription) return { ...occurrence, catalogId: exercise.id,
-              videos: exercise.videos?.length ? exercise.videos : (occurrence.videos || []) };
+            if (occurrence.prescription) return {
+              ...occurrence,
+              catalogId: exercise.id,
+              videos: exercise.videos?.length ? exercise.videos : (occurrence.videos || []),
+              techniqueExplanation: exercise.techniqueExplanation || occurrence.techniqueExplanation || "",
+              techniqueSteps: exercise.techniqueSteps?.length ? exercise.techniqueSteps : (occurrence.techniqueSteps || []),
+              recommendations: exercise.recommendations?.length ? exercise.recommendations : (occurrence.recommendations || []),
+            };
             return {
               ...occurrence,
               catalogId: exercise.id,

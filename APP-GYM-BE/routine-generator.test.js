@@ -17,7 +17,7 @@ const catalog = TRAINING_LIBRARY.map((template, index) => ({
   muscles: template.muscles,
   techniqueSteps: template.techniqueSteps,
 }));
-const generate = (overrides = {}, options = {}) => generateRoutine({ profile: { ...profile, ...overrides }, catalog, now: new Date('2026-09-14T00:00:00Z'), ...options });
+const generate = (overrides = {}, options = {}) => generateRoutine({ profile: { ...profile, ...overrides }, catalog, now: new Date('2026-09-16T00:00:00Z'), ...options });
 const main = (plan) => plan.days.flatMap((day) => day.sections[1].exercises);
 
 test('all weekly availabilities produce exact counts and recovery days across weeks', () => {
@@ -30,6 +30,15 @@ test('all weekly availabilities produce exact counts and recovery days across we
   }
 });
 
+test('three-day plans alternate targeted upper and lower sessions instead of repeating full body', () => {
+  const plan = generate({ trainingDaysPerWeek: 3 });
+  const types = (week) => plan.days.filter((day) => day.week === week && !day.isRest).map((day) => day.type);
+  assert.deepEqual(types(1), ['Tren superior', 'Tren inferior', 'Tren superior']);
+  assert.deepEqual(types(2), ['Tren inferior', 'Tren superior', 'Tren inferior']);
+  assert.ok(types(1).every((type) => !type.includes('cuerpo completo')));
+  assert.equal(plan.metadata.generation.split, 'upper-lower');
+});
+
 test('volleyball adds power before strength, sport conditioning and optional body composition', () => {
   const standard = generate();
   const sport = generate({ athleticGoal: 'volleyball', reduceBodyFat: true });
@@ -37,10 +46,9 @@ test('volleyball adds power before strength, sport conditioning and optional bod
   assert.ok(main(sport).some((exercise) => exercise.prescription.pattern === 'conditioning'));
   assert.ok(main(sport).some((exercise) => exercise.prescription.pattern === 'aerobic'));
   const jumping = sport.days.filter((day) => day.week === 1 && day.sections[1].exercises.some((e) => e.prescription.pattern === 'power'));
-  assert.equal(jumping.length, 2);
-  assert.ok(jumping[1].day - jumping[0].day >= 2);
+  assert.equal(jumping.length, 1);
   assert.ok(jumping.every((day) => day.sections[1].exercises[0].prescription.pattern === 'power'));
-  assert.equal(sport.metadata.generation.evidenceReviewedAt, '2026-09-14');
+  assert.equal(sport.metadata.generation.evidenceReviewedAt, '2026-09-16');
 });
 
 test('sport practice and body size restrict jump scheduling without diagnosing body fat', () => {
@@ -82,6 +90,22 @@ test('generated exercises keep canonical catalog names, ids and videos', () => {
     assert.deepEqual(exercise.videos, canonical.videos);
   }
   assert.throws(() => generate({}, { catalog: [] }), /catálogo/);
+});
+
+test('catalog selection prefers a Google Drive-backed exercise variant', () => {
+  const mixedCatalog = catalog.map((exercise) => ({ ...exercise, videos: exercise.videos.map((video) => ({ ...video })) }));
+  const legPress = mixedCatalog.find((exercise) => exercise.name === 'Prensa inclinada discos');
+  legPress.videos = [{ id: 'non-drive', url: 'https://videos.test/leg-press' }];
+  mixedCatalog.push({
+    ...legPress,
+    id: 'drive-leg-press',
+    name: 'PRENSA PIERNA POLEA',
+    videos: [{ id: 'drive-video', url: 'https://drive.google.com/file/d/example/preview' }],
+  });
+  const plan = generate({}, { catalog: mixedCatalog });
+  const squat = main(plan).find((exercise) => exercise.prescription.pattern === 'squat');
+  assert.equal(squat.catalogId, 'drive-leg-press');
+  assert.equal(plan.metadata.generation.videoPolicy, 'prefer-google-drive');
 });
 
 test('progression reduces fourth-week sets; generated anatomy and preparation survive normalization', () => {
