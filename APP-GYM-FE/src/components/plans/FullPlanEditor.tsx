@@ -1,9 +1,18 @@
 import { useState, type FormEvent } from "react";
-import { ArrowLeft, Check, Pencil, Plus, Trash2, Save } from "lucide-react";
+import { ArrowLeft, Check, Pencil, Plus, Search, Trash2, Save } from "lucide-react";
 import type { CatalogExercise, Exercise, Plan, SectionId, WorkoutDay } from "../../types";
 import { categories } from "../../lib/storage";
 import { createId } from "../../lib/id";
+import { ExerciseThumb } from "../exercises/ExerciseThumb";
 import { Modal } from "../ui/Modal";
+
+function normalizeSearch(value: string) {
+  return value
+    .toLocaleLowerCase("es")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
 
 export function FullPlanEditor({
   plan: initialPlan,
@@ -27,6 +36,18 @@ export function FullPlanEditor({
     sectionId: SectionId;
     exercise?: Exercise;
   } | null>(null);
+  const [catalogSearch, setCatalogSearch] = useState("");
+  const [selectedCatalogId, setSelectedCatalogId] = useState("");
+
+  function openExerciseEditor(dayId: string, sectionId: SectionId, exercise?: Exercise) {
+    setCatalogSearch("");
+    setSelectedCatalogId(
+      exercise?.catalogId ||
+      catalog.find((item) => normalizeSearch(item.name) === normalizeSearch(exercise?.name || ""))?.id ||
+      "",
+    );
+    setExerciseEditor({ dayId, sectionId, exercise });
+  }
   
   function updateDay(dayId: string, updater: (d: WorkoutDay) => WorkoutDay) {
     setPlan({
@@ -79,6 +100,7 @@ export function FullPlanEditor({
       durationIsEstimated: true,
     }));
     const exercises = recalculatedSections.flatMap((section) => section.exercises);
+    const mainExercises = recalculatedSections.find((section) => section.id === "main")?.exercises || [];
     return {
       ...day,
       sections: recalculatedSections,
@@ -88,7 +110,7 @@ export function FullPlanEditor({
       ),
       durationIsEstimated: true,
       material: [...new Set(exercises.flatMap((exercise) => exercise.material))],
-      muscles: [...new Set(exercises.flatMap((exercise) => exercise.muscles))],
+      muscles: [...new Set(mainExercises.flatMap((exercise) => exercise.muscles))],
       materialIsInferred: exercises.some((exercise) => exercise.materialIsInferred),
     };
   }
@@ -161,6 +183,19 @@ export function FullPlanEditor({
     });
     setDeletingExercise(null);
   }
+
+  const exercisePickerItems = exerciseEditor
+    ? catalog
+        .filter((item) =>
+          item.status === "active" &&
+          ((item.category || "main") === exerciseEditor.sectionId ||
+            item.id === exerciseEditor.exercise?.catalogId),
+        )
+        .filter((item) => {
+          const query = normalizeSearch(catalogSearch);
+          return !query || normalizeSearch(`${item.name} ${item.material.join(" ")}`).includes(query);
+        })
+    : [];
 
   return (
     <div className="page-enter">
@@ -269,7 +304,7 @@ export function FullPlanEditor({
                         className="icon-button"
                         aria-label={`Añadir ejercicio a ${section.title} del día ${day.day}`}
                         onClick={() =>
-                          setExerciseEditor({ dayId: day.id, sectionId: section.id })
+                          openExerciseEditor(day.id, section.id)
                         }
                       >
                         <Plus size={16} />
@@ -295,11 +330,7 @@ export function FullPlanEditor({
                                   aria-label={`Editar ${exercise.name}`}
                                   title="Editar ejercicio"
                                   onClick={() =>
-                                    setExerciseEditor({
-                                      dayId: day.id,
-                                      sectionId: section.id,
-                                      exercise,
-                                    })
+                                    openExerciseEditor(day.id, section.id, exercise)
                                   }
                                 >
                                   <Pencil size={14} />
@@ -378,17 +409,60 @@ export function FullPlanEditor({
         <Modal
           title={exerciseEditor.exercise ? "Editar ejercicio" : "Añadir ejercicio"}
           onClose={() => setExerciseEditor(null)}
+          wide
         >
           <form className="exercise-form" onSubmit={saveExercise}>
-            <label className="field">
-              Ejercicio del catálogo
-              <select name="catalogId" required defaultValue={exerciseEditor.exercise?.catalogId || ""}>
-                <option value="" disabled>Selecciona un ejercicio</option>
-                {catalog.filter((item) => item.status === "active" && ((item.category || "main") === exerciseEditor.sectionId || item.id === exerciseEditor.exercise?.catalogId)).map((exercise) => (
-                  <option key={exercise.id} value={exercise.id}>{exercise.name}</option>
-                ))}
-              </select>
-            </label>
+            <fieldset className="exercise-catalog-picker">
+              <legend>Elige un ejercicio</legend>
+              <p>Busca y toca una tarjeta. Podrás ajustar series y repeticiones debajo.</p>
+              <label className="exercise-picker-search">
+                <Search size={18} aria-hidden="true" />
+                <span className="sr-only">Buscar ejercicio</span>
+                <input
+                  type="search"
+                  value={catalogSearch}
+                  onChange={(event) => setCatalogSearch(event.target.value)}
+                  placeholder="Buscar por nombre o material…"
+                  autoComplete="off"
+                />
+              </label>
+              <div className="exercise-picker-grid" role="radiogroup" aria-label="Ejercicios disponibles">
+                {exercisePickerItems.map((exercise) => {
+                    const selected = exercise.id === selectedCatalogId;
+                    return (
+                      <button
+                        key={exercise.id}
+                        type="button"
+                        className={`exercise-picker-card${selected ? " selected" : ""}`}
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => setSelectedCatalogId(exercise.id)}
+                      >
+                        <span className="exercise-picker-preview">
+                          <ExerciseThumb
+                            exercise={exercise}
+                            showPlayBadge={exercise.videos.length > 0}
+                            fallbackLabel="Sin vista previa"
+                            fallbackIconSize={28}
+                          />
+                          {selected && <span className="exercise-picker-check"><Check size={16} /></span>}
+                        </span>
+                        <span className="exercise-picker-copy">
+                          <strong>{exercise.name}</strong>
+                          <small>
+                            {exercise.material[0] || "Sin material"}
+                            {exercise.videos.length > 0 && ` · ${exercise.videos.length} video${exercise.videos.length === 1 ? "" : "s"}`}
+                          </small>
+                        </span>
+                      </button>
+                    );
+                  })}
+              </div>
+              {exercisePickerItems.length === 0 && (
+                <p className="exercise-picker-empty">No hay ejercicios que coincidan. Prueba otra búsqueda.</p>
+              )}
+            </fieldset>
+            <input type="hidden" name="catalogId" value={selectedCatalogId} />
             <div className="form-grid">
               <label className="field">
                 Series
@@ -435,7 +509,7 @@ export function FullPlanEditor({
                 placeholder="Indicaciones de tu plan…"
               />
             </label>
-            <button className="primary-button full-width" type="submit">
+            <button className="primary-button full-width" type="submit" disabled={!selectedCatalogId}>
               <Check size={17} /> Guardar ejercicio
             </button>
           </form>

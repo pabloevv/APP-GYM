@@ -27,6 +27,7 @@ import { ReorderExercisesModal } from "./ReorderExercisesModal";
 import { createId } from "../../lib/id";
 import type { PersonalRecord } from "../../lib/personal-record";
 import { elapsedSeconds, remainingSeconds } from "../../lib/workout-timer";
+import { getVideoPresentation } from "../../lib/video-presentation";
 import { driveThumbnailUrl, driveVideoUrl } from "../../services/api.service";
 import "./exercise.css";
 
@@ -153,6 +154,7 @@ export function ExercisePlayer({
   const urlHelpId = useId();
   const urlErrorId = useId();
   const dialogRef = useRef<HTMLElement>(null);
+  const screenRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const editorRef = useRef<HTMLFormElement>(null);
@@ -161,6 +163,8 @@ export function ExercisePlayer({
   const videoControlsTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [videos, setVideos] = useState(exercise.videos);
   const [selectedId, setSelectedId] = useState(() => initialVideoId(exercise.videos));
+  const [viewportOrientation, setViewportOrientation] =
+    useState<ExerciseVideo["orientation"]>(preferredOrientation);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [label, setLabel] = useState("Frontal");
@@ -269,6 +273,11 @@ export function ExercisePlayer({
 
   const selected = videos.find((video) => video.id === selectedId) ?? videos[0];
   const source = selected ? resolveVideoUrl(selected.url) : null;
+  const videoPresentation = getVideoPresentation(
+    videos,
+    selected,
+    viewportOrientation,
+  );
   const currentFormatVideos = selected
     ? videos.filter(({ orientation }) => orientation === selected.orientation)
     : [];
@@ -391,6 +400,7 @@ export function ExercisePlayer({
       const targetOrientation: ExerciseVideo["orientation"] = media.matches
         ? "portrait"
         : "landscape";
+      setViewportOrientation(targetOrientation);
       setSelectedId((currentId) => {
         const current = videos.find(({ id }) => id === currentId);
         const sameAngle = videos.find(
@@ -625,9 +635,13 @@ export function ExercisePlayer({
 
   function openVideoFullscreen() {
     const player = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
-    if (!player) return;
-    if (player.requestFullscreen) void player.requestFullscreen().catch(() => undefined);
-    else player.webkitEnterFullscreen?.();
+    const screen = screenRef.current;
+    if (videoPresentation.cropsLandscapeToPortrait && screen?.requestFullscreen) {
+      void screen.requestFullscreen().catch(() => undefined);
+      return;
+    }
+    if (player?.requestFullscreen) void player.requestFullscreen().catch(() => undefined);
+    else player?.webkitEnterFullscreen?.();
   }
 
   function savePerformance() {
@@ -822,7 +836,8 @@ export function ExercisePlayer({
         <div className="ep-layout">
           <div className="ep-main">
             <div
-              className={`ep-screen${!selected ? " ep-screen--empty" : ` ep-screen--${selected.orientation}`}`}
+              ref={screenRef}
+              className={`ep-screen${!selected ? " ep-screen--empty" : ` ep-screen--${videoPresentation.frameOrientation}`}${videoPresentation.cropsLandscapeToPortrait ? " ep-screen--adaptive-portrait" : ""}`}
             >
               {selected && source ? (
                 source.type === "file" ? (
@@ -886,15 +901,17 @@ export function ExercisePlayer({
                     </div>
                   </div>
                 ) : (
-                  <iframe
-                    key={`${selected.id}-${source.src}`}
-                    className={`ep-video ep-video--${selected.orientation}`}
-                    src={source.src}
-                    title={`${exercise.name}, vista ${selected.label}`}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
-                    referrerPolicy="strict-origin-when-cross-origin"
-                    allowFullScreen
-                  />
+                  <div className="ep-video-shell">
+                    <iframe
+                      key={`${selected.id}-${source.src}`}
+                      className={`ep-video ep-video--${selected.orientation}`}
+                      src={source.src}
+                      title={`${exercise.name}, vista ${selected.label}`}
+                      allow={`accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share${videoPresentation.cropsLandscapeToPortrait ? "" : "; fullscreen"}`}
+                      referrerPolicy="strict-origin-when-cross-origin"
+                      allowFullScreen={!videoPresentation.cropsLandscapeToPortrait}
+                    />
+                  </div>
                 )
               ) : (
                 <div className="ep-empty-state">
@@ -965,6 +982,16 @@ export function ExercisePlayer({
                   <Maximize2 size={12} /> Pantalla completa en el reproductor
                 </span>
               )}
+              {selected && source?.type === "youtube" && videoPresentation.cropsLandscapeToPortrait && (
+                <button
+                  type="button"
+                  className="ep-frame-fullscreen"
+                  aria-label="Ver marco vertical en pantalla completa"
+                  onClick={openVideoFullscreen}
+                >
+                  <Maximize2 size={17} />
+                </button>
+              )}
             </div>
             {playbackError && (
               <p className="ep-error" role="alert">
@@ -995,7 +1022,8 @@ export function ExercisePlayer({
                   </button>
                 </div>
                 <p className="ep-current-view">
-                  Formato automático: {selected.orientation === "portrait" ? "vertical" : "horizontal"}
+                  Formato automático: {videoPresentation.frameOrientation === "portrait" ? "vertical" : "horizontal"}
+                  {videoPresentation.cropsLandscapeToPortrait ? " · video horizontal adaptado" : ""}
                 </p>
                 {source?.type === "youtube" && (
                   <a

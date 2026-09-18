@@ -12,20 +12,22 @@ import {
   IconUpload as UploadCloud,
   IconX as X,
 } from "@tabler/icons-react";
-import type { Plan, PlanCategory } from "../../types";
+import type { CatalogExercise, Plan, PlanCategory } from "../../types";
 import { categories } from "../../lib/storage";
 import { createId } from "../../lib/id";
-import { createEmptyPlan } from "../../lib/planCreator";
 import { RoutineCreationWizard } from "./RoutineCreationWizard";
+import { ManualRoutineBuilder } from "./ManualRoutineBuilder";
 
 export function ImportPanel({
   onSave,
   onBack,
   onProfile,
+  catalog,
 }: {
   onSave: (plan: Plan) => boolean | void;
   onBack: () => void;
   onProfile?: () => void;
+  catalog: CatalogExercise[];
 }) {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [filename, setFilename] = useState("");
@@ -35,8 +37,6 @@ export function ImportPanel({
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [mode, setMode] = useState<"wizard" | "excel" | "manual">("wizard");
-  const [manualWeeks, setManualWeeks] = useState(4);
-  const [manualDays, setManualDays] = useState(4);
   const inputRef = useRef<HTMLInputElement>(null);
   const operation = useRef(0);
 
@@ -126,11 +126,12 @@ export function ImportPanel({
           onCancel={onBack}
           onGoToProfile={onProfile}
         />
+      ) : mode === "manual" ? (
+        <ManualRoutineBuilder catalog={catalog} onSave={onSave} />
       ) : (
         <div className="import-layout">
         <div className="panel import-panel">
-          {mode === "excel" ? (
-            <>
+          <>
               <div className="step-heading">
                 <span className="step-badge">1</span>
                 <div>
@@ -300,84 +301,7 @@ export function ImportPanel({
                   </form>
                 </div>
               )}
-            </>
-          ) : (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (name.trim()) {
-                  const newPlan = createEmptyPlan(name.trim(), category, manualWeeks, manualDays);
-                  onSave(newPlan);
-                }
-              }}
-            >
-              <div className="step-heading">
-                <div>
-                  <h2>Crea una rutina nueva</h2>
-                  <p>Configura la estructura básica. Luego podrás añadir los ejercicios.</p>
-                </div>
-              </div>
-              <label className="field">
-                Nombre de la rutina
-                <input
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  required
-                  maxLength={90}
-                  placeholder="Ej. Mi plan de fuerza"
-                />
-              </label>
-              <label className="field">
-                Objetivo
-                <select
-                  aria-label="Objetivo"
-                  value={category}
-                  onChange={(event) =>
-                    setCategory(event.target.value as PlanCategory)
-                  }
-                >
-                  {categories.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div style={{ display: 'flex', gap: '1rem' }}>
-                <label className="field" style={{ flex: 1 }}>
-                  Semanas totales
-                  <input
-                    type="number"
-                    min="1"
-                    max="52"
-                    value={manualWeeks}
-                    onChange={(event) => setManualWeeks(Number(event.target.value))}
-                    required
-                  />
-                </label>
-                <label className="field" style={{ flex: 1 }}>
-                  Días por semana
-                  <input
-                    type="number"
-                    min="1"
-                    max="7"
-                    value={manualDays}
-                    onChange={(event) => setManualDays(Number(event.target.value))}
-                    required
-                  />
-                </label>
-              </div>
-              
-              <button
-                type="submit"
-                className="primary-button full-width"
-                disabled={!name.trim()}
-              >
-                <Check size={18} /> Generar rutina vacía
-                <ArrowRight size={18} />
-              </button>
-            </form>
-          )}
+          </>
         </div>
         <aside className="import-guide">
           <div className="panel">

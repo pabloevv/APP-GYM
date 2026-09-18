@@ -114,6 +114,8 @@ test('progression reduces fourth-week sets; generated anatomy and preparation su
   const fourth = plan.days[21].sections[1].exercises[0];
   assert.ok(fourth.sets < first.sets);
   assert.ok(inferMuscleAssignment(first).muscles.length > 0);
+  const firstDayMainMuscles = [...new Set(plan.days[0].sections.find((section) => section.id === 'main').exercises.flatMap((exercise) => exercise.muscles))];
+  assert.deepEqual(plan.days[0].muscles, firstDayMainMuscles);
   const prepared = completeWorkoutSections({ plans: [plan], progress: {} }, []);
   for (const [index, day] of plan.days.entries()) assert.deepEqual(prepared.plans[0].days[index].sections, day.sections);
 });

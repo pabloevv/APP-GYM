@@ -197,11 +197,12 @@ export function generateRoutine({ profile, injuries = [], catalog = [], history 
     }
     for (const section of sections) section.estimatedMinutes = section.exercises.reduce((sum, exercise) => sum + exercise.estimatedMinutes, 0);
     const exercises = sections.flatMap((section) => section.exercises);
+    const mainExercises = sections.find((section) => section.id === 'main')?.exercises || [];
     days.push({ id: randomUUID(), day: (week - 1) * 7 + weekday, week, phase: week % 4 === 0 ? 'Recuperación' : 'Desarrollo',
       type: !training ? 'Descanso' : !strength ? 'Actividad suave' : doPower ? `Potencia y fuerza · ${lowerDay ? 'Tren inferior' : 'Voleibol'}` : fullBody ? 'Fuerza de cuerpo completo' : lowerDay ? 'Tren inferior' : 'Tren superior',
       isRest: !training, sections, estimatedMinutes: sections.reduce((sum, section) => sum + section.estimatedMinutes, 0),
       durationIsEstimated: true, material: [...new Set(exercises.flatMap((exercise) => exercise.material))], materialIsInferred: false,
-      muscles: [...new Set(exercises.flatMap((exercise) => exercise.muscles))] });
+      muscles: [...new Set(mainExercises.flatMap((exercise) => exercise.muscles))] });
   }
   if (volleyball && !jumpDays) warnings.add('No se programaron saltos: revisa restricciones, disponibilidad de cancha y recuperación respecto a los días de deporte.');
   const category = volleyball ? 'volleyball' : profile.fitnessGoal;

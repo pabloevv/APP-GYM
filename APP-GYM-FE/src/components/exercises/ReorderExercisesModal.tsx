@@ -345,10 +345,22 @@ export function ReorderExercisesModal({
     if (sections?.length && onSaveSections) {
       onSaveSections(sections.map((group, groupIndex) => {
         const range = sectionRanges[groupIndex];
+        const nextExercises = items.slice(range.start, range.end);
+        const changed =
+          nextExercises.length !== group.exercises.length ||
+          nextExercises.some((exercise, index) => {
+            const original = group.exercises[index];
+            return !original ||
+              exercise.id !== original.id ||
+              exercise.catalogId !== original.catalogId ||
+              exercise.name !== original.name;
+          });
         return {
           ...group,
-          generation: { ...group.generation, mode: "manual" },
-          exercises: items.slice(range.start, range.end),
+          generation: changed
+            ? { ...group.generation, mode: "manual" }
+            : group.generation,
+          exercises: nextExercises,
         };
       }));
     } else {

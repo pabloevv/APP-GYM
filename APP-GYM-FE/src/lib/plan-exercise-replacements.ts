@@ -52,10 +52,11 @@ export function replaceExercisesAcrossPlan(plan: Plan, replacements: ExerciseRep
         }),
       }));
       const exercises = sections.flatMap((section) => section.exercises);
+      const mainExercises = sections.find((section) => section.id === "main")?.exercises || [];
       return {
         ...day,
         sections,
-        muscles: [...new Set(exercises.flatMap((exercise) => exercise.muscles || []))],
+        muscles: [...new Set(mainExercises.flatMap((exercise) => exercise.muscles || []))],
         material: [...new Set(exercises.flatMap((exercise) => exercise.material || []))],
       };
     }),

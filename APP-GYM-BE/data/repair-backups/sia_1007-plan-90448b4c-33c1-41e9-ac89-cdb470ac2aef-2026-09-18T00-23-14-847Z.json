@@ -1,0 +1,2643 @@
+{
+  "plans": [
+    {
+      "id": "plan-90448b4c-33c1-41e9-ac89-cdb470ac2aef",
+      "days": [
+        {
+          "id": "day-55cc361c-ed10-4997-8ccf-91b913a4d057",
+          "day": 1,
+          "type": "Entrenamiento",
+          "week": 1,
+          "phase": "Semana 1",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-b57748aa-2c82-4089-aa97-31784012288b",
+          "day": 2,
+          "type": "Entrenamiento",
+          "week": 1,
+          "phase": "Semana 1",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-3a234f70-fa1f-4f01-b1b4-4219fc7d6cf7",
+          "day": 3,
+          "type": "Entrenamiento",
+          "week": 1,
+          "phase": "Semana 1",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-6ff71d29-7cdd-4cdf-b1cd-6e6544c766aa",
+          "day": 4,
+          "type": "Descanso",
+          "week": 1,
+          "phase": "Semana 1",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-0132711f-0b19-4f5e-99f0-67ab2296edfa",
+          "day": 5,
+          "type": "Descanso",
+          "week": 1,
+          "phase": "Semana 1",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-0a7d7e76-3546-4ad1-96ca-1e18d1b7e14c",
+          "day": 6,
+          "type": "Descanso",
+          "week": 1,
+          "phase": "Semana 1",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-30e50232-7456-46c9-8ca9-6c58c15b1ae4",
+          "day": 7,
+          "type": "Descanso",
+          "week": 1,
+          "phase": "Semana 1",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-f56adc43-f5c2-4102-aa7f-1a2de7dbc3c2",
+          "day": 8,
+          "type": "Entrenamiento",
+          "week": 2,
+          "phase": "Semana 2",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-7bf7e41e-5b10-4996-81b2-e2d61a6bb987",
+          "day": 9,
+          "type": "Entrenamiento",
+          "week": 2,
+          "phase": "Semana 2",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-a4f44a8a-6f58-44d5-8b4f-e3b88181b93b",
+          "day": 10,
+          "type": "Entrenamiento",
+          "week": 2,
+          "phase": "Semana 2",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-845a2dc3-0482-48a4-8c81-caef4e500ccd",
+          "day": 11,
+          "type": "Descanso",
+          "week": 2,
+          "phase": "Semana 2",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-bd0c9afe-40f3-403a-8ade-26eae451f924",
+          "day": 12,
+          "type": "Descanso",
+          "week": 2,
+          "phase": "Semana 2",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-b6436f50-5f8d-4239-a8b9-a984c96f9e39",
+          "day": 13,
+          "type": "Descanso",
+          "week": 2,
+          "phase": "Semana 2",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-0b965834-573b-476d-b2f0-cc5e81aafa4a",
+          "day": 14,
+          "type": "Descanso",
+          "week": 2,
+          "phase": "Semana 2",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-bbfa1fc8-6740-4eb0-9f8b-bd9f9ebcd61f",
+          "day": 15,
+          "type": "Entrenamiento",
+          "week": 3,
+          "phase": "Semana 3",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-7be5d777-399f-4c84-9ba6-f7966f76b81a",
+          "day": 16,
+          "type": "Entrenamiento",
+          "week": 3,
+          "phase": "Semana 3",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-a2b08512-2c0c-4229-99fa-60b7a113aeb5",
+          "day": 17,
+          "type": "Entrenamiento",
+          "week": 3,
+          "phase": "Semana 3",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-2fdc63ed-028a-4a05-8231-e40f1647fb8f",
+          "day": 18,
+          "type": "Descanso",
+          "week": 3,
+          "phase": "Semana 3",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-32e8bb37-3529-4386-baa5-123e4efe36ac",
+          "day": 19,
+          "type": "Descanso",
+          "week": 3,
+          "phase": "Semana 3",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-9531edfc-5163-42c3-89ec-79e4ec938637",
+          "day": 20,
+          "type": "Descanso",
+          "week": 3,
+          "phase": "Semana 3",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-dfa8cdc5-384e-4fe4-bcb9-0c1f845995e7",
+          "day": 21,
+          "type": "Descanso",
+          "week": 3,
+          "phase": "Semana 3",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-dcdeb7b1-eb0d-4359-99f7-52284adcdefa",
+          "day": 22,
+          "type": "Entrenamiento",
+          "week": 4,
+          "phase": "Semana 4",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-d9b46b75-2c8c-4e0a-a730-17ca94d08e90",
+          "day": 23,
+          "type": "Entrenamiento",
+          "week": 4,
+          "phase": "Semana 4",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-bcb2bbdd-5559-4e67-83db-4db525c17d8a",
+          "day": 24,
+          "type": "Entrenamiento",
+          "week": 4,
+          "phase": "Semana 4",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-0965422f-7996-4fe0-8b53-a8e08cfc4234",
+          "day": 25,
+          "type": "Descanso",
+          "week": 4,
+          "phase": "Semana 4",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-82c2297c-fcbe-42a3-a027-b37ccfaf9615",
+          "day": 26,
+          "type": "Descanso",
+          "week": 4,
+          "phase": "Semana 4",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-6f1b59f5-7aac-49e9-9bff-0bf4b4d3ea1d",
+          "day": 27,
+          "type": "Descanso",
+          "week": 4,
+          "phase": "Semana 4",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-3f5bd2ba-2f34-43f5-9c22-08bdf0cda7ae",
+          "day": 28,
+          "type": "Descanso",
+          "week": 4,
+          "phase": "Semana 4",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-2857c5ef-1581-4daf-b0c0-400be1df5713",
+          "day": 29,
+          "type": "Entrenamiento",
+          "week": 5,
+          "phase": "Semana 5",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-1c08f091-4c6b-4ff6-bf94-daa844470cad",
+          "day": 30,
+          "type": "Entrenamiento",
+          "week": 5,
+          "phase": "Semana 5",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-2e8974ca-3e91-4ce9-a926-49031573e604",
+          "day": 31,
+          "type": "Entrenamiento",
+          "week": 5,
+          "phase": "Semana 5",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-8a09c231-37f4-4907-b463-b9e85c9ad6cd",
+          "day": 32,
+          "type": "Descanso",
+          "week": 5,
+          "phase": "Semana 5",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-13a7522e-1598-4ddf-a37f-a0ee720034f8",
+          "day": 33,
+          "type": "Descanso",
+          "week": 5,
+          "phase": "Semana 5",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-bb22b5a8-561a-4e91-b0d6-c47304e6b376",
+          "day": 34,
+          "type": "Descanso",
+          "week": 5,
+          "phase": "Semana 5",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-81bf0da5-1861-4c88-aee9-3fc95715114a",
+          "day": 35,
+          "type": "Descanso",
+          "week": 5,
+          "phase": "Semana 5",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-f2764f61-a6bd-4736-b1af-1fa2eb5ba578",
+          "day": 36,
+          "type": "Entrenamiento",
+          "week": 6,
+          "phase": "Semana 6",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-af66f44e-6039-4751-a82e-f221868503da",
+          "day": 37,
+          "type": "Entrenamiento",
+          "week": 6,
+          "phase": "Semana 6",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-2cf41864-0bdd-4789-a173-60ee5db97342",
+          "day": 38,
+          "type": "Entrenamiento",
+          "week": 6,
+          "phase": "Semana 6",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-b4db4c70-9d10-43e3-87fc-1f23fdaee313",
+          "day": 39,
+          "type": "Descanso",
+          "week": 6,
+          "phase": "Semana 6",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-3e9aa0a8-7ec6-4786-b5ec-3dc38fd2b984",
+          "day": 40,
+          "type": "Descanso",
+          "week": 6,
+          "phase": "Semana 6",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-101d50fe-2988-476c-94bb-2ec0a73b69c3",
+          "day": 41,
+          "type": "Descanso",
+          "week": 6,
+          "phase": "Semana 6",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-eec21a69-7e4e-4468-a751-20f4fdbfcaea",
+          "day": 42,
+          "type": "Descanso",
+          "week": 6,
+          "phase": "Semana 6",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-ac2f4c38-0317-45ae-ade8-607666880153",
+          "day": 43,
+          "type": "Entrenamiento",
+          "week": 7,
+          "phase": "Semana 7",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-1ec6c95d-6adb-4ebc-bbf6-4cc20affb19f",
+          "day": 44,
+          "type": "Entrenamiento",
+          "week": 7,
+          "phase": "Semana 7",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-4a6522b6-e516-4fa7-9d3f-807da20c5317",
+          "day": 45,
+          "type": "Entrenamiento",
+          "week": 7,
+          "phase": "Semana 7",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-97965e96-0e50-4407-8d91-48eb02e07f29",
+          "day": 46,
+          "type": "Descanso",
+          "week": 7,
+          "phase": "Semana 7",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-51035cd4-2ae0-4efe-9eaa-51f03d6da0a2",
+          "day": 47,
+          "type": "Descanso",
+          "week": 7,
+          "phase": "Semana 7",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-7e2a528b-c2e3-4d86-b972-5b723d2403c8",
+          "day": 48,
+          "type": "Descanso",
+          "week": 7,
+          "phase": "Semana 7",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-04daed2c-7d5f-4282-9fee-ce218d8ddd87",
+          "day": 49,
+          "type": "Descanso",
+          "week": 7,
+          "phase": "Semana 7",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-13895a78-aee7-4e95-a08f-423a471136bf",
+          "day": 50,
+          "type": "Entrenamiento",
+          "week": 8,
+          "phase": "Semana 8",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-c5559b8d-56eb-4abe-ac85-a85007ebcec1",
+          "day": 51,
+          "type": "Entrenamiento",
+          "week": 8,
+          "phase": "Semana 8",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-c39a5cf6-47b6-4396-90fd-2154400723ca",
+          "day": 52,
+          "type": "Entrenamiento",
+          "week": 8,
+          "phase": "Semana 8",
+          "isRest": false,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-0435828c-6084-41c8-9fc6-1b236ee04930",
+          "day": 53,
+          "type": "Descanso",
+          "week": 8,
+          "phase": "Semana 8",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-d48ee451-72e2-428e-b155-3b59e6de06a6",
+          "day": 54,
+          "type": "Descanso",
+          "week": 8,
+          "phase": "Semana 8",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-c5a96890-1d59-435a-b339-b59380a62c39",
+          "day": 55,
+          "type": "Descanso",
+          "week": 8,
+          "phase": "Semana 8",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        },
+        {
+          "id": "day-d1d81b2a-c970-4c25-82a9-fd9d88f6768c",
+          "day": 56,
+          "type": "Descanso",
+          "week": 8,
+          "phase": "Semana 8",
+          "isRest": true,
+          "muscles": [],
+          "material": [],
+          "sections": [
+            {
+              "id": "warmup",
+              "title": "Calentamiento",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "main",
+              "title": "Fuerza / Principal",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            },
+            {
+              "id": "cooldown",
+              "title": "Vuelta a la calma",
+              "exercises": [],
+              "estimatedMinutes": 0,
+              "durationIsEstimated": false
+            }
+          ],
+          "estimatedMinutes": 0,
+          "materialIsInferred": false,
+          "durationIsEstimated": false
+        }
+      ],
+      "name": "Rutina",
+      "category": "muscle",
+      "metadata": {
+        "warnings": [],
+        "sheetName": "Manual",
+        "summaryRows": [],
+        "estimationNote": "Duración calculada a partir de los ejercicios añadidos."
+      },
+      "importedAt": "2026-09-17T23:35:02.315Z",
+      "sourceFile": "Creación manual",
+      "description": "Rutina creada manualmente (8 semanas, 3 días/sem)."
+    }
+  ],
+  "version": 1,
+  "progress": {
+    "plan-edda3b4157fa09c4f283dc7742fc1923": {
+      "day-1": {
+        "sets": {
+          "day-1-exercise-1": [
+            {
+              "rir": 0,
+              "weight": 20,
+              "setNumber": 1,
+              "actualReps": 8,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-10T19:33:35.533Z",
+              "secondsPerRep": 67
+            },
+            {
+              "rir": 0,
+              "weight": 20,
+              "setNumber": 2,
+              "actualReps": 7,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-10T19:33:35.533Z",
+              "secondsPerRep": 70
+            },
+            {
+              "rir": 0,
+              "weight": 20,
+              "setNumber": 3,
+              "actualReps": 7,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-10T19:33:35.533Z",
+              "secondsPerRep": 162
+            }
+          ],
+          "day-1-exercise-2": [
+            {
+              "rir": 0,
+              "weight": 15.5,
+              "setNumber": 1,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-10T19:01:06.364Z",
+              "secondsPerRep": 42
+            },
+            {
+              "rir": 0,
+              "weight": 15.5,
+              "setNumber": 2,
+              "actualReps": 11,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-10T19:01:06.364Z",
+              "secondsPerRep": 30
+            },
+            {
+              "rir": 0,
+              "weight": 15.5,
+              "setNumber": 3,
+              "actualReps": 10,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-10T19:01:06.364Z",
+              "secondsPerRep": 33
+            }
+          ],
+          "day-1-exercise-3": [
+            {
+              "rir": 3,
+              "weight": 6,
+              "setNumber": 1,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-10T19:50:57.010Z",
+              "secondsPerRep": 30
+            },
+            {
+              "rir": 1,
+              "weight": 6,
+              "setNumber": 2,
+              "actualReps": 10,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-10T19:50:57.010Z",
+              "secondsPerRep": 30
+            },
+            {
+              "rir": 0,
+              "weight": 6,
+              "setNumber": 3,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-10T19:50:57.010Z",
+              "secondsPerRep": 25
+            }
+          ],
+          "day-1-exercise-4": [
+            {
+              "rir": 2,
+              "weight": 1.1,
+              "setNumber": 1,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-10T18:33:41.993Z",
+              "secondsPerRep": 13
+            },
+            {
+              "rir": 1,
+              "weight": 1.1,
+              "setNumber": 2,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-10T18:33:41.993Z",
+              "secondsPerRep": 17
+            },
+            {
+              "rir": 0,
+              "weight": 1.1,
+              "setNumber": 3,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-10T18:33:41.993Z",
+              "secondsPerRep": 14
+            }
+          ],
+          "day-1-exercise-5": [
+            {
+              "rir": 4,
+              "weight": 7.9,
+              "setNumber": 1,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-10T18:45:59.082Z",
+              "secondsPerRep": 27
+            },
+            {
+              "rir": 3,
+              "weight": 7.9,
+              "setNumber": 2,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-10T18:45:59.082Z",
+              "secondsPerRep": 14
+            },
+            {
+              "rir": 2,
+              "weight": 7.9,
+              "setNumber": 3,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-10T18:45:59.082Z",
+              "secondsPerRep": 11
+            }
+          ],
+          "day-1-exercise-6": [
+            {
+              "rir": 1,
+              "weight": 4,
+              "setNumber": 1,
+              "actualReps": 10,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-10T20:04:53.515Z",
+              "secondsPerRep": 56
+            },
+            {
+              "rir": 0,
+              "weight": 4,
+              "setNumber": 2,
+              "actualReps": 10,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-10T20:04:53.515Z",
+              "secondsPerRep": 3
+            },
+            {
+              "rir": 0,
+              "weight": 4,
+              "setNumber": 3,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-10T20:04:53.515Z",
+              "secondsPerRep": 27
+            }
+          ]
+        },
+        "exercises": [
+          "day-1-exercise-4",
+          "day-1-exercise-5",
+          "day-1-exercise-2",
+          "day-1-exercise-1",
+          "day-1-exercise-3",
+          "day-1-exercise-6"
+        ],
+        "completedAt": "2026-09-10T20:04:54.800Z"
+      },
+      "day-2": {
+        "exercises": [],
+        "completedAt": "2026-09-11T17:03:34.121Z"
+      },
+      "day-3": {
+        "sets": {
+          "day-3-exercise-1": [
+            {
+              "rir": 0,
+              "weight": 40,
+              "setNumber": 1,
+              "actualReps": 16,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T18:19:58.742Z",
+              "secondsPerRep": 233
+            },
+            {
+              "rir": 0,
+              "weight": 40,
+              "setNumber": 2,
+              "actualReps": 16,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T18:23:26.864Z",
+              "secondsPerRep": 117
+            },
+            {
+              "rir": 0,
+              "weight": 40,
+              "setNumber": 3,
+              "actualReps": 16,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T18:28:21.026Z",
+              "secondsPerRep": 7
+            }
+          ],
+          "day-3-exercise-3": [
+            {
+              "rir": 2,
+              "weight": 90,
+              "setNumber": 1,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T17:06:08.711Z",
+              "secondsPerRep": 126
+            },
+            {
+              "rir": 2,
+              "weight": 90,
+              "setNumber": 2,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T17:09:56.650Z",
+              "secondsPerRep": 4
+            },
+            {
+              "rir": 2,
+              "weight": 90,
+              "setNumber": 3,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T17:13:35.447Z",
+              "secondsPerRep": 105
+            }
+          ],
+          "day-3-exercise-4": [
+            {
+              "rir": 3,
+              "weight": 30.4,
+              "setNumber": 1,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T17:45:57.007Z",
+              "secondsPerRep": 131
+            },
+            {
+              "rir": 3,
+              "weight": 30.4,
+              "setNumber": 2,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T17:50:02.647Z",
+              "secondsPerRep": 3
+            },
+            {
+              "rir": 3,
+              "weight": 30.4,
+              "setNumber": 3,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T17:54:54.665Z",
+              "secondsPerRep": 2
+            }
+          ],
+          "day-3-exercise-5": [
+            {
+              "rir": 2,
+              "weight": 29.3,
+              "setNumber": 1,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T17:28:14.525Z",
+              "secondsPerRep": 145
+            },
+            {
+              "rir": 2,
+              "weight": 29.3,
+              "setNumber": 2,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T17:33:01.294Z",
+              "secondsPerRep": 2
+            },
+            {
+              "rir": 2,
+              "weight": 29.3,
+              "setNumber": 3,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T17:33:22.920Z",
+              "secondsPerRep": 30
+            }
+          ],
+          "day-3-exercise-6": [
+            {
+              "rir": 0,
+              "weight": 21.4,
+              "setNumber": 1,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T17:17:23.300Z",
+              "secondsPerRep": 107
+            },
+            {
+              "rir": 0,
+              "weight": 21.4,
+              "setNumber": 2,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T17:20:42.666Z",
+              "secondsPerRep": 57
+            },
+            {
+              "rir": 0,
+              "weight": 20.3,
+              "setNumber": 3,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T17:23:19.932Z",
+              "secondsPerRep": 66
+            }
+          ],
+          "day-3-exercise-7": [
+            {
+              "rir": 1,
+              "weight": 3.4,
+              "setNumber": 1,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T18:03:45.247Z",
+              "secondsPerRep": 497
+            },
+            {
+              "rir": 1,
+              "weight": 3.4,
+              "setNumber": 2,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T18:08:05.203Z",
+              "secondsPerRep": 168
+            },
+            {
+              "rir": 1,
+              "weight": 3.4,
+              "setNumber": 3,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T18:12:47.946Z",
+              "secondsPerRep": 174
+            }
+          ],
+          "day-3-exercise-8": [
+            {
+              "rir": 1,
+              "weight": 20,
+              "setNumber": 1,
+              "actualReps": 15,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T18:57:09.040Z",
+              "secondsPerRep": 616
+            },
+            {
+              "rir": 0,
+              "weight": 20,
+              "setNumber": 2,
+              "actualReps": 15,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T18:57:17.543Z",
+              "secondsPerRep": 5
+            },
+            {
+              "rir": 0,
+              "weight": 20,
+              "setNumber": 3,
+              "actualReps": 15,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-11T18:57:18.606Z",
+              "secondsPerRep": 30
+            }
+          ]
+        },
+        "exercises": [
+          "day-3-exercise-3",
+          "day-3-exercise-6",
+          "day-3-exercise-5",
+          "day-3-exercise-4"
+        ],
+        "startedAt": "2026-09-11T17:03:45.843Z"
+      }
+    },
+    "plan-f2a1cb5466931bdb64fdc412a4134d6e": {
+      "day-1": {
+        "exercises": []
+      }
+    },
+    "plan-11c22052-62d6-4213-984f-5b35b94dc219": {
+      "day-1": {
+        "sets": {
+          "day-1-exercise-1": [
+            {
+              "rir": 0,
+              "weight": 20,
+              "setNumber": 1,
+              "actualReps": 8,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-12T01:14:49.633Z",
+              "secondsPerRep": 34
+            },
+            {
+              "rir": 0,
+              "weight": 20,
+              "setNumber": 2,
+              "actualReps": 7,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-12T01:14:51.039Z",
+              "secondsPerRep": 67
+            },
+            {
+              "rir": 0,
+              "weight": 20,
+              "setNumber": 3,
+              "actualReps": 7,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-12T01:14:52.189Z",
+              "secondsPerRep": 67
+            }
+          ],
+          "day-1-exercise-2": [
+            {
+              "rir": 0,
+              "weight": 15.5,
+              "setNumber": 1,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-12T01:15:21.969Z",
+              "secondsPerRep": 27
+            },
+            {
+              "rir": 0,
+              "weight": 15.5,
+              "setNumber": 2,
+              "actualReps": 11,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-12T01:15:22.751Z",
+              "secondsPerRep": 42
+            },
+            {
+              "rir": 0,
+              "weight": 15.5,
+              "setNumber": 3,
+              "actualReps": 10,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-12T01:15:23.650Z",
+              "secondsPerRep": 42
+            }
+          ],
+          "day-1-exercise-3": [
+            {
+              "rir": 3,
+              "weight": 6,
+              "setNumber": 1,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-12T01:15:44.990Z",
+              "secondsPerRep": 16
+            },
+            {
+              "rir": 2,
+              "weight": 6,
+              "setNumber": 2,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-12T01:15:45.678Z",
+              "secondsPerRep": 30
+            },
+            {
+              "rir": 1,
+              "weight": 6,
+              "setNumber": 3,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-12T01:15:47.120Z",
+              "secondsPerRep": 30
+            }
+          ],
+          "day-1-exercise-4": [
+            {
+              "rir": 2,
+              "weight": 1.1,
+              "setNumber": 1,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-14T04:02:12.827Z",
+              "secondsPerRep": 7
+            },
+            {
+              "rir": 1,
+              "weight": 1.1,
+              "setNumber": 2,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-14T04:02:15.365Z",
+              "secondsPerRep": 30
+            },
+            {
+              "rir": 0,
+              "weight": 1.1,
+              "setNumber": 3,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-14T04:02:17.736Z",
+              "secondsPerRep": 30
+            }
+          ],
+          "day-1-exercise-5": [
+            {
+              "rir": 2,
+              "weight": 7.9,
+              "setNumber": 1,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-14T04:02:27.897Z",
+              "secondsPerRep": 6
+            },
+            {
+              "rir": 1,
+              "weight": 7.9,
+              "setNumber": 2,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-14T04:02:31.700Z",
+              "secondsPerRep": 30
+            },
+            {
+              "rir": 1,
+              "weight": 7.9,
+              "setNumber": 3,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-14T04:02:32.604Z",
+              "secondsPerRep": 30
+            }
+          ],
+          "day-1-exercise-6": [
+            {
+              "rir": 1,
+              "weight": 4,
+              "setNumber": 1,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-14T04:02:47.709Z",
+              "secondsPerRep": 13
+            },
+            {
+              "rir": 1,
+              "weight": 4,
+              "setNumber": 2,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-14T17:02:39.211Z",
+              "secondsPerRep": 0.58,
+              "durationSeconds": 7
+            },
+            {
+              "rir": 1,
+              "weight": 4,
+              "setNumber": 3,
+              "actualReps": 12,
+              "weightUnit": "kg",
+              "completedAt": "2026-09-14T17:02:39.965Z",
+              "secondsPerRep": 2.5,
+              "durationSeconds": 30
+            }
+          ]
+        },
+        "exercises": [
+          "day-1-exercise-1",
+          "day-1-exercise-2",
+          "day-1-exercise-3",
+          "day-1-exercise-4",
+          "day-1-exercise-5",
+          "day-1-exercise-6"
+        ],
+        "completedAt": "2026-09-14T17:02:42.448Z"
+      }
+    }
+  },
+  "activePlanId": "plan-90448b4c-33c1-41e9-ac89-cdb470ac2aef"
+}

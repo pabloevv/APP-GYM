@@ -9,6 +9,7 @@ import { listCatalogExercises, resolveExercise } from "./catalog.service.js";
 import { closeDatabase, ensureSchema, getPool, postgresEnabled } from "../config/database.js";
 import { normaliseExerciseName } from "../utils/exercise-normalizer.js";
 import { mergeFileHistory, persistExerciseHistory, readExerciseHistory } from './exercise-history.service.js';
+import { repairPlanSectionIntegrity } from "../utils/section-integrity.js";
 
 const directory = dirname(fileURLToPath(import.meta.url));
 const databaseFile = join(directory, "..", "..", "data", "app-data.json");
@@ -60,8 +61,8 @@ function repairKnownExerciseMuscles(data) {
             return { ...exercise, ...inferMuscleAssignment(exercise) };
           }),
         }));
-        const exercises = sections.flatMap((section) => section.exercises);
-        return { ...day, sections, muscles: [...new Set(exercises.flatMap((exercise) => exercise.muscles || []))] };
+        const mainExercises = sections.find((section) => section.id === "main")?.exercises || [];
+        return { ...day, sections, muscles: [...new Set(mainExercises.flatMap((exercise) => exercise.muscles || []))] };
       }),
     })),
   };
@@ -72,13 +73,13 @@ function normalise(data) {
     throw new Error("El formato de los datos no es válido.");
   }
   if (!data.plans.length) throw new Error("Debe existir al menos una rutina.");
-  return repairKnownExerciseMuscles({
+  return repairKnownExerciseMuscles(repairPlanSectionIntegrity({
     version: 1,
     plans: data.plans,
     activePlanId: data.plans.some((plan) => plan.id === data.activePlanId) ? data.activePlanId : data.plans[0].id,
     progress: data.progress && typeof data.progress === "object" ? data.progress : {},
     exerciseHistory: Array.isArray(data.exerciseHistory) ? data.exerciseHistory : [],
-  });
+  }));
 }
 
 async function readSeedData() {
@@ -347,7 +348,8 @@ async function hydrateFromCatalog(data, suppliedCatalog = null) {
           }),
         }));
         const exercises = sections.flatMap((section) => section.exercises);
-        return { ...day, sections, muscles: [...new Set(exercises.flatMap((exercise) => exercise.muscles || []))], material: [...new Set(exercises.flatMap((exercise) => exercise.material || []))] };
+        const mainExercises = sections.find((section) => section.id === "main")?.exercises || [];
+        return { ...day, sections, muscles: [...new Set(mainExercises.flatMap((exercise) => exercise.muscles || []))], material: [...new Set(exercises.flatMap((exercise) => exercise.material || []))] };
       }),
     })),
   };

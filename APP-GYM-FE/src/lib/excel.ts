@@ -346,6 +346,8 @@ export function parseWorkoutWorkbook(
       throw new Error(
         `Fila ${row + 1}: el día ${day} está marcado como Descanso, pero contiene ejercicios. Revisa el tipo de entrenamiento.`,
       );
+    const sections = makeSections(exercises);
+    const mainExercises = sections.find((section) => section.id === "main")?.exercises || [];
     days.push({
       id: `day-${day}`,
       day,
@@ -353,14 +355,14 @@ export function parseWorkoutWorkbook(
       phase,
       type,
       isRest,
-      sections: makeSections(exercises),
+      sections,
       estimatedMinutes: exercises.length * 5,
       durationIsEstimated: exercises.length > 0,
       material: [
         ...new Set(exercises.flatMap((exercise) => exercise.material)),
       ],
       materialIsInferred: exercises.length > 0,
-      muscles: [...new Set(exercises.flatMap((exercise) => exercise.muscles))],
+      muscles: [...new Set(mainExercises.flatMap((exercise) => exercise.muscles))],
     });
   }
   if (days.length === 0)

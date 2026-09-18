@@ -209,6 +209,10 @@ function App() {
   const started = Boolean(currentProgress.startedAt) && !currentProgress.completedAt;
   const section =
     day.sections.find((s) => s.id === activeSection) || day.sections[1];
+  const mainMuscles = [...new Set(
+    (day.sections.find((candidate) => candidate.id === "main")?.exercises || [])
+      .flatMap((exercise) => exercise.muscles || []),
+  )];
   const allExercises = day.sections.flatMap((s) => s.exercises);
   const playerExercise = route.exerciseId
     ? allExercises.find((exercise) => exercise.id === route.exerciseId) || null
@@ -280,10 +284,11 @@ function App() {
     });
 
     const allSecExs = nextSections.flatMap((s) => s.exercises);
+    const mainExercises = nextSections.find((candidate) => candidate.id === "main")?.exercises || [];
     const nextDay = {
       ...globallyUpdatedDay,
       sections: nextSections,
-      muscles: [...new Set(allSecExs.flatMap((e) => e.muscles || []))],
+      muscles: [...new Set(mainExercises.flatMap((e) => e.muscles || []))],
       material: [...new Set(allSecExs.flatMap((e) => e.material || []))],
     };
 
@@ -318,6 +323,15 @@ function App() {
       const exercises = updated.exercises.map((exercise) =>
         globallyUpdatedSection?.exercises.find((candidate) => candidate.id === exercise.id) || exercise,
       );
+      const sectionChanged =
+        exercises.length !== currentSection.exercises.length ||
+        exercises.some((exercise, index) => {
+          const original = currentSection.exercises[index];
+          return !original ||
+            exercise.id !== original.id ||
+            exercise.catalogId !== original.catalogId ||
+            exercise.name !== original.name;
+        });
       const estimatedMinutes = exercises.reduce(
         (total, exercise) => total + (exercise.estimatedMinutes || 0),
         0,
@@ -328,16 +342,19 @@ function App() {
         exercises,
         estimatedMinutes,
         durationIsEstimated: exercises.length > 0,
-        generation: { ...currentSection.generation, ...updated.generation, mode: "manual" as const },
+        generation: sectionChanged
+          ? { ...currentSection.generation, ...updated.generation, mode: "manual" as const }
+          : currentSection.generation,
       };
     });
     const allSectionExercises = nextSections.flatMap((candidate) => candidate.exercises);
+    const mainExercises = nextSections.find((candidate) => candidate.id === "main")?.exercises || [];
     const nextDay = {
       ...globallyUpdatedDay,
       sections: nextSections,
       estimatedMinutes: nextSections.reduce((total, candidate) => total + candidate.estimatedMinutes, 0),
       durationIsEstimated: allSectionExercises.length > 0,
-      muscles: [...new Set(allSectionExercises.flatMap((exercise) => exercise.muscles || []))],
+      muscles: [...new Set(mainExercises.flatMap((exercise) => exercise.muscles || []))],
       material: [...new Set(allSectionExercises.flatMap((exercise) => exercise.material || []))],
     };
     const nextPlan = {
@@ -1098,7 +1115,7 @@ function App() {
                         </span>
                         <span className="tiny-pill">HOY</span>
                       </div>
-                      <MuscleMap muscles={day.muscles} />
+                      <MuscleMap muscles={mainMuscles} />
                       <p className="muted-note">
                         Orientativo según los ejercicios del plan.
                       </p>
@@ -1193,6 +1210,7 @@ function App() {
               onSave={saveImported}
               onBack={() => navigate("library")}
               onProfile={() => navigate("profile")}
+              catalog={catalog}
             />
           )}
           {page === "edit-plan" && (planEditor || data.plans.find((p) => p.id === route.planId)) && (
