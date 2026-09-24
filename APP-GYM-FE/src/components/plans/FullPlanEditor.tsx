@@ -1,8 +1,14 @@
 import { useState, type FormEvent } from "react";
-import { ArrowLeft, Check, Pencil, Plus, Search, Trash2, Save } from "lucide-react";
+import { ArrowLeft, Check, Pencil, Plus, Search, Sparkles, Trash2, Save } from "lucide-react";
 import type { CatalogExercise, Exercise, Plan, SectionId, WorkoutDay } from "../../types";
 import { categories } from "../../lib/storage";
 import { createId } from "../../lib/id";
+import { findAlternativeExercises } from "../../lib/exercise-alternatives";
+import {
+  exerciseCatalogChanged,
+  replaceExercisesAcrossPlan,
+  sameCatalogExercise,
+} from "../../lib/plan-exercise-replacements";
 import { ExerciseThumb } from "../exercises/ExerciseThumb";
 import { Modal } from "../ui/Modal";
 
@@ -38,9 +44,11 @@ export function FullPlanEditor({
   } | null>(null);
   const [catalogSearch, setCatalogSearch] = useState("");
   const [selectedCatalogId, setSelectedCatalogId] = useState("");
+  const [exercisePickerMode, setExercisePickerMode] = useState<"alternatives" | "manual">("manual");
 
   function openExerciseEditor(dayId: string, sectionId: SectionId, exercise?: Exercise) {
     setCatalogSearch("");
+    setExercisePickerMode(exercise ? "alternatives" : "manual");
     setSelectedCatalogId(
       exercise?.catalogId ||
       catalog.find((item) => normalizeSearch(item.name) === normalizeSearch(exercise?.name || ""))?.id ||
@@ -120,7 +128,9 @@ export function FullPlanEditor({
     if (!exerciseEditor) return;
     const fields = new FormData(event.currentTarget);
     const existing = exerciseEditor.exercise;
-    const selected = catalog.find(({ id }) => id === String(fields.get("catalogId")));
+    const selectedId = String(fields.get("catalogId"));
+    const selected = catalog.find(({ id }) => id === selectedId) ||
+      alternativeExercises.find(({ id }) => id === selectedId);
     if (!selected) return;
     const exercise: Exercise = {
       id: existing?.id || `exercise-${createId()}`,
@@ -148,9 +158,12 @@ export function FullPlanEditor({
       weightUnit: selected.weightUnit,
     };
     if (!exercise.name) return;
+    const basePlan = existing && exerciseCatalogChanged(existing, exercise)
+      ? replaceExercisesAcrossPlan(plan, [{ source: existing, replacement: exercise }])
+      : plan;
     setPlan({
-      ...plan,
-      days: plan.days.map((day) => {
+      ...basePlan,
+      days: basePlan.days.map((day) => {
         if (day.id !== exerciseEditor.dayId) return day;
         const sections = day.sections.map((section) => {
           if (section.id !== exerciseEditor.sectionId) return section;
@@ -184,18 +197,39 @@ export function FullPlanEditor({
     setDeletingExercise(null);
   }
 
-  const exercisePickerItems = exerciseEditor
-    ? catalog
-        .filter((item) =>
-          item.status === "active" &&
-          ((item.category || "main") === exerciseEditor.sectionId ||
-            item.id === exerciseEditor.exercise?.catalogId),
-        )
-        .filter((item) => {
-          const query = normalizeSearch(catalogSearch);
-          return !query || normalizeSearch(`${item.name} ${item.material.join(" ")}`).includes(query);
-        })
+  const allPlanExercises = plan.days.flatMap((day) =>
+    day.sections.flatMap((section) => section.exercises),
+  );
+  const editorDayExercises = exerciseEditor
+    ? plan.days
+        .find((day) => day.id === exerciseEditor.dayId)
+        ?.sections.flatMap((section) => section.exercises) || []
     : [];
+  const sectionCatalog = exerciseEditor
+    ? catalog.filter((item) =>
+        item.status === "active" &&
+        ((item.category || "main") === exerciseEditor.sectionId ||
+          item.id === exerciseEditor.exercise?.catalogId),
+      )
+    : [];
+  const alternativeExercises = exerciseEditor?.exercise
+    ? findAlternativeExercises(
+        exerciseEditor.exercise,
+        sectionCatalog,
+        allPlanExercises.filter((item) => (item.category || "main") === exerciseEditor.sectionId),
+        editorDayExercises,
+      )
+    : [];
+  const exercisePickerItems = (exercisePickerMode === "alternatives"
+    ? alternativeExercises
+    : sectionCatalog
+  ).filter((item) => {
+    const query = normalizeSearch(catalogSearch);
+    return !query || normalizeSearch(`${item.name} ${item.material.join(" ")}`).includes(query);
+  });
+  const editedExerciseOccurrences = exerciseEditor?.exercise
+    ? allPlanExercises.filter((item) => sameCatalogExercise(item, exerciseEditor.exercise!)).length
+    : 0;
 
   return (
     <div className="page-enter">
@@ -414,7 +448,40 @@ export function FullPlanEditor({
           <form className="exercise-form" onSubmit={saveExercise}>
             <fieldset className="exercise-catalog-picker">
               <legend>Elige un ejercicio</legend>
-              <p>Busca y toca una tarjeta. Podrás ajustar series y repeticiones debajo.</p>
+              {exerciseEditor.exercise ? (
+                <p>
+                  Al cambiarlo, se reemplazarán sus {editedExerciseOccurrences} apariciones en esta rutina.
+                  Series, repeticiones y notas conservarán sus valores por día.
+                </p>
+              ) : (
+                <p>Busca y toca una tarjeta. Podrás ajustar series y repeticiones debajo.</p>
+              )}
+              {exerciseEditor.exercise && (
+                <div className="exercise-picker-modes" role="group" aria-label="Modo de selección">
+                  <button
+                    type="button"
+                    className={exercisePickerMode === "alternatives" ? "active" : ""}
+                    aria-pressed={exercisePickerMode === "alternatives"}
+                    onClick={() => {
+                      setExercisePickerMode("alternatives");
+                      setCatalogSearch("");
+                    }}
+                  >
+                    <Sparkles size={16} /> Mejores alternativas
+                  </button>
+                  <button
+                    type="button"
+                    className={exercisePickerMode === "manual" ? "active" : ""}
+                    aria-pressed={exercisePickerMode === "manual"}
+                    onClick={() => {
+                      setExercisePickerMode("manual");
+                      setCatalogSearch("");
+                    }}
+                  >
+                    <Search size={16} /> Selección manual
+                  </button>
+                </div>
+              )}
               <label className="exercise-picker-search">
                 <Search size={18} aria-hidden="true" />
                 <span className="sr-only">Buscar ejercicio</span>
@@ -422,7 +489,7 @@ export function FullPlanEditor({
                   type="search"
                   value={catalogSearch}
                   onChange={(event) => setCatalogSearch(event.target.value)}
-                  placeholder="Buscar por nombre o material…"
+                  placeholder={exercisePickerMode === "alternatives" ? "Filtrar alternativas…" : "Buscar por nombre o material…"}
                   autoComplete="off"
                 />
               </label>
@@ -459,7 +526,11 @@ export function FullPlanEditor({
                   })}
               </div>
               {exercisePickerItems.length === 0 && (
-                <p className="exercise-picker-empty">No hay ejercicios que coincidan. Prueba otra búsqueda.</p>
+                <p className="exercise-picker-empty">
+                  {exercisePickerMode === "alternatives"
+                    ? "No hay alternativas compatibles. Usa Selección manual."
+                    : "No hay ejercicios que coincidan. Prueba otra búsqueda."}
+                </p>
               )}
             </fieldset>
             <input type="hidden" name="catalogId" value={selectedCatalogId} />

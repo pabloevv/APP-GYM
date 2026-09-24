@@ -1421,9 +1421,12 @@ main {
   gap: 20px;
 }
 .library-card {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
 }
 .library-card-image {
+  flex-shrink: 0;
   height: 175px;
   position: relative;
   overflow: hidden;
@@ -1467,6 +1470,9 @@ main {
   background: var(--green);
 }
 .library-card-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   padding: 22px;
 }
 .library-card-content > .eyebrow {
@@ -1491,7 +1497,8 @@ main {
   gap: 10px;
   font-size: 9px;
   color: #90a07d;
-  margin-top: 23px;
+  margin-top: auto;
+  padding-top: 23px;
   margin-bottom: 8px;
 }
 .library-progress-label > strong {
@@ -3893,6 +3900,32 @@ main {
   color: var(--muted);
   font-size: 12px;
 }
+.exercise-picker-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.exercise-picker-modes button {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid #3b4b30;
+  border-radius: 10px;
+  background: #151a14;
+  color: #aeba9f;
+  font-weight: 650;
+  cursor: pointer;
+}
+.exercise-picker-modes button:hover,
+.exercise-picker-modes button.active {
+  border-color: var(--green);
+  background: #213019;
+  color: #dfffbd;
+}
 .exercise-picker-search {
   display: flex;
   align-items: center;
@@ -4020,6 +4053,9 @@ main {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     max-height: 42vh;
     gap: 8px;
+  }
+  .exercise-picker-modes {
+    grid-template-columns: 1fr;
   }
   .exercise-picker-preview {
     height: 92px;
