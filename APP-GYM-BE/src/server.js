@@ -266,22 +266,74 @@ app.get(`${apiPrefix}/drive/thumbnail/:fileId`, async (request, response) => {
 app.get(`${apiPrefix}/drive/video/:fileId`, async (request, response) => {
   const { fileId } = request.params;
   if (!/^[\w-]+$/.test(fileId)) return response.status(400).end();
+
+  const requestController = new AbortController();
+  const stopUpstream = () => requestController.abort();
+  request.once("aborted", stopUpstream);
+  response.once("close", stopUpstream);
+
   try {
-    const headers = request.headers.range ? { Range: request.headers.range } : undefined;
-    const upstream = await fetch(`https://drive.google.com/uc?export=view&id=${fileId}`, { headers });
+    const headers = {
+      ...(request.headers.range ? { Range: request.headers.range } : {}),
+      "User-Agent": "Pulso-Training-Video-Proxy/1.0",
+    };
+    const sources = [
+      ...(process.env.GOOGLE_DRIVE_API_KEY
+        ? [`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media&key=${encodeURIComponent(process.env.GOOGLE_DRIVE_API_KEY)}`]
+        : []),
+      `https://drive.usercontent.google.com/download?id=${fileId}&export=view`,
+    ];
+    let upstream = null;
+
+    for (const source of sources) {
+      try {
+        const candidate = await fetch(source, {
+          headers,
+          signal: AbortSignal.any([requestController.signal, AbortSignal.timeout(10_000)]),
+        });
+        const contentType = candidate.headers.get("content-type") || "";
+        if (candidate.ok && candidate.body && contentType.startsWith("video/")) {
+          upstream = candidate;
+          break;
+        }
+        await candidate.body?.cancel();
+      } catch (error) {
+        if (requestController.signal.aborted) return;
+        console.warn(`Drive video source failed for ${fileId}:`, error instanceof Error ? error.message : error);
+      }
+    }
+
+    if (!upstream) return response.status(502).end();
     if (!upstream.ok || !upstream.body) return response.status(upstream.status || 502).end();
     const contentType = upstream.headers.get("content-type") || "video/mp4";
     if (!contentType.startsWith("video/")) return response.status(502).end();
     response.status(upstream.status);
-    for (const header of ["content-length", "content-range", "accept-ranges"]) {
+    for (const header of ["content-length", "content-range", "etag", "last-modified"]) {
       const value = upstream.headers.get(header);
       if (value) response.setHeader(header, value);
     }
     response.setHeader("Content-Type", contentType);
+    response.setHeader("Accept-Ranges", "bytes");
     response.setHeader("Cache-Control", "public, max-age=3600");
-    Readable.fromWeb(upstream.body).pipe(response);
-  } catch {
-    response.status(502).end();
+    response.setHeader("X-Accel-Buffering", "no");
+
+    if (request.method === "HEAD") {
+      await upstream.body.cancel();
+      return response.end();
+    }
+
+    const stream = Readable.fromWeb(upstream.body);
+    stream.on("error", () => {
+      if (!response.headersSent) response.status(502).end();
+      else response.destroy();
+    });
+    response.once("close", () => stream.destroy());
+    stream.pipe(response);
+  } catch (error) {
+    if (!requestController.signal.aborted && !response.headersSent) {
+      console.error(`Drive video proxy failed for ${fileId}:`, error);
+      response.status(502).end();
+    }
   }
 });
 
