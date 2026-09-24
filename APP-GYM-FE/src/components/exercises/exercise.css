@@ -1111,9 +1111,9 @@
   background: #2a322c;
 }
 .ep-timer-mini-btn.active {
-  background: var(--ep-accent);
+  background: #b8f36b;
   color: #0c0f0d;
-  border-color: var(--ep-accent);
+  border-color: #b8f36b;
 }
 .ep-save-performance {
   width: 100%;
