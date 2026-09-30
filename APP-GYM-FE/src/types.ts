@@ -143,6 +143,7 @@ export interface Plan {
   importedAt: string | null;
   days: WorkoutDay[];
   metadata: {
+    phasePrescriptions?: Record<string, { sets: number; reps: string }>;
     sheetName: string;
     summaryRows: (string | number | null)[][];
     warnings: string[];

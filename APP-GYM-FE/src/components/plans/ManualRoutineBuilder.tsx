@@ -163,6 +163,10 @@ function buildPlan({
     importedAt: new Date().toISOString(),
     days: workoutDays,
     metadata: {
+      phasePrescriptions: Object.fromEntries(PHASE_PROFILES.slice(0, phaseCount).map((profile, index) => [
+        `Fase ${index + 1} · ${profile.label}`,
+        { sets: profile.sets, reps: category === "strength" && index >= 1 ? "4–6" : profile.reps },
+      ])),
       sheetName: "Plan por fases",
       summaryRows: [],
       warnings: [],

@@ -4,11 +4,7 @@ import type { CatalogExercise, Exercise, Plan, SectionId, WorkoutDay } from "../
 import { categories } from "../../lib/storage";
 import { createId } from "../../lib/id";
 import { findAlternativeExercises } from "../../lib/exercise-alternatives";
-import {
-  exerciseCatalogChanged,
-  replaceExercisesAcrossPlan,
-  sameCatalogExercise,
-} from "../../lib/plan-exercise-replacements";
+import { applyPhasePrescription, assignWorkoutPhase, editLinkedExercise, linkedWorkoutDays, phasePrescription, workoutGroup, type WorkoutEditScope } from "../../lib/phase-workouts";
 import { ExerciseThumb } from "../exercises/ExerciseThumb";
 import { Modal } from "../ui/Modal";
 
@@ -34,6 +30,16 @@ export function FullPlanEditor({
   catalog: CatalogExercise[];
 }) {
   const [plan, setPlan] = useState<Plan>(initialPlan);
+  const [activePhase, setActivePhase] = useState(initialPlan.days[0]?.phase || "");
+  const [view, setView] = useState<"groups" | "dates">("groups");
+  const [editScope, setEditScope] = useState<WorkoutEditScope>("muscles");
+  const [notice, setNotice] = useState("");
+  const phases = [...new Set(plan.days.map((day) => day.phase))];
+  const selectedPhase = phases.includes(activePhase) ? activePhase : phases[0] || "";
+  const phaseDays = plan.days.filter((day) => day.phase === selectedPhase);
+  const visibleDays = view === "dates" ? phaseDays : phaseDays.filter((day, index, days) =>
+    days.findIndex((item) => workoutGroup(item) === workoutGroup(day)) === index);
+  const profile = phasePrescription(plan, selectedPhase);
   const [deletingDay, setDeletingDay] = useState<string | null>(null);
   const [deletingPlan, setDeletingPlan] = useState(false);
   const [deletingExercise, setDeletingExercise] = useState<string | null>(null);
@@ -42,11 +48,13 @@ export function FullPlanEditor({
     sectionId: SectionId;
     exercise?: Exercise;
   } | null>(null);
+  const editorDay = plan.days.find((day) => day.id === exerciseEditor?.dayId);
   const [catalogSearch, setCatalogSearch] = useState("");
   const [selectedCatalogId, setSelectedCatalogId] = useState("");
   const [exercisePickerMode, setExercisePickerMode] = useState<"alternatives" | "manual">("manual");
 
   function openExerciseEditor(dayId: string, sectionId: SectionId, exercise?: Exercise) {
+    setEditScope(view === "dates" ? "day" : "muscles");
     setCatalogSearch("");
     setExercisePickerMode(exercise ? "alternatives" : "manual");
     setSelectedCatalogId(
@@ -60,7 +68,10 @@ export function FullPlanEditor({
   function updateDay(dayId: string, updater: (d: WorkoutDay) => WorkoutDay) {
     setPlan({
       ...plan,
-      days: plan.days.map(d => d.id === dayId ? updater(d) : d)
+      days: plan.days.map(d => {
+        const source = plan.days.find(item => item.id === dayId)!;
+        return d.id === dayId || view === "groups" && d.phase === source.phase && workoutGroup(d) === workoutGroup(source) ? updater(d) : d;
+      })
     });
   }
 
@@ -71,7 +82,7 @@ export function FullPlanEditor({
       id: `day-${createId()}`,
       day: nextDayNum,
       week,
-      phase: `Semana ${week}`,
+      phase: selectedPhase,
       type: "Entrenamiento",
       isRest: false,
       sections: [
@@ -98,31 +109,6 @@ export function FullPlanEditor({
     setDeletingDay(null);
   }
 
-  function recalculateDay(day: WorkoutDay, sections = day.sections): WorkoutDay {
-    const recalculatedSections = sections.map((section) => ({
-      ...section,
-      estimatedMinutes: section.exercises.reduce(
-        (total, exercise) => total + exercise.estimatedMinutes,
-        0,
-      ),
-      durationIsEstimated: true,
-    }));
-    const exercises = recalculatedSections.flatMap((section) => section.exercises);
-    const mainExercises = recalculatedSections.find((section) => section.id === "main")?.exercises || [];
-    return {
-      ...day,
-      sections: recalculatedSections,
-      estimatedMinutes: recalculatedSections.reduce(
-        (total, section) => total + section.estimatedMinutes,
-        0,
-      ),
-      durationIsEstimated: true,
-      material: [...new Set(exercises.flatMap((exercise) => exercise.material))],
-      muscles: [...new Set(mainExercises.flatMap((exercise) => exercise.muscles))],
-      materialIsInferred: exercises.some((exercise) => exercise.materialIsInferred),
-    };
-  }
-
   function saveExercise(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!exerciseEditor) return;
@@ -140,7 +126,7 @@ export function FullPlanEditor({
       categorySource: selected.categorySource,
       sets: fields.get("sets") ? Number(fields.get("sets")) : null,
       reps: String(fields.get("reps") || "").trim() || null,
-      restSeconds: null,
+      restSeconds: existing?.restSeconds ?? (exerciseEditor.sectionId === "main" ? 90 : null),
       estimatedMinutes: Number(fields.get("minutes") || 5),
       durationIsEstimated: true,
       material: selected.material,
@@ -156,44 +142,21 @@ export function FullPlanEditor({
       supportsWeight: selected.supportsWeight,
       targetWeight: fields.get("targetWeight") ? Number(fields.get("targetWeight")) : null,
       weightUnit: selected.weightUnit,
+      prescription: existing?.prescription,
     };
     if (!exercise.name) return;
-    const basePlan = existing && exerciseCatalogChanged(existing, exercise)
-      ? replaceExercisesAcrossPlan(plan, [{ source: existing, replacement: exercise }])
-      : plan;
-    setPlan({
-      ...basePlan,
-      days: basePlan.days.map((day) => {
-        if (day.id !== exerciseEditor.dayId) return day;
-        const sections = day.sections.map((section) => {
-          if (section.id !== exerciseEditor.sectionId) return section;
-          return {
-            ...section,
-            generation: { ...section.generation, mode: "manual" as const },
-            exercises: existing
-              ? section.exercises.map((item) => (item.id === existing.id ? exercise : item))
-              : [...section.exercises, exercise],
-          };
-        });
-        return recalculateDay(day, sections);
-      }),
-    });
+    const sourceDay = plan.days.find((day) => day.id === exerciseEditor.dayId)!;
+    setPlan(editLinkedExercise(plan, sourceDay, exerciseEditor.sectionId, existing, exercise, editScope));
+    setNotice("Ejercicio guardado. Sesiones vinculadas actualizadas.");
     setExerciseEditor(null);
   }
 
   function removeExercise(dayId: string, sectionId: SectionId, exerciseId: string) {
-    setPlan({
-      ...plan,
-      days: plan.days.map((day) => {
-        if (day.id !== dayId) return day;
-        const sections = day.sections.map((section) =>
-          section.id === sectionId
-            ? { ...section, generation: { ...section.generation, mode: "manual" as const }, exercises: section.exercises.filter(({ id }) => id !== exerciseId) }
-            : section,
-        );
-        return recalculateDay(day, sections);
-      }),
-    });
+    const sourceDay = plan.days.find((day) => day.id === dayId)!;
+    const exercise = sourceDay.sections.find((section) => section.id === sectionId)?.exercises.find((item) => item.id === exerciseId);
+    if (!exercise) return;
+    setPlan(editLinkedExercise(plan, sourceDay, sectionId, exercise, undefined, view === "groups" ? "phase" : "day"));
+    setNotice("Ejercicio eliminado de las sesiones seleccionadas.");
     setDeletingExercise(null);
   }
 
@@ -227,17 +190,16 @@ export function FullPlanEditor({
     const query = normalizeSearch(catalogSearch);
     return !query || normalizeSearch(`${item.name} ${item.material.join(" ")}`).includes(query);
   });
-  const editedExerciseOccurrences = exerciseEditor?.exercise
-    ? allPlanExercises.filter((item) => sameCatalogExercise(item, exerciseEditor.exercise!)).length
-    : 0;
+  const linkedDays = editorDay ? linkedWorkoutDays(plan, editorDay, editScope) : [];
+  const editorProfile = editorDay ? phasePrescription(plan, editorDay.phase) : profile;
 
   return (
-    <div className="page-enter">
+    <div className="page-enter phase-plan-editor">
       <div className="page-title">
         <div>
           <div className="eyebrow">MODO EDICIÓN</div>
-          <h1>Editar rutina completa</h1>
-          <p>Ajusta los días y el objetivo de tu plan.</p>
+          <h1>Tu rutina, por fases</h1>
+          <p>Edita una sesión; sus cambios se repiten automáticamente. Cada fase conserva su volumen.</p>
         </div>
         <button className="text-button" onClick={onCancel}>
           <ArrowLeft size={16} /> Volver
@@ -267,21 +229,69 @@ export function FullPlanEditor({
         </div>
       </div>
 
+      <section className="phase-editor-overview panel">
+        <div className="phase-editor-heading"><div><span className="eyebrow">ESTRUCTURA DEL PLAN</span><h3>Una edición, todas tus sesiones</h3></div><span>{phases.length} fases · {plan.days.length} días</span></div>
+        <div className="phase-editor-tabs" role="group" aria-label="Fases del plan">
+          {phases.map((phase) => <button type="button" key={phase} aria-pressed={phase === selectedPhase} className={phase === selectedPhase ? "selected" : ""} onClick={() => { setActivePhase(phase); setDeletingExercise(null); setDeletingDay(null); }}>
+            <strong>{phase || "Sin fase"}</strong><small>{plan.days.filter((day) => day.phase === phase && !day.isRest).length} sesiones</small>
+          </button>)}
+        </div>
+        <form key={selectedPhase} className="phase-editor-prescription" onSubmit={(event) => {
+          event.preventDefault();
+          const fields = new FormData(event.currentTarget);
+          setPlan(applyPhasePrescription(plan, selectedPhase, { sets: Number(fields.get("phaseSets")), reps: String(fields.get("phaseReps")).trim() }));
+          setNotice("Series y repeticiones aplicadas a todos los ejercicios principales de esta fase.");
+        }}>
+          <div><strong>Volumen de esta fase</strong><p>Valores más frecuentes. Aplica cambios a toda la fase; nuevos ejercicios los usan automáticamente.</p></div>
+          <label className="field">Series<input name="phaseSets" type="number" min="1" max="30" required defaultValue={profile.sets} /></label>
+          <label className="field">Repeticiones<input name="phaseReps" maxLength={40} required pattern=".*\S.*" defaultValue={profile.reps} /></label>
+          <button className="secondary-button" type="submit">Aplicar a fase</button>
+        </form>
+        <details className="phase-editor-organize">
+          <summary>Organizar semanas en una fase</summary>
+          <form className="phase-editor-range" onSubmit={(event) => {
+            event.preventDefault();
+            const fields = new FormData(event.currentTarget);
+            const phase = String(fields.get("phaseName")).trim();
+            const first = Number(fields.get("firstWeek")), last = Number(fields.get("lastWeek"));
+            if (!phase || first > last || !plan.days.some(day => day.week >= first && day.week <= last)) {
+              setNotice("Indica un nombre y un rango de semanas válido.");
+              return;
+            }
+            setPlan(assignWorkoutPhase(plan, plan.days.filter(day => day.week >= first && day.week <= last).map(day => day.id), phase));
+            setActivePhase(phase);
+            setNotice("Semanas agrupadas. Se usa el volumen de la fase destino; puedes ajustarlo arriba.");
+          }}>
+            <label className="field">Nombre de fase<input name="phaseName" list="plan-phases" maxLength={90} required placeholder="Ej. Fase 2 · Desarrollo" /></label>
+            <label className="field">Desde semana<input name="firstWeek" type="number" min="1" max={Math.max(1, ...plan.days.map(day => day.week))} defaultValue={1} required /></label>
+            <label className="field">Hasta semana<input name="lastWeek" type="number" min="1" max={Math.max(1, ...plan.days.map(day => day.week))} defaultValue={Math.max(1, ...plan.days.map(day => day.week))} required /></label>
+            <button type="submit" className="secondary-button">Agrupar semanas</button>
+          </form>
+        </details>
+        <div className="phase-editor-view" role="group" aria-label="Vista del editor">
+          <button type="button" aria-pressed={view === "groups"} className={view === "groups" ? "selected" : ""} onClick={() => setView("groups")}>Sesiones vinculadas</button>
+          <button type="button" aria-pressed={view === "dates"} className={view === "dates" ? "selected" : ""} onClick={() => setView("dates")}>Días individuales</button>
+        </div>
+        <p className="phase-editor-hint">Añadir o editar: todos los días del mismo grupo muscular por defecto. Eliminar: sesiones de esta fase. Puedes elegir el alcance al editar.</p>
+        {notice && <p role="status" className="phase-editor-notice">{notice}</p>}
+      </section>
+
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
-        <h3 style={{ margin: 0 }}>Días del plan ({plan.days.length})</h3>
+        <h3 style={{ margin: 0 }}>{view === "groups" ? "Sesiones de la fase" : "Días de la fase"} ({visibleDays.length})</h3>
         <button className="secondary-button" onClick={addDay}>
           <Plus size={16} /> Añadir día
         </button>
       </div>
 
       <div className="editor-days-list" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        {plan.days.map((day) => (
+        {visibleDays.map((day) => (
           <div key={day.id} className="panel" style={{ padding: '1.5rem', borderLeft: day.isRest ? '4px solid #8e8e93' : '4px solid var(--green)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
               <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flex: '1 1 auto', minWidth: 0, flexWrap: 'wrap' }}>
-                <strong style={{ minWidth: '60px', marginTop: '10px' }}>Día {day.day}</strong>
+                <strong className="phase-session-label">{view === "groups" ? day.isRest ? "Descanso" : day.type : `Día ${day.day}`}<small>{view === "groups" ? `${phaseDays.filter(item => workoutGroup(item) === workoutGroup(day)).length} días vinculados` : `Semana ${day.week}`}</small></strong>
                 <div className="field" style={{ flex: '1 1 120px', margin: 0 }}>
                   <select 
+                    aria-label={`Tipo de sesión del día ${day.day}`}
                     value={day.isRest ? 'rest' : 'train'}
                     onChange={e => {
                       const isRest = e.target.value === 'rest';
@@ -295,6 +305,7 @@ export function FullPlanEditor({
                 {!day.isRest && (
                   <div className="field" style={{ flex: '2 1 180px', margin: 0 }}>
                     <input 
+                      aria-label={`Nombre de sesión del día ${day.day}`}
                       value={day.type}
                       onChange={e => updateDay(day.id, d => ({ ...d, type: e.target.value }))}
                       placeholder="Tipo (ej. Pecho y tríceps)"
@@ -302,7 +313,7 @@ export function FullPlanEditor({
                   </div>
                 )}
               </div>
-              {deletingDay === day.id ? (
+              {view === "dates" && (deletingDay === day.id ? (
                 <div style={{ display: 'flex', gap: '0.5rem', marginTop: '10px' }}>
                   <button className="text-button" onClick={() => setDeletingDay(null)}>Cancelar</button>
                   <button className="primary-button" style={{ backgroundColor: '#ff3b30' }} onClick={() => deleteDay(day.id)}>Borrar</button>
@@ -311,10 +322,18 @@ export function FullPlanEditor({
                 <button className="icon-button" style={{ color: '#ff3b30', marginTop: '10px' }} onClick={() => setDeletingDay(day.id)} aria-label="Eliminar día">
                   <Trash2 size={20} />
                 </button>
-              )}
+              ))}
             </div>
+            {view === "groups" && phaseDays.some(item => workoutGroup(item) === workoutGroup(day) &&
+              JSON.stringify(item.sections.map(section => section.exercises.map(exercise => [exercise.catalogId || exercise.name, exercise.sets, exercise.reps]))) !==
+              JSON.stringify(day.sections.map(section => section.exercises.map(exercise => [exercise.catalogId || exercise.name, exercise.sets, exercise.reps])))) &&
+              <p className="phase-editor-hint">Esta sesión tiene variantes por día. <button className="text-button" type="button" onClick={() => setView("dates")}>Ver días individuales</button></p>}
+            {view === "dates" && <label className="field phase-day-assignment">Fase<input key={`${day.id}:${day.phase}`} list="plan-phases" defaultValue={day.phase} onBlur={(event) => {
+              const phase = event.target.value.trim();
+              if (phase !== day.phase) setPlan(assignWorkoutPhase(plan, [day.id], phase));
+            }} placeholder="Ej. Fase 1" /></label>}
             {!day.isRest && (
-              <details className="plan-editor-day-details">
+              <details open={view === "groups"} className="plan-editor-day-details">
                 <summary>
                   Gestionar ejercicios ({day.sections.reduce((total, section) => total + section.exercises.length, 0)})
                 </summary>
@@ -419,7 +438,8 @@ export function FullPlanEditor({
         )}
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2rem', gap: '1rem', flexWrap: 'wrap' }}>
+      <datalist id="plan-phases">{phases.map(phase => <option key={phase} value={phase} />)}</datalist>
+      <div className="phase-editor-footer" style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2rem', gap: '1rem', flexWrap: 'wrap' }}>
         {deletingPlan ? (
           <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
             <span style={{ color: '#ff3b30', fontWeight: 'bold' }}>¿Seguro? Se perderá el progreso.</span>
@@ -448,14 +468,14 @@ export function FullPlanEditor({
           <form className="exercise-form" onSubmit={saveExercise}>
             <fieldset className="exercise-catalog-picker">
               <legend>Elige un ejercicio</legend>
-              {exerciseEditor.exercise ? (
-                <p>
-                  Al cambiarlo, se reemplazarán sus {editedExerciseOccurrences} apariciones en esta rutina.
-                  Series, repeticiones y notas conservarán sus valores por día.
-                </p>
-              ) : (
-                <p>Busca y toca una tarjeta. Podrás ajustar series y repeticiones debajo.</p>
-              )}
+              <label className="field">Aplicar cambios a
+                <select value={editScope} onChange={(event) => setEditScope(event.target.value as WorkoutEditScope)}>
+                  <option value="muscles">Todos los días del mismo grupo muscular · todas las fases</option>
+                  <option value="phase">Esta sesión en toda la fase</option>
+                  <option value="day">Solo este día</option>
+                </select>
+              </label>
+              <p className="phase-editor-impact">{linkedDays.length} días seleccionados. {exerciseEditor.exercise ? "Se actualizan las apariciones de este ejercicio." : "Se añade a cada día seleccionado."} Otras fases conservan sus series y repeticiones.</p>
               {exerciseEditor.exercise && (
                 <div className="exercise-picker-modes" role="group" aria-label="Modo de selección">
                   <button
@@ -542,7 +562,7 @@ export function FullPlanEditor({
                   type="number"
                   min="0"
                   step="1"
-                  defaultValue={exerciseEditor.exercise?.sets ?? ""}
+                  defaultValue={exerciseEditor.exercise?.sets ?? (exerciseEditor.sectionId === "main" ? editorProfile.sets : "")}
                   placeholder="Sin especificar"
                 />
               </label>
@@ -551,7 +571,7 @@ export function FullPlanEditor({
                 <input
                   name="reps"
                   maxLength={40}
-                  defaultValue={exerciseEditor.exercise?.reps || ""}
+                  defaultValue={exerciseEditor.exercise?.reps || (exerciseEditor.sectionId === "main" ? editorProfile.reps : "")}
                   placeholder="Ej. 10–12"
                 />
               </label>
