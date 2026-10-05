@@ -40,8 +40,8 @@ import type {
   WorkoutSection,
 } from "./types";
 import { categoryLabel, formatDuration } from "./lib/storage";
-import { findPersonalRecord } from "./lib/personal-record";
-import { latestExerciseSets, retainExerciseHistory } from './lib/exercise-history';
+import { findPersonalRecord, findPersonalRecordSets } from "./lib/personal-record";
+import { retainExerciseHistory } from './lib/exercise-history';
 import { exerciseCatalogChanged, replaceExercisesAcrossPlan } from "./lib/plan-exercise-replacements";
 import type { AppData } from "./lib/storage";
 import { fetchAdminCatalog, fetchAppData, fetchAuthStatus, logout, saveAppData } from "./services/api.service";
@@ -1404,7 +1404,7 @@ function App() {
         <ExercisePlayer
           exercise={playerExercise}
           performance={currentProgress.sets?.[playerExercise.id]}
-          priorPerformance={latestExerciseSets(data, playerExercise)}
+          priorPerformance={findPersonalRecordSets(data, playerExercise)}
           personalRecord={playerPersonalRecord}
           timersActive={started}
           onSavePerformance={(sets) => saveExercisePerformance(playerExercise, sets)}

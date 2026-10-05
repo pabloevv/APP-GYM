@@ -243,7 +243,7 @@ export function ExercisePlayer({
   const makePerformance = () =>
     Array.from({ length: exercise.sets ?? 1 }, (_, index) => {
       const existing = performance.find((item) => item.setNumber === index + 1);
-      const reference = priorPerformance.find((item) => item.setNumber === index + 1) || priorPerformance.at(-1);
+      const reference = priorPerformance.find((item) => item.setNumber === index + 1);
       return (
         existing || {
           setNumber: index + 1,
@@ -1223,9 +1223,12 @@ export function ExercisePlayer({
                       const isUnlocked = index === 0 || Boolean(setPerformance[index - 1]?.completedAt);
                       const isActiveSet = timersActive && activeSetIndex === index && restRemaining === null;
                       const isRestingThisSet = restRemaining !== null && lastCompletedIndex === index;
+                      const hasPersonalReference = priorPerformance.some(
+                        (record) => record.setNumber === set.setNumber,
+                      );
                       const isPersonalReference = Boolean(
                         !set.completedAt &&
-                        (personalRecord || setPerformance[index - 1]?.completedAt),
+                        (hasPersonalReference || setPerformance[index - 1]?.completedAt),
                       );
                       const timeDisplay = isActiveSet
                         ? formatSeconds(elapsedSetSeconds)
@@ -1329,7 +1332,7 @@ export function ExercisePlayer({
                           </div>
                           {isPersonalReference && (
                             <span className="ep-set-reference">
-                              {personalRecord ? "Referencia personal" : "Valores de serie anterior"} · Serie pendiente
+                              {hasPersonalReference ? "Récord personal de esta serie" : "Valores de serie anterior"} · Serie pendiente
                             </span>
                           )}
                           <div className="ep-set-meta-row">
