@@ -1,0 +1,1988 @@
+{
+  "sourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+  "importedAt": "2026-10-05",
+  "csvSha256": [
+    "de8b0390058db4f102368c9fbdfde144790b480ff4cb0507c0e060ef99805dee",
+    "6d07e6fc062b09750c4d95112be5a5cdb56a2346efcfd0c96b7a7d705812d4bd",
+    "6332e29da61e13f7bd950b759461af73303c76e8b0e64dc9df4e41d5347cf3d1"
+  ],
+  "foods": [
+    {
+      "id": "rice",
+      "name": "Arroz cocido",
+      "category": "carbohydrate",
+      "allergens": [],
+      "costLevel": 1,
+      "portionGrams": 158,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 168878,
+      "sourceDescription": "Rice, white, long-grain, regular, enriched, cooked",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/168878/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 158
+        }
+      ],
+      "nutrients": {
+        "folate": 97,
+        "fiber": 0.4,
+        "iron": 1.2,
+        "magnesium": 12,
+        "sodium": 1,
+        "saturatedFat": 0.077,
+        "b12": 0,
+        "protein": 2.69,
+        "calcium": 10,
+        "potassium": 35,
+        "zinc": 0.49,
+        "fat": 0.28,
+        "carbs": 28.17,
+        "kcal": 130,
+        "vitaminD": 0,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "beans",
+      "name": "Frijoles negros cocidos",
+      "category": "legumes",
+      "allergens": [],
+      "costLevel": 1,
+      "portionGrams": 172,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 173735,
+      "sourceDescription": "Beans, black, mature seeds, cooked, boiled, without salt",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/173735/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 172
+        }
+      ],
+      "nutrients": {
+        "folate": 149,
+        "vitaminD": 0,
+        "calcium": 27,
+        "potassium": 355,
+        "zinc": 1.12,
+        "fat": 0.54,
+        "carbs": 23.71,
+        "kcal": 132,
+        "protein": 8.86,
+        "fiber": 8.7,
+        "iron": 2.1,
+        "magnesium": 70,
+        "sodium": 1,
+        "saturatedFat": 0.139,
+        "b12": 0,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "red-beans",
+      "name": "Frijoles rojos cocidos",
+      "category": "legumes",
+      "allergens": [],
+      "costLevel": 1,
+      "portionGrams": 177,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 175194,
+      "sourceDescription": "Beans, kidney, red, mature seeds, cooked, boiled, without salt",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/175194/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 177
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 11
+        }
+      ],
+      "nutrients": {
+        "carbs": 22.8,
+        "kcal": 127,
+        "folate": 130,
+        "vitaminD": 0,
+        "fat": 0.5,
+        "calcium": 28,
+        "potassium": 403,
+        "zinc": 1.07,
+        "protein": 8.67,
+        "fiber": 7.4,
+        "iron": 2.94,
+        "magnesium": 45,
+        "sodium": 2,
+        "saturatedFat": 0.072,
+        "b12": 0,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "egg",
+      "name": "Huevo cocido",
+      "category": "protein",
+      "allergens": [
+        "egg"
+      ],
+      "costLevel": 1,
+      "portionGrams": 50,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 173424,
+      "sourceDescription": "Egg, whole, cooked, hard-boiled",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/173424/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 136
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 8.5
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 50
+        }
+      ],
+      "nutrients": {
+        "fiber": 0,
+        "kcal": 155,
+        "folate": 44,
+        "vitaminD": 2.2,
+        "protein": 12.58,
+        "iron": 1.19,
+        "magnesium": 10,
+        "sodium": 124,
+        "b12": 1.11,
+        "saturatedFat": 3.267,
+        "calcium": 50,
+        "potassium": 126,
+        "zinc": 1.05,
+        "fat": 10.61,
+        "carbs": 1.12,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "chicken",
+      "name": "Pollo cocido sin piel",
+      "category": "protein",
+      "allergens": [],
+      "costLevel": 2,
+      "portionGrams": 85,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 171477,
+      "sourceDescription": "Chicken, broilers or fryers, breast, meat only, cooked, roasted",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/171477/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 140
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 52
+        },
+        {
+          "description": "",
+          "amount": 0.5,
+          "grams": 86
+        }
+      ],
+      "nutrients": {
+        "folate": 4,
+        "vitaminD": 0.1,
+        "fat": 3.57,
+        "carbs": 0,
+        "kcal": 165,
+        "calcium": 15,
+        "potassium": 256,
+        "zinc": 1,
+        "protein": 31.02,
+        "fiber": 0,
+        "iron": 1.04,
+        "magnesium": 29,
+        "sodium": 74,
+        "saturatedFat": 1.01,
+        "b12": 0.34,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "beef",
+      "name": "Carne molida magra cocida",
+      "category": "protein",
+      "allergens": [],
+      "costLevel": 3,
+      "portionGrams": 85,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 171791,
+      "sourceDescription": "Beef, ground, 95% lean meat / 5% fat, patty, cooked, broiled",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/171791/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 3,
+          "grams": 85
+        }
+      ],
+      "nutrients": {
+        "carbs": 0,
+        "zinc": 6.43,
+        "fiber": 0,
+        "iron": 2.83,
+        "magnesium": 22,
+        "sodium": 65,
+        "protein": 26.29,
+        "b12": 2.47,
+        "folate": 7,
+        "fat": 6.8,
+        "potassium": 347,
+        "kcal": 174,
+        "calcium": 7,
+        "vitaminD": 0,
+        "saturatedFat": 2.976,
+        "omega3": 0.042,
+        "iodine": null
+      }
+    },
+    {
+      "id": "tuna",
+      "name": "Atún en agua escurrido",
+      "category": "protein",
+      "allergens": [
+        "fish"
+      ],
+      "costLevel": 2,
+      "portionGrams": 85,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 173709,
+      "sourceDescription": "Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/173709/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 28.35
+        },
+        {
+          "description": "",
+          "amount": 3,
+          "grams": 85
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 165
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 154
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 315
+        }
+      ],
+      "nutrients": {
+        "folate": 4,
+        "calcium": 17,
+        "potassium": 179,
+        "zinc": 0.69,
+        "fat": 0.96,
+        "kcal": 86,
+        "vitaminD": 1.2,
+        "b12": 2.55,
+        "saturatedFat": 0.211,
+        "protein": 19.44,
+        "iron": 1.63,
+        "magnesium": 23,
+        "sodium": 247,
+        "fiber": 0,
+        "carbs": 0,
+        "omega3": 0.226,
+        "iodine": null
+      }
+    },
+    {
+      "id": "fish",
+      "name": "Tilapia cocida",
+      "category": "protein",
+      "allergens": [
+        "fish"
+      ],
+      "costLevel": 3,
+      "portionGrams": 85,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 175177,
+      "sourceDescription": "Fish, tilapia, cooked, dry heat",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/175177/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 87
+        }
+      ],
+      "nutrients": {
+        "saturatedFat": 0.94,
+        "protein": 26.15,
+        "fiber": 0,
+        "iron": 0.69,
+        "magnesium": 34,
+        "sodium": 56,
+        "b12": 1.86,
+        "folate": 6,
+        "fat": 2.65,
+        "carbs": 0,
+        "kcal": 128,
+        "calcium": 14,
+        "potassium": 380,
+        "zinc": 0.41,
+        "vitaminD": 3.7,
+        "omega3": 0.18,
+        "iodine": null
+      }
+    },
+    {
+      "id": "milk",
+      "name": "Leche 2%",
+      "category": "dairy",
+      "allergens": [
+        "milk"
+      ],
+      "costLevel": 1,
+      "portionGrams": 244,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 171267,
+      "sourceDescription": "Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/171267/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 244
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 30.5
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 976
+        }
+      ],
+      "nutrients": {
+        "protein": 3.3,
+        "fiber": 0,
+        "vitaminD": 1.2,
+        "saturatedFat": 1.257,
+        "carbs": 4.8,
+        "kcal": 50,
+        "folate": 5,
+        "calcium": 120,
+        "potassium": 140,
+        "zinc": 0.48,
+        "fat": 1.98,
+        "iron": 0.02,
+        "magnesium": 11,
+        "sodium": 47,
+        "b12": 0.53,
+        "omega3": 0.008,
+        "iodine": null
+      }
+    },
+    {
+      "id": "yogurt",
+      "name": "Yogur natural bajo en grasa",
+      "category": "dairy",
+      "allergens": [
+        "milk"
+      ],
+      "costLevel": 2,
+      "portionGrams": 245,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 170886,
+      "sourceDescription": "Yogurt, plain, low fat",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/170886/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 170
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 227
+        },
+        {
+          "description": "",
+          "amount": 0.5,
+          "grams": 113
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 245
+        }
+      ],
+      "nutrients": {
+        "vitaminD": 0,
+        "kcal": 63,
+        "folate": 11,
+        "calcium": 183,
+        "potassium": 234,
+        "zinc": 0.89,
+        "fat": 1.55,
+        "carbs": 7.04,
+        "protein": 5.25,
+        "fiber": 0,
+        "iron": 0.08,
+        "magnesium": 17,
+        "sodium": 70,
+        "saturatedFat": 1,
+        "b12": 0.56,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "cheese",
+      "name": "Queso cheddar",
+      "category": "dairy",
+      "allergens": [
+        "milk"
+      ],
+      "costLevel": 2,
+      "portionGrams": 28,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 173414,
+      "sourceDescription": "Cheese, cheddar (Includes foods for USDA's Food Distribution Program)",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/173414/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 132
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 244
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 113
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 28.35
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 17
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 28
+        }
+      ],
+      "nutrients": {
+        "calcium": 710,
+        "potassium": 76,
+        "zinc": 3.64,
+        "carbs": 3.37,
+        "kcal": 403,
+        "protein": 22.87,
+        "folate": 27,
+        "fat": 33.31,
+        "saturatedFat": 18.867,
+        "b12": 1.1,
+        "sodium": 653,
+        "iron": 0.14,
+        "magnesium": 27,
+        "fiber": 0,
+        "vitaminD": 0.6,
+        "omega3": 0.119,
+        "iodine": null
+      }
+    },
+    {
+      "id": "bread",
+      "name": "Pan integral",
+      "category": "carbohydrate",
+      "allergens": [
+        "wheat",
+        "gluten"
+      ],
+      "costLevel": 1,
+      "portionGrams": 32,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 172688,
+      "sourceDescription": "Bread, whole-wheat, commercially prepared",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/172688/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 32
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 28.35
+        }
+      ],
+      "nutrients": {
+        "folate": 42,
+        "fat": 3.5,
+        "carbs": 42.71,
+        "kcal": 252,
+        "calcium": 161,
+        "potassium": 254,
+        "zinc": 1.77,
+        "protein": 12.45,
+        "fiber": 6,
+        "iron": 2.47,
+        "magnesium": 75,
+        "sodium": 455,
+        "saturatedFat": 0.722,
+        "vitaminD": 0,
+        "b12": 0,
+        "omega3": 0.137,
+        "iodine": null
+      }
+    },
+    {
+      "id": "tortilla",
+      "name": "Tortilla de maíz",
+      "category": "carbohydrate",
+      "allergens": [],
+      "costLevel": 1,
+      "portionGrams": 24,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 175036,
+      "sourceDescription": "Tortillas, ready-to-bake or -fry, corn",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/175036/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 28.35
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 19
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 24
+        }
+      ],
+      "nutrients": {
+        "saturatedFat": 0.453,
+        "protein": 5.7,
+        "fiber": 6.3,
+        "iron": 1.23,
+        "magnesium": 72,
+        "sodium": 45,
+        "calcium": 81,
+        "potassium": 186,
+        "zinc": 1.31,
+        "fat": 2.85,
+        "carbs": 44.64,
+        "kcal": 218,
+        "folate": 5,
+        "b12": 0,
+        "vitaminD": 0,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "oats",
+      "name": "Avena seca",
+      "category": "carbohydrate",
+      "allergens": [
+        "gluten"
+      ],
+      "costLevel": 1,
+      "portionGrams": 40,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 173904,
+      "sourceDescription": "Cereals, oats, regular and quick, not fortified, dry",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/173904/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 81
+        },
+        {
+          "description": "",
+          "amount": 0.33,
+          "grams": 27
+        }
+      ],
+      "nutrients": {
+        "saturatedFat": 1.11,
+        "fiber": 10.1,
+        "iron": 4.25,
+        "magnesium": 138,
+        "potassium": 362,
+        "zinc": 3.64,
+        "fat": 6.52,
+        "carbs": 67.7,
+        "kcal": 379,
+        "calcium": 52,
+        "sodium": 6,
+        "protein": 13.15,
+        "vitaminD": 0,
+        "b12": 0,
+        "folate": 32,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "potato",
+      "name": "Papa cocida",
+      "category": "carbohydrate",
+      "allergens": [],
+      "costLevel": 1,
+      "portionGrams": 150,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 170440,
+      "sourceDescription": "Potatoes, boiled, cooked without skin, flesh, without salt",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/170440/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 0.5,
+          "grams": 78
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 300
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 167
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 125
+        }
+      ],
+      "nutrients": {
+        "carbs": 20.01,
+        "saturatedFat": 0.026,
+        "folate": 9,
+        "kcal": 86,
+        "b12": 0,
+        "fat": 0.1,
+        "calcium": 8,
+        "potassium": 328,
+        "zinc": 0.27,
+        "protein": 1.71,
+        "fiber": 1.8,
+        "iron": 0.31,
+        "magnesium": 20,
+        "sodium": 5,
+        "vitaminD": 0,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "sweet-potato",
+      "name": "Camote cocido",
+      "category": "carbohydrate",
+      "allergens": [],
+      "costLevel": 1,
+      "portionGrams": 150,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 168484,
+      "sourceDescription": "Sweet potato, cooked, boiled, without skin",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/168484/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 328
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 151
+        }
+      ],
+      "nutrients": {
+        "carbs": 17.72,
+        "kcal": 76,
+        "folate": 6,
+        "saturatedFat": 0.031,
+        "zinc": 0.2,
+        "calcium": 27,
+        "potassium": 230,
+        "iron": 0.72,
+        "magnesium": 18,
+        "sodium": 27,
+        "b12": 0,
+        "protein": 1.37,
+        "fiber": 2.5,
+        "fat": 0.14,
+        "vitaminD": 0,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "pasta",
+      "name": "Pasta cocida",
+      "category": "carbohydrate",
+      "allergens": [
+        "wheat",
+        "gluten"
+      ],
+      "costLevel": 1,
+      "portionGrams": 140,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 169737,
+      "sourceDescription": "Pasta, cooked, enriched, without added salt",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/169737/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 124
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 151
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 120
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 132
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 107
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 107
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 107
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 105
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 116
+        }
+      ],
+      "nutrients": {
+        "fat": 0.93,
+        "protein": 5.8,
+        "calcium": 7,
+        "potassium": 44,
+        "zinc": 0.51,
+        "folate": 119,
+        "iron": 1.28,
+        "magnesium": 18,
+        "carbs": 30.86,
+        "kcal": 158,
+        "saturatedFat": 0.176,
+        "b12": 0,
+        "fiber": 1.8,
+        "sodium": 1,
+        "vitaminD": 0,
+        "omega3": 0.024,
+        "iodine": null
+      }
+    },
+    {
+      "id": "lentils",
+      "name": "Lentejas cocidas",
+      "category": "legumes",
+      "allergens": [],
+      "costLevel": 1,
+      "portionGrams": 198,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 172421,
+      "sourceDescription": "Lentils, mature seeds, cooked, boiled, without salt",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/172421/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 198
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 12.3
+        }
+      ],
+      "nutrients": {
+        "folate": 181,
+        "carbs": 20.13,
+        "kcal": 116,
+        "vitaminD": 0,
+        "protein": 9.02,
+        "fiber": 7.9,
+        "iron": 3.33,
+        "magnesium": 36,
+        "sodium": 2,
+        "b12": 0,
+        "saturatedFat": 0.053,
+        "fat": 0.38,
+        "calcium": 19,
+        "potassium": 369,
+        "zinc": 1.27,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "chickpeas",
+      "name": "Garbanzos cocidos",
+      "category": "legumes",
+      "allergens": [],
+      "costLevel": 1,
+      "portionGrams": 164,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 173757,
+      "sourceDescription": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/173757/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 164
+        }
+      ],
+      "nutrients": {
+        "fiber": 7.6,
+        "folate": 172,
+        "carbs": 27.42,
+        "kcal": 164,
+        "vitaminD": 0,
+        "fat": 2.59,
+        "calcium": 49,
+        "potassium": 291,
+        "zinc": 1.53,
+        "iron": 2.89,
+        "magnesium": 48,
+        "sodium": 7,
+        "protein": 8.86,
+        "b12": 0,
+        "saturatedFat": 0.269,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "tofu",
+      "name": "Tofu firme con calcio",
+      "category": "protein",
+      "allergens": [
+        "soy"
+      ],
+      "costLevel": 2,
+      "portionGrams": 100,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 172475,
+      "sourceDescription": "Tofu, raw, firm, prepared with calcium sulfate",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/172475/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 0.5,
+          "grams": 126
+        },
+        {
+          "description": "",
+          "amount": 0.25,
+          "grams": 81
+        }
+      ],
+      "nutrients": {
+        "iron": 2.66,
+        "fiber": 2.3,
+        "carbs": 2.78,
+        "kcal": 144,
+        "protein": 17.27,
+        "folate": 29,
+        "vitaminD": 0,
+        "magnesium": 58,
+        "b12": 0,
+        "saturatedFat": 1.261,
+        "sodium": 14,
+        "calcium": 683,
+        "fat": 8.72,
+        "potassium": 237,
+        "zinc": 1.57,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "soy-milk",
+      "name": "Bebida de soya fortificada sin azúcar",
+      "category": "dairy",
+      "allergens": [
+        "soy"
+      ],
+      "costLevel": 2,
+      "portionGrams": 243,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 175215,
+      "sourceDescription": "Soymilk (all flavors), unsweetened, with added calcium, vitamins A and D",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/175215/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 243
+        }
+      ],
+      "nutrients": {
+        "vitaminD": 1.2,
+        "magnesium": 16,
+        "calcium": 124,
+        "potassium": 120,
+        "fat": 1.61,
+        "carbs": 1.74,
+        "kcal": 33,
+        "b12": 1.11,
+        "saturatedFat": 0.206,
+        "sodium": 37,
+        "fiber": 0.5,
+        "iron": 0.46,
+        "protein": 2.86,
+        "omega3": null,
+        "zinc": null,
+        "iodine": null,
+        "folate": null
+      }
+    },
+    {
+      "id": "banana",
+      "name": "Banano",
+      "category": "fruit",
+      "allergens": [],
+      "costLevel": 1,
+      "portionGrams": 118,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 173944,
+      "sourceDescription": "Bananas, raw",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/173944/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 225
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 150
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 81
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 101
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 118
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 136
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 152
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 126
+        }
+      ],
+      "nutrients": {
+        "saturatedFat": 0.112,
+        "carbs": 22.84,
+        "kcal": 89,
+        "folate": 20,
+        "b12": 0,
+        "vitaminD": 0,
+        "fiber": 2.6,
+        "iron": 0.26,
+        "magnesium": 27,
+        "sodium": 1,
+        "protein": 1.09,
+        "calcium": 5,
+        "potassium": 358,
+        "zinc": 0.15,
+        "fat": 0.33,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "papaya",
+      "name": "Papaya",
+      "category": "fruit",
+      "allergens": [],
+      "costLevel": 1,
+      "portionGrams": 145,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 169926,
+      "sourceDescription": "Papayas, raw",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/169926/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 145
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 230
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 157
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 781
+        }
+      ],
+      "nutrients": {
+        "protein": 0.47,
+        "fiber": 1.7,
+        "iron": 0.25,
+        "magnesium": 21,
+        "sodium": 8,
+        "fat": 0.26,
+        "calcium": 20,
+        "potassium": 182,
+        "zinc": 0.08,
+        "b12": 0,
+        "saturatedFat": 0.081,
+        "folate": 37,
+        "carbs": 10.82,
+        "kcal": 43,
+        "vitaminD": 0,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "pineapple",
+      "name": "Piña",
+      "category": "fruit",
+      "allergens": [],
+      "costLevel": 1,
+      "portionGrams": 165,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 169124,
+      "sourceDescription": "Pineapple, raw, all varieties",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/169124/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 165
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 905
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 166
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 84
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 56
+        }
+      ],
+      "nutrients": {
+        "protein": 0.54,
+        "iron": 0.29,
+        "magnesium": 12,
+        "sodium": 1,
+        "calcium": 13,
+        "potassium": 109,
+        "zinc": 0.12,
+        "fat": 0.12,
+        "fiber": 1.4,
+        "saturatedFat": 0.009,
+        "carbs": 13.12,
+        "kcal": 50,
+        "folate": 18,
+        "b12": 0,
+        "vitaminD": 0,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "mango",
+      "name": "Mango",
+      "category": "fruit",
+      "allergens": [],
+      "costLevel": 1,
+      "portionGrams": 165,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 169910,
+      "sourceDescription": "Mangos, raw",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/169910/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 165
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 336
+        }
+      ],
+      "nutrients": {
+        "fat": 0.38,
+        "calcium": 11,
+        "potassium": 168,
+        "zinc": 0.09,
+        "protein": 0.82,
+        "fiber": 1.6,
+        "iron": 0.16,
+        "magnesium": 10,
+        "sodium": 1,
+        "b12": 0,
+        "folate": 43,
+        "carbs": 14.98,
+        "kcal": 60,
+        "saturatedFat": 0.092,
+        "vitaminD": 0,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "avocado",
+      "name": "Aguacate",
+      "category": "fat",
+      "allergens": [],
+      "costLevel": 2,
+      "portionGrams": 50,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 171705,
+      "sourceDescription": "Avocados, raw, all commercial varieties",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/171705/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 150
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 230
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 146
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 201
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 50
+        }
+      ],
+      "nutrients": {
+        "protein": 2,
+        "fiber": 6.7,
+        "iron": 0.55,
+        "magnesium": 29,
+        "sodium": 7,
+        "fat": 14.66,
+        "calcium": 12,
+        "potassium": 485,
+        "zinc": 0.64,
+        "b12": 0,
+        "saturatedFat": 2.126,
+        "carbs": 8.53,
+        "kcal": 160,
+        "folate": 81,
+        "vitaminD": 0,
+        "omega3": 0.111,
+        "iodine": null
+      }
+    },
+    {
+      "id": "olive-oil",
+      "name": "Aceite de oliva",
+      "category": "fat",
+      "allergens": [],
+      "costLevel": 2,
+      "portionGrams": 13.5,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 171413,
+      "sourceDescription": "Oil, olive, salad or cooking",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/171413/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 13.5
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 216
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 4.5
+        }
+      ],
+      "nutrients": {
+        "fat": 100,
+        "carbs": 0,
+        "kcal": 884,
+        "calcium": 1,
+        "potassium": 1,
+        "zinc": 0,
+        "iron": 0.56,
+        "magnesium": 0,
+        "sodium": 2,
+        "protein": 0,
+        "saturatedFat": 13.808,
+        "folate": 0,
+        "fiber": 0,
+        "b12": 0,
+        "vitaminD": 0,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "canola-oil",
+      "name": "Aceite de canola",
+      "category": "fat",
+      "allergens": [],
+      "costLevel": 1,
+      "portionGrams": 13.5,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 172336,
+      "sourceDescription": "Oil, canola",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/172336/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 14
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 218
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 4.5
+        }
+      ],
+      "nutrients": {
+        "fat": 100,
+        "b12": 0,
+        "saturatedFat": 7.365,
+        "protein": 0,
+        "carbs": 0,
+        "calcium": 0,
+        "potassium": 0,
+        "zinc": 0,
+        "kcal": 884,
+        "fiber": 0,
+        "iron": 0,
+        "magnesium": 0,
+        "sodium": 0,
+        "folate": 0,
+        "vitaminD": 0,
+        "omega3": 9.137,
+        "iodine": null
+      }
+    },
+    {
+      "id": "peanuts",
+      "name": "Maní tostado sin sal",
+      "category": "fat",
+      "allergens": [
+        "peanut"
+      ],
+      "costLevel": 1,
+      "portionGrams": 28,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 173806,
+      "sourceDescription": "Peanuts, all types, dry-roasted, without salt",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/173806/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 146
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 28.35
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 1
+        }
+      ],
+      "nutrients": {
+        "fiber": 8.4,
+        "saturatedFat": 7.723,
+        "protein": 24.35,
+        "iron": 1.58,
+        "magnesium": 178,
+        "b12": 0,
+        "carbs": 21.26,
+        "kcal": 587,
+        "calcium": 58,
+        "potassium": 634,
+        "zinc": 2.77,
+        "folate": 97,
+        "vitaminD": 0,
+        "sodium": 6,
+        "fat": 49.66,
+        "omega3": 0.025,
+        "iodine": null
+      }
+    },
+    {
+      "id": "tomato",
+      "name": "Tomate",
+      "category": "vegetable",
+      "allergens": [],
+      "costLevel": 1,
+      "portionGrams": 123,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 170457,
+      "sourceDescription": "Tomatoes, red, ripe, raw, year round average",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/170457/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 149
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 180
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 62
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 17
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 182
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 123
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 20
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 62
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 91
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 27
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 31
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 15
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 148
+        }
+      ],
+      "nutrients": {
+        "b12": 0,
+        "folate": 15,
+        "carbs": 3.89,
+        "kcal": 18,
+        "saturatedFat": 0.028,
+        "calcium": 10,
+        "potassium": 237,
+        "zinc": 0.17,
+        "fat": 0.2,
+        "fiber": 1.2,
+        "iron": 0.27,
+        "magnesium": 11,
+        "sodium": 5,
+        "protein": 0.88,
+        "vitaminD": 0,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "carrot",
+      "name": "Zanahoria",
+      "category": "vegetable",
+      "allergens": [],
+      "costLevel": 1,
+      "portionGrams": 61,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 170393,
+      "sourceDescription": "Carrots, raw",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/170393/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 128
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 110
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 122
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 72
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 61
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 50
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 3
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 7
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 4
+        }
+      ],
+      "nutrients": {
+        "saturatedFat": 0.032,
+        "iron": 0.3,
+        "magnesium": 12,
+        "sodium": 69,
+        "protein": 0.93,
+        "fat": 0.24,
+        "calcium": 33,
+        "potassium": 320,
+        "zinc": 0.24,
+        "b12": 0,
+        "carbs": 9.58,
+        "kcal": 41,
+        "folate": 19,
+        "fiber": 2.8,
+        "vitaminD": 0,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "broccoli",
+      "name": "Brócoli",
+      "category": "vegetable",
+      "allergens": [],
+      "costLevel": 1,
+      "portionGrams": 91,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 170379,
+      "sourceDescription": "Broccoli, raw",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/170379/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 91
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 608
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 31
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 151
+        },
+        {
+          "description": "",
+          "amount": 0.5,
+          "grams": 44
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 148
+        }
+      ],
+      "nutrients": {
+        "saturatedFat": 0.114,
+        "carbs": 6.64,
+        "kcal": 34,
+        "fat": 0.37,
+        "calcium": 47,
+        "potassium": 316,
+        "zinc": 0.41,
+        "protein": 2.82,
+        "fiber": 2.6,
+        "iron": 0.73,
+        "magnesium": 21,
+        "sodium": 33,
+        "b12": 0,
+        "folate": 63,
+        "vitaminD": 0,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "spinach",
+      "name": "Espinaca",
+      "category": "vegetable",
+      "allergens": [],
+      "costLevel": 1,
+      "portionGrams": 30,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 168462,
+      "sourceDescription": "Spinach, raw",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/168462/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 30
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 340
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 10
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 284
+        }
+      ],
+      "nutrients": {
+        "calcium": 99,
+        "potassium": 558,
+        "zinc": 0.53,
+        "protein": 2.86,
+        "iron": 2.71,
+        "magnesium": 79,
+        "sodium": 79,
+        "b12": 0,
+        "fiber": 2.2,
+        "folate": 194,
+        "fat": 0.39,
+        "carbs": 3.63,
+        "kcal": 23,
+        "saturatedFat": 0.063,
+        "vitaminD": 0,
+        "omega3": null,
+        "iodine": null
+      }
+    },
+    {
+      "id": "chocolate",
+      "name": "Chocolate oscuro 70–85%",
+      "category": "snack",
+      "allergens": [],
+      "costLevel": 2,
+      "portionGrams": 28,
+      "source": "USDA FoodData Central / SR Legacy",
+      "databaseId": 170273,
+      "sourceDescription": "Chocolate, dark, 70-85% cacao solids",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/170273/nutrients",
+      "servingReference": "100 g edible portion; cooked/drained status as described",
+      "dataVersion": "SR Legacy 2018-04",
+      "publicationDate": "2019-04-01",
+      "lastVerificationDate": "2026-10-05",
+      "confidence": "high",
+      "confidenceNotes": "Official composition data; recipe, brand, fortification and cooking differences remain approximate.",
+      "householdMeasures": [
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 28.35
+        },
+        {
+          "description": "",
+          "amount": 1,
+          "grams": 101
+        }
+      ],
+      "nutrients": {
+        "fat": 42.63,
+        "carbs": 45.9,
+        "kcal": 598,
+        "calcium": 73,
+        "potassium": 715,
+        "zinc": 3.31,
+        "protein": 7.79,
+        "saturatedFat": 24.489,
+        "b12": 0.28,
+        "fiber": 10.9,
+        "iron": 11.9,
+        "magnesium": 228,
+        "sodium": 20,
+        "omega3": 0.034,
+        "iodine": null,
+        "vitaminD": null,
+        "folate": null
+      }
+    }
+  ]
+}

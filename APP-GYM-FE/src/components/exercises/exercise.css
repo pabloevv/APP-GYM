@@ -192,8 +192,27 @@
   background: #333a31;
 }
 .ep-close {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+}
+.ep-preview-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  padding: 16px 22px;
+  border-top: 1px solid #30352f;
+  background: #171a1b;
+}
+.ep-preview-footer p { margin: 0 0 12px; color: #b8c0ba; font-size: 13px; line-height: 1.5; }
+.ep-preview-footer > div { display: flex; flex-wrap: wrap; gap: 10px; }
+.ep-preview-footer button { min-height: 44px; justify-content: center; }
+.ep-video-recovery { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.ep-video-recovery button,
+.ep-video-recovery a { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.ep-video-recovery a { color: #bbf57a; }
+@media (max-width: 760px) {
+  .ep-preview-footer { padding: 14px; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+  .ep-preview-footer > div { display: grid; }
 }
 .ep-between-progress {
   display: flex;
@@ -857,7 +876,7 @@
     min-height: 38px;
     padding: 4px 6px;
   }
-  .ep-video-controls button { width: 27px; height: 27px; }
+  .ep-video-controls button { width: 44px; height: 44px; }
   .ep-video-controls span { min-width: 56px; font-size: 9px; }
 }
 @media (max-width: 400px) {

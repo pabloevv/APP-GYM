@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   AlertCircle,
   ArrowLeft,
@@ -15,6 +15,7 @@ import {
   Play,
   Plus,
   Repeat2,
+  RotateCcw,
   Trash2,
   Video,
   Volume2,
@@ -52,6 +53,8 @@ interface ExercisePlayerProps {
   allPlanExercises?: Exercise[];
   onUpdateExercises?: (exercises: Exercise[]) => void;
   onUpdateSections?: (sections: WorkoutSection[]) => void;
+  previewMode?: boolean;
+  footer?: ReactNode;
 }
 
 type VideoSource = { type: "file" | "youtube"; src: string };
@@ -148,6 +151,8 @@ export function ExercisePlayer({
   allPlanExercises,
   onUpdateExercises,
   onUpdateSections,
+  previewMode = false,
+  footer,
 }: ExercisePlayerProps) {
   const headingId = useId();
   const labelOptionsId = useId();
@@ -180,7 +185,7 @@ export function ExercisePlayer({
   const [videoControlsVisible, setVideoControlsVisible] = useState(true);
   const [persistenceError, setPersistenceError] = useState("");
   const [notice, setNotice] = useState("");
-  const [activeTab, setActiveTab] = useState<"registro" | "tecnica" | "historial">("registro");
+  const [activeTab, setActiveTab] = useState<"registro" | "tecnica" | "historial">(previewMode ? "tecnica" : "registro");
   const [lastCompletedIndex, setLastCompletedIndex] = useState<number | null>(null);
   const [reorderOpen, setReorderOpen] = useState(false);
 
@@ -273,6 +278,13 @@ export function ExercisePlayer({
 
   const selected = videos.find((video) => video.id === selectedId) ?? videos[0];
   const source = selected ? resolveVideoUrl(selected.url) : null;
+  const externalVideoUrl = (() => {
+    if (!selected) return null;
+    try {
+      const url = new URL(selected.url);
+      return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password ? url.href : null;
+    } catch { return null; }
+  })();
   const videoPresentation = getVideoPresentation(
     videos,
     selected,
@@ -281,6 +293,16 @@ export function ExercisePlayer({
   const currentFormatVideos = selected
     ? videos.filter(({ orientation }) => orientation === selected.orientation)
     : [];
+
+  useEffect(() => {
+    if (!previewMode || source?.type !== "file") return;
+    const timeout = window.setTimeout(() => {
+      if (videoRef.current && videoRef.current.readyState < 2) {
+        setPlaybackError("El vídeo está tardando en cargar. Reintenta o ábrelo en otra pestaña.");
+      }
+    }, 15000);
+    return () => window.clearTimeout(timeout);
+  }, [previewMode, source?.type, source?.src]);
 
   useEffect(() => {
     closeCallback.current = onClose;
@@ -859,6 +881,7 @@ export function ExercisePlayer({
                         setVideoCurrentTime(event.currentTarget.currentTime || 0);
                         restorePlayback();
                       }}
+                      onLoadedData={() => setPlaybackError("")}
                       onPlay={() => {
                         setVideoPlaying(true);
                         showVideoControls();
@@ -870,7 +893,9 @@ export function ExercisePlayer({
                       onTimeUpdate={(event) => setVideoCurrentTime(event.currentTarget.currentTime)}
                       onError={() =>
                         setPlaybackError(
-                          "No se pudo cargar el vídeo. Comprueba que el enlace es público y apunta al archivo de vídeo. Puedes editarlo abajo.",
+                          editable
+                            ? "No se pudo cargar el vídeo. Comprueba que el enlace es público y apunta al archivo de vídeo. Puedes editarlo abajo."
+                            : "No se pudo cargar el vídeo. Reintenta o ábrelo en otra pestaña.",
                         )
                       }
                     />
@@ -999,6 +1024,14 @@ export function ExercisePlayer({
                 {playbackError}
               </p>
             )}
+            {(previewMode || playbackError) && externalVideoUrl && <div className="ep-video-recovery">
+              {playbackError && source?.type === "file" && <button type="button" className="ep-secondary" onClick={() => {
+                setPlaybackError("");
+                setVideoPlaying(false);
+                videoRef.current?.load();
+              }}><RotateCcw size={16} /> Reintentar vídeo</button>}
+              <a href={externalVideoUrl} target="_blank" rel="noreferrer"><ArrowUpRight size={16} /> Abrir vídeo</a>
+            </div>}
             {editable && selected && (
               <div className="ep-angle-area">
                 <span className="ep-eyebrow">GESTIONAR VÍDEO</span>
@@ -1148,7 +1181,7 @@ export function ExercisePlayer({
                 className={`ep-tab ${activeTab === "registro" ? "active" : ""}`}
                 onClick={() => setActiveTab("registro")}
               >
-                Registro
+                {previewMode ? "Plan" : "Registro"}
               </button>
               <button
                 type="button"
@@ -1159,7 +1192,7 @@ export function ExercisePlayer({
               >
                 Técnica
               </button>
-              <button
+              {!previewMode && <button
                 type="button"
                 role="tab"
                 aria-selected={activeTab === "historial"}
@@ -1167,7 +1200,7 @@ export function ExercisePlayer({
                 onClick={() => setActiveTab("historial")}
               >
                 Historial
-              </button>
+              </button>}
             </div>
 
             {activeTab === "registro" && (
@@ -1551,6 +1584,7 @@ export function ExercisePlayer({
             )}
           </aside>
         </div>
+        {footer && <footer className="ep-preview-footer">{footer}</footer>}
       </section>
 
       {reorderOpen && (

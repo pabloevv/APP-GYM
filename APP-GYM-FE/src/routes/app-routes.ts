@@ -1,4 +1,4 @@
-export type Page = "plan" | "library" | "progress" | "strength" | "import" | "edit-plan" | "exercises" | "profile" | "management";
+export type Page = "plan" | "library" | "progress" | "strength" | "import" | "edit-plan" | "exercises" | "profile" | "management" | "nutrition";
 export type AppRoute = { page: Page; day?: number; exerciseId?: string; planId?: string };
 
 const pagePaths: Record<Page, string> = {
@@ -11,6 +11,7 @@ const pagePaths: Record<Page, string> = {
   exercises: "/exercises",
   profile: "/profile",
   management: "/admin/management",
+  nutrition: "/nutrition",
 };
 
 export function readRoute(): AppRoute {
@@ -32,6 +33,7 @@ export function readRoute(): AppRoute {
   if (path === pagePaths.import) return { page: "import" };
   if (path === pagePaths.exercises) return { page: "exercises" };
   if (path === pagePaths.profile) return { page: "profile" };
+  if (path === pagePaths.nutrition) return { page: "nutrition" };
   if (path === pagePaths.management) return { page: "management" };
   return { page: "plan", day };
 }

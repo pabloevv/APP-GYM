@@ -61,13 +61,14 @@ export async function persistGeneratedSections(client, previous, next, userId) {
     if (section.generation?.mode !== "automatic") continue;
     const before = previous?.plans?.find((p) => p.id === plan.id)?.days.find((d) => d.id === day.id)?.sections.find((s) => s.id === section.id);
     if (JSON.stringify(before) === JSON.stringify(section)) continue;
-    changed.push({ planId: plan.id, dayId: day.id, dayMinutes: day.estimatedMinutes, dayMaterial: day.material, ...section });
+    changed.push({ planId: plan.id, dayId: day.id, dayMinutes: day.estimatedMinutes, dayMaterial: day.material,
+      position: day.sections.findIndex((item) => item.id === section.id) + 1, ...section });
   }
   if (!changed.length) return 0;
   const { rows: sections } = await client.query(
     `INSERT INTO workout_sections (workout_day_id, section_key, title, position, estimated_minutes, duration_is_estimated, generation)
-     SELECT d.id, entry.id, entry.title, CASE entry.id WHEN 'warmup' THEN 1 ELSE 3 END, entry."estimatedMinutes", true, entry.generation
-     FROM jsonb_to_recordset($1::jsonb) AS entry("planId" text, "dayId" text, id text, title text, "estimatedMinutes" bigint, generation jsonb)
+     SELECT d.id, entry.id, entry.title, entry.position, entry."estimatedMinutes", true, entry.generation
+     FROM jsonb_to_recordset($1::jsonb) AS entry("planId" text, "dayId" text, id text, title text, position smallint, "estimatedMinutes" bigint, generation jsonb)
      JOIN workout_days d ON d.plan_id=entry."planId" AND d.external_id=entry."dayId"
      JOIN plans p ON p.id=d.plan_id AND p.owner_id=$2
      ON CONFLICT (workout_day_id, section_key) DO UPDATE SET title=EXCLUDED.title,

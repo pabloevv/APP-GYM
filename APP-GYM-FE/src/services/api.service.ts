@@ -1,4 +1,4 @@
-import type { CatalogExercise, Plan } from "../types";
+import type { CatalogExercise, Plan, RoutineGenerationOptions } from "../types";
 import type { AppData } from "../lib/storage";
 
 export interface SessionUser {
@@ -27,7 +27,7 @@ const apiUrl = getApiBaseUrl();
 let pendingSave: Promise<unknown> = Promise.resolve();
 const pendingReads = new Map<string, Promise<unknown>>();
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
+export async function request<T>(path: string, options?: RequestInit): Promise<T> {
   if (!options?.method || options.method === "GET") {
     let pending = pendingReads.get(path);
     if (!pending) {
@@ -87,9 +87,9 @@ export function updateCatalogExercise(id: string, exercise: Partial<CatalogExerc
   return request<CatalogExercise>(`/exercises/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(exercise) });
 }
 export function fetchAppData() { return request<AppData>("/app-data"); }
-export async function generateRoutine(weeks: number) {
+export async function generateRoutine(weeks: number, options?: RoutineGenerationOptions) {
   await pendingSave;
-  return request<Plan>('/routines/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ weeks }) });
+  return request<Plan>('/routines/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ weeks, ...options }) });
 }
 export function saveAppData(data: AppData) {
   const requestSave = pendingSave.catch(() => undefined).then(() =>

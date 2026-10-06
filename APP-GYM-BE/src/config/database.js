@@ -35,11 +35,17 @@ export async function ensureSchema() {
       // Applied migrations are immutable. Normal starts must not rerun DDL,
       // catalog backfills or take table locks while users are signing in.
       try {
-        const applied = await getPool().query("SELECT count(*)::int AS count FROM schema_migrations WHERE version BETWEEN 1 AND 9");
-        if (applied.rows[0].count === 9) return;
+        const applied = await getPool().query(`SELECT count(*) FILTER (WHERE version BETWEEN 1 AND 9)::int AS count,
+          bool_or(version = 12) AS cardio FROM schema_migrations WHERE version BETWEEN 1 AND 9 OR version = 12`);
+        if (applied.rows[0].count === 9 && applied.rows[0].cardio) return;
+        if (applied.rows[0].count === 9) {
+          await getPool().query(await readFile(join(directory, "..", "..", "db", "routine-cardio.sql"), "utf8"));
+          return;
+        }
         // Existing installations only run the new migration, never old DDL/backfills.
         if (applied.rows[0].count === 8) {
           await getPool().query(await readFile(join(directory, "..", "..", "db", "training-history.sql"), "utf8"));
+          await getPool().query(await readFile(join(directory, "..", "..", "db", "routine-cardio.sql"), "utf8"));
           return;
         }
       } catch (error) {
@@ -54,6 +60,7 @@ export async function ensureSchema() {
         const { initializeExerciseSections } = await import("../services/section.service.js");
         await initializeExerciseSections(getPool());
         await getPool().query(await readFile(join(directory, "..", "..", "db", "training-history.sql"), "utf8"));
+        await getPool().query(await readFile(join(directory, "..", "..", "db", "routine-cardio.sql"), "utf8"));
       });
     })().catch((error) => {
         schemaPromise = undefined;

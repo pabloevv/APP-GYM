@@ -19,6 +19,7 @@ import {
 import { ExerciseThumb } from "./ExerciseThumb";
 import { muscleLabels } from "../training/MuscleMap";
 import { driveVideoUrl } from "../../services/api.service";
+import { isCardioExercise } from "../../lib/anatomy/exercise-sections";
 import "./reorder-modal.css";
 
 type PreviewVideoSource = { type: "file" | "youtube"; src: string };
@@ -322,8 +323,8 @@ export function ReorderExercisesModal({
         ...original,
         catalogId: candidate.id,
         name: candidate.name,
-        category: candidate.category,
-        categorySource: candidate.categorySource,
+        category: sectionIdForIndex(replacingIndex) || original.category || candidate.category,
+        categorySource: "manual",
         material: candidate.material || [],
         muscles: candidate.muscles || [],
         muscleAssignment: candidate.muscleAssignment,
@@ -379,7 +380,7 @@ export function ReorderExercisesModal({
     ? sectionIdForIndex(replacingIndex)
     : undefined;
   const sectionCatalog = replacementSectionId
-    ? catalog.filter((exercise) => (exercise.category || "main") === replacementSectionId)
+    ? catalog.filter((exercise) => replacementSectionId === "cardio" ? isCardioExercise(exercise) : (exercise.category || "main") === replacementSectionId)
     : catalog;
   const sectionPlanExercises = replacementSectionId
     ? allPlanExercises.filter((exercise) =>

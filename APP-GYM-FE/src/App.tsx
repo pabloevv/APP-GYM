@@ -60,11 +60,13 @@ import { ProgressPage } from "./pages/ProgressPage";
 import { StrengthProgressPage } from "./pages/StrengthProgressPage";
 import { RoutinesPage } from "./pages/RoutinesPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { NutritionShell } from "./pages/NutritionPage";
 import { historyIndex, readRoute, routePath, type AppRoute, type Page } from "./routes/app-routes";
 
 const sectionDescriptions = {
   warmup: "Prepara tu cuerpo para moverte.",
   main: "Aquí es donde construyes tu progreso.",
+  cardio: "Tu bloque de cardio, separado de la fuerza. Sigue el orden que elegiste para esta sesión.",
   cooldown: "Baja el ritmo. Recupera el equilibrio.",
 };
 function App() {
@@ -118,7 +120,7 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (!session?.user || page === "management") return;
+    if (!session?.user || page === "management" || page === "nutrition") return;
     let cancelled = false;
     setStorageError("");
     void Promise.all([
@@ -128,7 +130,7 @@ function App() {
       if (!cancelled) setStorageError(cause instanceof Error ? cause.message : "No se pudieron cargar los datos.");
     });
     return () => { cancelled = true; };
-  }, [session?.user, page === "management"]);
+  }, [session?.user, page === "management", page === "nutrition"]);
 
   async function loadWorkspace(isCurrent: () => boolean) {
     const loaded = await fetchAppData();
@@ -156,6 +158,8 @@ function App() {
     {session.user.role === "admin" ? <AdminManagementPage currentUserId={session.user.id} />
       : <section><h1>Acceso restringido</h1><p>Solo los administradores pueden gestionar usuarios.</p></section>}
   </main>;
+
+  if (page === "nutrition") return <NutritionShell user={session.user} onNavigate={navigate} onLogout={() => void signOut()} />;
 
   if (!storedData) {
     return <main className="app-shell"><p className="storage-error">{storageError || "Cargando tus rutinas…"}{storageError && <button className="secondary-button" onClick={() => window.location.reload()}>Reintentar</button>}</p></main>;
@@ -214,6 +218,8 @@ function App() {
       .flatMap((exercise) => exercise.muscles || []),
   )];
   const allExercises = day.sections.flatMap((s) => s.exercises);
+  const cardioSection = day.sections.find((candidate) => candidate.id === "cardio");
+  const strengthExerciseCount = day.sections.find((candidate) => candidate.id === "main")?.exercises.length || 0;
   const playerExercise = route.exerciseId
     ? allExercises.find((exercise) => exercise.id === route.exerciseId) || null
     : null;
@@ -513,6 +519,7 @@ function App() {
     { id: "library" as const, title: "Mis rutinas", shortTitle: "Rutinas", icon: Dumbbell },
     { id: "progress" as const, title: "Mi progreso", shortTitle: "Progreso", icon: BarChart3 },
     { id: "strength" as const, title: "Progreso de pesos", shortTitle: "Pesos", icon: TrendingUp },
+    { id: "nutrition" as const, title: "Nutrición", shortTitle: "Nutrición", icon: Leaf },
     ...(currentUser.role === "admin" ? [{ id: "exercises" as const, title: "Ejercicios", shortTitle: "Ejercicios", icon: BookOpenCheck }] : []),
     ...(currentUser.role === "admin" ? [{ id: "management" as const, title: "Usuarios", shortTitle: "Usuarios", icon: ListChecks }] : []),
   ];
@@ -881,7 +888,7 @@ function App() {
               ) : (
                 <div className="workout-layout">
                   <div className="routine-column">
-                    <section className="routine-cover">
+                    <section className={`routine-cover ${cardioSection ? 'has-cardio' : ''}`}>
                       <img
                         src="/images/training.jpg"
                         alt="Persona preparándose para entrenar junto a una barra de pesas"
@@ -895,9 +902,12 @@ function App() {
                             <Clock3 size={15} />
                             {formatDuration(day.estimatedMinutes)} estimados*
                           </span>
+                          {day.availableMinutes != null && <span>{formatDuration(day.availableMinutes)} disponibles</span>}
                           <span>
                             <ListChecks size={15} />
-                            {allExercises.length} ejercicios
+                            {cardioSection ? strengthExerciseCount
+                              ? `${strengthExerciseCount} ejercicios${cardioSection.exercises.length ? ' + cardio' : ''}`
+                              : 'Cardio suave' : `${allExercises.length} ejercicios`}
                           </span>
                         </div>
                       </div>
@@ -923,7 +933,7 @@ function App() {
                     </section>
                     <div className="section-card panel" ref={sectionRef}>
                       <div
-                        className="section-tabs"
+                        className={`section-tabs ${day.sections.some((item) => item.id === 'cardio') ? 'has-cardio' : ''}`}
                         role="tablist"
                         aria-label="Secciones de entrenamiento"
                       >
@@ -942,8 +952,8 @@ function App() {
                                 event.preventDefault();
                                 const next =
                                   day.sections[
-                                    (i + (event.key === "ArrowRight" ? 1 : 2)) %
-                                      3
+                                    (i + (event.key === "ArrowRight" ? 1 : -1) + day.sections.length) %
+                                      day.sections.length
                                   ];
                                 setActiveSection(next.id);
                                 document
@@ -1145,10 +1155,13 @@ function App() {
                     <div className="estimate-note">
                       <Clock3 size={16} />
                       <p>
-                        * {formatDuration(day.estimatedMinutes)} es la suma de
+                        {day.availableMinutes != null ? <>
+                          * {formatDuration(day.estimatedMinutes)} estimados de {formatDuration(day.availableMinutes)} disponibles.
+                          Incluye calentamiento, descansos, ajustes, cardio y vuelta a la calma. Puedes terminar antes; no necesitas ocupar todo tu tiempo.
+                        </> : <>* {formatDuration(day.estimatedMinutes)} es la suma de
                         las secciones con ejercicios. Base: 5 min por ejercicio
                         sin duración definida. Calentamiento y vuelta a la calma
-                        pendientes no están incluidos.
+                        pendientes no están incluidos.</>}
                       </p>
                     </div>
                   </aside>

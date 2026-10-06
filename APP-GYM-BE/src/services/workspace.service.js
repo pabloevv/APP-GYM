@@ -182,6 +182,11 @@ async function syncRelationalState(client, data, userId = null) {
       const dayDatabaseId = dayResult.rows[0].id;
       retainedDays.push(dayDatabaseId);
       dayIds.set(`${plan.id}:${day.id}`, dayDatabaseId);
+      // Keep section identities while safely changing their unique positions.
+      await client.query(`UPDATE workout_sections SET position = position +
+        (SELECT COALESCE(MAX(position), 0) + $2 + 1 FROM workout_sections WHERE workout_day_id = $1)
+        WHERE workout_day_id = $1`, [dayDatabaseId, day.sections.length]);
+      const retainedSections = [];
       for (const [sectionIndex, section] of day.sections.entries()) {
         const sectionResult = await client.query(
           `INSERT INTO workout_sections (workout_day_id, section_key, title, position, estimated_minutes, duration_is_estimated, generation)
@@ -191,6 +196,7 @@ async function syncRelationalState(client, data, userId = null) {
           [dayDatabaseId, section.id, section.title, sectionIndex + 1, nonNegativeInteger(section.estimatedMinutes, "La duración de la sección", 0), Boolean(section.durationIsEstimated), JSON.stringify(section.generation || {})],
         );
         const sectionId = sectionResult.rows[0].id;
+        retainedSections.push(sectionId);
         await client.query(`UPDATE routine_exercises SET position = position +
           (SELECT COALESCE(MAX(position), 0) + $2 + 1 FROM routine_exercises WHERE workout_section_id = $1)
           WHERE workout_section_id = $1`, [sectionId, section.exercises.length]);
@@ -216,6 +222,7 @@ async function syncRelationalState(client, data, userId = null) {
         }
         await client.query("DELETE FROM routine_exercises WHERE workout_section_id = $1 AND NOT (id = ANY($2::uuid[]))", [sectionId, retainedOccurrences]);
       }
+      await client.query("DELETE FROM workout_sections WHERE workout_day_id = $1 AND NOT (id = ANY($2::uuid[]))", [dayDatabaseId, retainedSections]);
     }
     await client.query("DELETE FROM workout_days WHERE plan_id = $1 AND NOT (id = ANY($2::uuid[]))", [plan.id, retainedDays]);
   }
@@ -329,8 +336,8 @@ async function hydrateFromCatalog(data, suppliedCatalog = null) {
             return {
               ...occurrence,
               catalogId: exercise.id,
-              category: exercise.category,
-              categorySource: exercise.categorySource,
+              category: section.id === "cardio" ? "cardio" : exercise.category,
+              categorySource: section.id === "cardio" ? "manual" : exercise.categorySource,
               preparation: exercise.preparation,
               name: exercise.name,
               material: exercise.material?.length ? exercise.material : (occurrence.material || []),

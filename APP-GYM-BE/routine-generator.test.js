@@ -33,10 +33,51 @@ test('all weekly availabilities produce exact counts and recovery days across we
 test('three-day plans alternate targeted upper and lower sessions instead of repeating full body', () => {
   const plan = generate({ trainingDaysPerWeek: 3 });
   const types = (week) => plan.days.filter((day) => day.week === week && !day.isRest).map((day) => day.type);
-  assert.deepEqual(types(1), ['Tren superior', 'Tren inferior', 'Tren superior']);
+  assert.deepEqual(types(1), ['Tren superior · Empuje', 'Tren inferior', 'Tren superior · Tracción']);
   assert.deepEqual(types(2), ['Tren inferior', 'Tren superior', 'Tren inferior']);
   assert.ok(types(1).every((type) => !type.includes('cuerpo completo')));
   assert.equal(plan.metadata.generation.split, 'upper-lower');
+});
+
+test('repeated upper days split push and pull without sharing strength exercises', () => {
+  for (let count = 3; count <= 7; count++) {
+    const plan = generate({ trainingDaysPerWeek: count }, { weeks: 12 });
+    for (let week = 1; week <= 12; week++) {
+      const upperDays = plan.days.filter((day) => day.week === week && day.type.startsWith('Tren superior'));
+      const patterns = (day) => day.sections[1].exercises.map((exercise) => exercise.prescription.pattern);
+      if (upperDays.length === 1) {
+        assert.equal(upperDays[0].type, 'Tren superior');
+        assert.deepEqual(patterns(upperDays[0]), ['push', 'pull', 'vertical-pull', 'shoulder', 'biceps', 'triceps']);
+        continue;
+      }
+      assert.equal(upperDays.length, 2);
+      const [push, pull] = upperDays;
+      assert.deepEqual(patterns(push), ['push', 'shoulder', 'triceps']);
+      assert.deepEqual(patterns(pull), ['pull', 'vertical-pull', 'biceps']);
+      assert.ok(['chest', 'shoulders', 'triceps'].every((code) => push.muscles.includes(code)));
+      assert.ok(['back', 'biceps'].every((code) => pull.muscles.includes(code)));
+      const pushIds = new Set(push.sections[1].exercises.map((exercise) => exercise.catalogId));
+      assert.ok(pull.sections[1].exercises.every((exercise) => !pushIds.has(exercise.catalogId)));
+    }
+  }
+});
+
+test('full-body sessions keep push and pull; limited pull equipment does not duplicate an exercise', () => {
+  for (const count of [1, 2]) {
+    const plan = generate({ trainingDaysPerWeek: count });
+    for (const day of plan.days.filter((day) => !day.isRest)) {
+      assert.equal(day.type, 'Fuerza de cuerpo completo');
+      assert.ok(day.sections[1].exercises.some((exercise) => exercise.prescription.pattern === 'push'));
+      assert.ok(day.sections[1].exercises.some((exercise) => exercise.prescription.pattern === 'pull'));
+    }
+  }
+  for (const equipment of [['lat-pulldown'], ['bands'], ['dumbbells']]) {
+    const plan = generate({ trainingDaysPerWeek: 4, availableEquipment: equipment });
+    const pull = plan.days.find((day) => day.type === 'Tren superior · Tracción');
+    assert.ok(pull.sections[1].exercises.some((exercise) => ['pull', 'vertical-pull'].includes(exercise.prescription.pattern)));
+    const ids = pull.sections[1].exercises.map((exercise) => exercise.catalogId);
+    assert.equal(new Set(ids).size, ids.length);
+  }
 });
 
 test('volleyball adds power before strength, sport conditioning and optional body composition', () => {
@@ -90,6 +131,50 @@ test('generated exercises keep canonical catalog names, ids and videos', () => {
     assert.deepEqual(exercise.videos, canonical.videos);
   }
   assert.throws(() => generate({}, { catalog: [] }), /catálogo/);
+});
+
+test('missing, blank and invalid video URLs cannot make an exercise eligible or shadow valid aliases', () => {
+  const invalidVideos = [undefined, null, [], {}, [null], [{}], [{ url: null }], [{ url: 42 }],
+    [{ url: '' }], [{ url: '   ' }], [{ url: 'not-a-url' }], [{ url: '/video.mp4' }],
+    [{ url: 'javascript:alert(1)' }], [{ url: 'ftp://videos.test/demo.mp4' }]];
+  const legPress = catalog.find((exercise) => exercise.name === 'Prensa inclinada discos');
+  for (const videos of invalidVideos) {
+    const unavailable = { ...legPress, id: 'without-video', videos };
+    const plan = generate({}, { catalog: [...catalog, unavailable] });
+    assert.ok(main(plan).some((exercise) => exercise.catalogId === legPress.id));
+    assert.ok(!main(plan).some((exercise) => exercise.catalogId === unavailable.id));
+    assert.throws(() => generate({}, { catalog: catalog.map((exercise) => ({ ...exercise, videos })) }), /catálogo/);
+  }
+});
+
+test('selection falls back to a video-backed variant and returns only usable catalog videos', () => {
+  const legPress = catalog.find((exercise) => exercise.name === 'Prensa inclinada discos');
+  const validVideo = { id: 'http-video', url: 'http://videos.test/alternative' };
+  const mixedCatalog = catalog.map((exercise) => exercise.id === legPress.id
+    ? { ...exercise, videos: [{ url: '' }] }
+    : { ...exercise, videos: [...exercise.videos, { url: '' }, null, { url: 'invalid' }] });
+  mixedCatalog.push({ ...legPress, id: 'alternative', name: 'PRENSA PIERNA POLEA', videos: [validVideo, { url: null }] });
+  mixedCatalog.push({ ...legPress, id: 'archived', status: 'archived', videos: legPress.videos });
+  const plan = generate({}, { catalog: mixedCatalog });
+  assert.deepEqual(main(plan).find((exercise) => exercise.prescription.pattern === 'squat').videos, [validVideo]);
+  for (const exercise of plan.days.flatMap((day) => day.sections.flatMap((section) => section.exercises))) {
+    assert.notEqual(exercise.catalogId, legPress.id);
+    assert.notEqual(exercise.catalogId, 'archived');
+    assert.ok(exercise.videos.length > 0);
+    assert.ok(exercise.videos.every((video) => ['http:', 'https:'].includes(new URL(video.url).protocol)));
+  }
+});
+
+test('biceps selection uses the video-backed DB name instead of the generic placeholder', () => {
+  const template = TRAINING_LIBRARY.find((exercise) => exercise.key === 'hammer-curl');
+  const canonical = { id: 'db-hammer-curl', name: 'CURL DE BÍCEPS MARTILLO MANCUERNAS', status: 'active', aliases: [],
+    muscles: template.muscles, videos: [{ url: 'https://drive.google.com/file/d/hammer-curl/preview' }] };
+  const dbCatalog = [...catalog.filter((exercise) => !template.catalogNames.includes(exercise.name)),
+    { ...canonical, id: 'generic-placeholder', name: 'Curl de bíceps martillo', videos: [] }, canonical];
+  const pull = generate({ trainingDaysPerWeek: 4 }, { catalog: dbCatalog }).days.find((day) => day.type === 'Tren superior · Tracción');
+  const biceps = pull.sections[1].exercises.find((exercise) => exercise.prescription.pattern === 'biceps');
+  assert.equal(biceps.catalogId, canonical.id);
+  assert.equal(biceps.name, canonical.name);
 });
 
 test('catalog selection prefers a Google Drive-backed exercise variant', () => {

@@ -4,6 +4,7 @@ import type { CatalogExercise, Exercise, Plan, SectionId, WorkoutDay } from "../
 import { categories } from "../../lib/storage";
 import { createId } from "../../lib/id";
 import { findAlternativeExercises } from "../../lib/exercise-alternatives";
+import { isCardioExercise } from "../../lib/anatomy/exercise-sections";
 import { applyPhasePrescription, assignWorkoutPhase, editLinkedExercise, linkedWorkoutDays, phasePrescription, workoutGroup, type WorkoutEditScope } from "../../lib/phase-workouts";
 import { ExerciseThumb } from "../exercises/ExerciseThumb";
 import { Modal } from "../ui/Modal";
@@ -122,8 +123,8 @@ export function FullPlanEditor({
       id: existing?.id || `exercise-${createId()}`,
       catalogId: selected.id,
       name: selected.name,
-      category: selected.category,
-      categorySource: selected.categorySource,
+      category: exerciseEditor.sectionId,
+      categorySource: "manual",
       sets: fields.get("sets") ? Number(fields.get("sets")) : null,
       reps: String(fields.get("reps") || "").trim() || null,
       restSeconds: existing?.restSeconds ?? (exerciseEditor.sectionId === "main" ? 90 : null),
@@ -171,7 +172,7 @@ export function FullPlanEditor({
   const sectionCatalog = exerciseEditor
     ? catalog.filter((item) =>
         item.status === "active" &&
-        ((item.category || "main") === exerciseEditor.sectionId ||
+        ((exerciseEditor.sectionId === "cardio" ? isCardioExercise(item) : (item.category || "main") === exerciseEditor.sectionId) ||
           item.id === exerciseEditor.exercise?.catalogId),
       )
     : [];
@@ -344,7 +345,7 @@ export function FullPlanEditor({
                       <div>
                         <span>{section.title}</span>
                         <small>{section.exercises.length} ejercicios</small>
-                        {section.id !== "main" && <div className="section-generation-controls">
+                        {(section.id === "warmup" || section.id === "cooldown") && <div className="section-generation-controls">
                           <select aria-label={`Cantidad de movimientos de ${section.title}`} value={section.generation?.targetCount || 5} onChange={(event) => updateDay(day.id, (current) => ({ ...current, sections: current.sections.map((item) => item.id === section.id ? { ...item, generation: { mode: "automatic", targetCount: Number(event.target.value), signature: "" } } : item) }))}>
                             {[3, 4, 5].map((count) => <option key={count} value={count}>{count} movimientos</option>)}
                           </select>

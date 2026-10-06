@@ -92,21 +92,23 @@ export function ImportPanel({
         <div>
           <div className="eyebrow">TU PLAN, A TU MANERA</div>
           <h1>Crea tu rutina<span className="heading-dot">.</span></h1>
-          <p>Genera un plan con el nuevo algoritmo paso a paso, importa un Excel o crea desde cero.</p>
+          <p>Elige cómo crear tu rutina. El generador te guía con los datos de tu perfil.</p>
         </div>
       </div>
       
-      <div className="import-mode-toggle" style={{ marginBottom: '1.5rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+      <div className="import-mode-toggle" role="group" aria-label="Cómo quieres crear tu rutina">
         <button 
           type="button"
           className={mode === "wizard" ? "primary-button" : "secondary-button"} 
+          aria-pressed={mode === "wizard"}
           onClick={() => setMode("wizard")}
         >
-          <Sparkles size={16} /> Generador inteligente (Paso a paso)
+          <Sparkles size={16} /> Generador inteligente
         </button>
         <button 
           type="button"
           className={mode === "excel" ? "primary-button" : "secondary-button"} 
+          aria-pressed={mode === "excel"}
           onClick={() => setMode("excel")}
         >
           <FileSpreadsheet size={16} /> Importar Excel
@@ -114,6 +116,7 @@ export function ImportPanel({
         <button 
           type="button"
           className={mode === "manual" ? "primary-button" : "secondary-button"}
+          aria-pressed={mode === "manual"}
           onClick={() => setMode("manual")}
         >
           Crear manualmente

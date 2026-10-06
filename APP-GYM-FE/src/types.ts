@@ -1,4 +1,10 @@
-export type SectionId = "warmup" | "main" | "cooldown";
+export type SectionId = "warmup" | "main" | "cardio" | "cooldown";
+
+export interface RoutineGenerationOptions {
+  sessionMinutes: number;
+  dailyMinutes: Partial<Record<number, number>>;
+  cardioPlacement: "before" | "after";
+}
 export type PlanCategory =
   | "muscle"
   | "tone"
@@ -128,6 +134,7 @@ export interface WorkoutDay {
   isRest: boolean;
   sections: WorkoutSection[];
   estimatedMinutes: number;
+  availableMinutes?: number | null;
   durationIsEstimated: boolean;
   material: string[];
   materialIsInferred: boolean;
@@ -150,7 +157,8 @@ export interface Plan {
     estimationNote: string;
     generation?: { version: string; evidenceReviewedAt: string; progression: string;
       sources: { id: string; title: string; url: string; scope: string }[];
-      weeklySetsByPattern: Record<string, number>; rules: string[] };
+      weeklySetsByPattern: Record<string, number>; rules: string[]; routineOptions?: RoutineGenerationOptions;
+      alternatives?: Exercise[] };
   };
 }
 

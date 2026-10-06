@@ -1,7 +1,14 @@
 import { normaliseExerciseName } from "./exercise-normalizer.js";
 
 export const SECTION_VERSION = 1;
-export const sectionLabels = { warmup: "Calentamiento", main: "Ejercicios", cooldown: "Vuelta a la calma" };
+export const sectionLabels = { warmup: "Calentamiento", main: "Ejercicios", cardio: "Cardio", cooldown: "Vuelta a la calma" };
+
+// Catalog cardio may still use the legacy main category; occurrences retain
+// their explicit section without changing catalog-wide classification.
+export function isCardioExercise(exercise) {
+  return exercise.category === "cardio" || ["aerobic", "conditioning"].includes(exercise.prescription?.pattern)
+    || /\b(bicicleta|cinta caminar|cinta carrera|eliptica|escaladora|air bike|row erg|saltos comba|cardio)\b/.test(normaliseExerciseName(exercise.name));
+}
 
 export function classifyExerciseSection(exercise) {
   if (exercise.categorySource === "manual" && sectionLabels[exercise.category]) {
@@ -81,9 +88,12 @@ export function completeWorkoutSections(data, catalog) {
     for (const section of day.sections) if (section.generation?.mode !== "automatic" && section.exercises.length) {
       for (const exercise of section.exercises) usedNames.add(normaliseExerciseName(exercise.name));
     }
-    const sections = ["warmup", "main", "cooldown"].map((id) => {
+    const sectionIds = [...new Set(day.sections.map((section) => section.id))];
+    if (!sectionIds.includes("warmup")) sectionIds.unshift("warmup");
+    if (!sectionIds.includes("cooldown")) sectionIds.push("cooldown");
+    const sections = sectionIds.map((id) => {
       const section = day.sections.find((item) => item.id === id) || { id, title: sectionLabels[id], exercises: [], estimatedMinutes: 0, durationIsEstimated: true };
-      if (id === "main" || section.generation?.mode === "manual" || (section.exercises.length && section.generation?.mode !== "automatic")) return section;
+      if (id === "main" || id === "cardio" || section.generation?.mode === "manual" || (section.exercises.length && section.generation?.mode !== "automatic")) return section;
       const targetCount = Math.max(3, Math.min(5, Number(section.generation?.targetCount) || 5));
       const signature = JSON.stringify([SECTION_VERSION, targetCount, main.map((exercise) => [
         normaliseExerciseName(exercise.name),

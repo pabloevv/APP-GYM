@@ -175,7 +175,7 @@ CREATE TABLE IF NOT EXISTS workout_days (
 CREATE TABLE IF NOT EXISTS workout_sections (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   workout_day_id uuid NOT NULL REFERENCES workout_days(id) ON DELETE CASCADE,
-  section_key varchar(30) NOT NULL CHECK (section_key IN ('warmup', 'main', 'cooldown')),
+  section_key varchar(30) NOT NULL CHECK (section_key IN ('warmup', 'main', 'cardio', 'cooldown')),
   title varchar(120) NOT NULL,
   position smallint NOT NULL CHECK (position > 0),
   estimated_minutes smallint NOT NULL DEFAULT 0 CHECK (estimated_minutes BETWEEN 0 AND 1440),
@@ -388,7 +388,7 @@ ON CONFLICT (version) DO NOTHING;
 
 
 -- Catalog categories and persisted automatic preparation sections.
-ALTER TABLE exercises ADD COLUMN IF NOT EXISTS exercise_type varchar(20) NOT NULL DEFAULT 'main' CHECK (exercise_type IN ('warmup','main','cooldown'));
+ALTER TABLE exercises ADD COLUMN IF NOT EXISTS exercise_type varchar(20) NOT NULL DEFAULT 'main' CHECK (exercise_type IN ('warmup','main','cardio','cooldown'));
 ALTER TABLE exercises ADD COLUMN IF NOT EXISTS exercise_type_source varchar(20) NOT NULL DEFAULT 'rule' CHECK (exercise_type_source IN ('manual','rule'));
 ALTER TABLE exercises ADD COLUMN IF NOT EXISTS section_defaults jsonb NOT NULL DEFAULT '{}'::jsonb;
 ALTER TABLE workout_sections ADD COLUMN IF NOT EXISTS generation jsonb NOT NULL DEFAULT '{}'::jsonb;

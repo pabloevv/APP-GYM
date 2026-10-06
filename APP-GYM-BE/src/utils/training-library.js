@@ -104,13 +104,13 @@ export const TRAINING_LIBRARY = [
     'Mantén hombros estables y codos cerca del torso sin adelantar las muñecas.',
     'Flexiona los codos sin balancear el tronco y conserva las muñecas neutras.',
     'Baja con control hasta extender los brazos sin bloquear bruscamente los codos.',
-  ], { catalogNames: ['Curl de bíceps martillo', 'Curl bíceps martillo', 'CURL BÍCEPS MARTILLO'] }),
+  ], { catalogNames: ['CURL DE BÍCEPS MARTILLO MANCUERNAS', 'Curl de bíceps martillo', 'Curl bíceps martillo', 'CURL BÍCEPS MARTILLO'] }),
   item('overhead-triceps', 'Extensión de tríceps sobre la cabeza', 'triceps', ['dumbbells'], ['triceps', 'shoulders'], [
     'Sujeta una mancuerna con agarre firme por encima de la cabeza y mantén el torso estable.',
     'Orienta los codos hacia delante y evita abrirlos o arquear la zona lumbar.',
     'Flexiona los codos y baja la carga detrás de la cabeza solo dentro de un rango cómodo.',
     'Extiende los codos con control sin bloquearlos bruscamente ni mover los hombros.',
-  ], { catalogNames: ['Press francés mancuernas', 'Press francés manc', 'Tríceps overhead', 'TRÍCEPS OVERHEAD'] }),
+  ], { catalogNames: ['TRÍCEPS OVERHEAD MANCUERNA', 'TRÍCEPS OVERHEAD UNILATERAL CON MANCUERNA', 'Press francés mancuernas', 'Press francés manc', 'Tríceps overhead', 'TRÍCEPS OVERHEAD'] }),
   item('curl', 'Curl femoral sentado en máquina', 'knee-flexion', ['leg-curl'], ['hamstrings', 'calves'], [
     'Alinea el eje de la máquina con las rodillas y ajusta el respaldo para mantener la pelvis apoyada.',
     'Fija el apoyo de muslos y coloca el rodillo sobre la zona baja de las piernas, por encima del talón.',

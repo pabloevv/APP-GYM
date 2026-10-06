@@ -23,7 +23,7 @@ export function Modal({
     document.body.style.overflow = "hidden";
     const focusable = () => [
       ...(dialog.current?.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), a[href], input, select, textarea, [tabindex="0"]',
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), video[controls], iframe, [tabindex="0"]',
       ) || []),
     ];
     focusable()[0]?.focus();
@@ -65,7 +65,7 @@ export function Modal({
       >
         <div className="modal-heading">
           <h2 id={titleId}>{title}</h2>
-          <button className="icon-button" onClick={onClose} aria-label="Cerrar">
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Cerrar">
             <X size={21} />
           </button>
         </div>

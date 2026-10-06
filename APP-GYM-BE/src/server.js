@@ -7,6 +7,7 @@ import { checkDataStore, closeDataStore, readAppData, writeAppData } from "./ser
 import { applyDriveVideos, flattenDriveCatalog, loadDriveVideoCatalog } from "./services/video-sync.service.js";
 import { addInjury, deleteInjury, getUserProfile, saveUserProfile, updateInjury } from "./services/profile.service.js";
 import { generateRoutine } from './services/routine-generator.service.js';
+import { nutritionRouter } from './nutrition/router.js';
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
@@ -49,6 +50,7 @@ app.use((request, response, next) => {
 });
 
 app.use(express.json({ limit: "10mb" }));
+app.use(`${apiPrefix}/nutrition`, nutritionRouter(requireAuth));
 
 app.get("/", (_request, response) => {
   response.json({
@@ -198,7 +200,9 @@ app.post(`${apiPrefix}/routines/generate`, requireAuth, async (request, response
     const [account, catalog, workspace] = await Promise.all([
       getUserProfile(request.user.id), listCatalogExercises(), readAppData(request.user.id),
     ]);
-    response.json(generateRoutine({ ...account, catalog, history: workspace.exerciseHistory, weeks: request.body?.weeks ?? 4 }));
+    response.json(generateRoutine({ ...account, catalog, history: workspace.exerciseHistory, weeks: request.body?.weeks ?? 4,
+      sessionMinutes: request.body?.sessionMinutes, dailyMinutes: request.body?.dailyMinutes,
+      cardioPlacement: request.body?.cardioPlacement }));
   } catch (error) { response.status(400); next(error); }
 });
 

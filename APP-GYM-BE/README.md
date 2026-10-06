@@ -56,6 +56,18 @@ El registro e inicio de sesión requieren PostgreSQL también en desarrollo (`PG
 Sin PostgreSQL, el almacenamiento JSON sigue disponible para scripts, pero ya no se inicia sesión
 automáticamente con una cuenta de desarrollo.
 
+## Datos compartidos de nutrición
+
+Nutrición reutiliza `user_profiles` para fecha de nacimiento, estatura y peso actual, y
+`user_weight_logs` para el historial. La edad se calcula desde la fecha de nacimiento;
+el cliente no puede sustituir esos datos enviando copias en un perfil de nutrición.
+`user_nutrition` conserva preferencias, registros y resultados calculados sin duplicar
+los datos físicos. Un cambio de datos físicos invalida las estimaciones anteriores.
+La migración 11 completa estatura o peso faltantes desde perfiles de nutrición antiguos,
+conserva los valores existentes y mueve los pesos diarios al historial compartido.
+No convierte una edad declarada en una fecha de nacimiento inventada: si falta esa fecha,
+el usuario debe completarla en Mi perfil antes de crear su estrategia.
+
 ## Pruebas
 
 `npm test` ejecuta las pruebas unitarias. Para incluir registro, sesiones, aislamiento de datos y

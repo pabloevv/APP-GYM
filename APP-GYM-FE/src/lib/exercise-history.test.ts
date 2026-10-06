@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { exerciseHistory, latestExerciseSets, retainExerciseHistory } from './exercise-history';
-import { findPersonalRecord } from './personal-record';
+import { findPersonalRecord, findPersonalRecordSets } from './personal-record';
 import { buildStrengthProgress, listStrengthExercises } from './strength-progress';
 import type { AppData } from './storage';
 import type { Exercise } from '../types';
@@ -45,5 +45,29 @@ describe('durable exercise history', () => {
   });
   it('never merges different canonical IDs merely because names match', () => {
     expect(findPersonalRecord(fixture(), { ...exercise, catalogId: 'different-machine' })).toBeNull();
+  });
+  it('uses the same canonical exercise history across different days and occurrences', () => {
+    const data = fixture();
+    const secondExercise = { ...exercise, id: 'occurrence-two' };
+    data.plans[0].days.push({
+      ...structuredClone(data.plans[0].days[0]),
+      id: 'day-two',
+      day: 2,
+      sections: [{ ...structuredClone(data.plans[0].days[0].sections[0]), exercises: [secondExercise] }],
+    });
+    data.progress.old['day-two'] = {
+      exercises: [],
+      startedAt: '2026-09-08T10:00:00Z',
+      sets: { 'occurrence-two': [
+        { setNumber: 1, actualReps: 6, weight: 65, weightUnit: 'kg', rir: 1, secondsPerRep: 3, completedAt: '2026-09-08T11:00:00Z' },
+      ] },
+    };
+
+    expect(findPersonalRecordSets(data, exercise)[0]).toMatchObject({
+      setNumber: 1,
+      actualReps: 6,
+      weight: 65,
+      rir: 1,
+    });
   });
 });
