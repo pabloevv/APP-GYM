@@ -1,5 +1,6 @@
 import { assignExerciseMuscles } from "./muscle.service.js";
-import { inferMuscleAssignment } from "../utils/muscle-inference.js";
+import { CLASSIFIER_VERSION, inferMuscleAssignment } from "../utils/muscle-inference.js";
+import { muscleGroups } from "../utils/muscle-catalog.js";
 import { classifyExerciseSection } from "../utils/exercise-sections.js";
 import { ensureSchema, getPool, postgresEnabled } from "../config/database.js";
 import { normaliseExerciseName } from "../utils/exercise-normalizer.js";
@@ -211,29 +212,37 @@ export async function listCatalogExercises({ search = "", status = "active", cat
     source: row.source,
   }));
 
-  return exerciseResult.rows.map((row) => ({
-    id: row.id,
-    name: row.canonical_name,
-    normalizedName: row.normalized_name,
-    techniqueExplanation: row.technique_explanation || "",
-    techniqueSteps: steps.get(row.id) || [],
-    recommendations: recommendations.get(row.id) || [],
-    material: row.default_material || [],
-    supportsWeight: row.supports_weight,
-    weightUnit: row.default_weight_unit,
-    estimatedMinutes: row.estimated_minutes,
-    status: row.status,
-    aliases: aliases.get(row.id) || [],
-    muscleAssignment: row.muscle_assignment,
-    category: row.exercise_type,
-    categorySource: row.exercise_type_source,
-    preparation: row.section_defaults,
-    muscleFocus: muscles.get(row.id) || [],
-    muscles: (muscles.get(row.id) || []).map(({ code }) => code),
-    videos: videos.get(row.id) || [],
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  }));
+  return exerciseResult.rows.map((row) => {
+    const storedFocus = muscles.get(row.id) || [];
+    // Refresh outdated automatic assignments when reading, just as workspaces
+    // do. A cached classification must not perpetuate a corrected rule error.
+    const classification = row.muscle_assignment?.source !== "manual" && row.muscle_assignment?.version !== CLASSIFIER_VERSION
+      ? inferMuscleAssignment({ name: row.canonical_name, muscleAssignment: row.muscle_assignment, muscleFocus: storedFocus })
+      : { muscleAssignment: row.muscle_assignment, muscleFocus: storedFocus, muscles: storedFocus.map(({ code }) => code) };
+    return {
+      id: row.id,
+      name: row.canonical_name,
+      normalizedName: row.normalized_name,
+      techniqueExplanation: row.technique_explanation || "",
+      techniqueSteps: steps.get(row.id) || [],
+      recommendations: recommendations.get(row.id) || [],
+      material: row.default_material || [],
+      supportsWeight: row.supports_weight,
+      weightUnit: row.default_weight_unit,
+      estimatedMinutes: row.estimated_minutes,
+      status: row.status,
+      aliases: aliases.get(row.id) || [],
+      muscleAssignment: classification.muscleAssignment,
+      category: row.exercise_type,
+      categorySource: row.exercise_type_source,
+      preparation: row.section_defaults,
+      muscleFocus: classification.muscleFocus.map((item) => ({ ...item, name: muscleGroups.find(({ code }) => code === item.code)?.name })),
+      muscles: classification.muscles,
+      videos: videos.get(row.id) || [],
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    };
+  });
 }
 
 async function replaceExerciseChildren(client, exerciseId, exercise) {

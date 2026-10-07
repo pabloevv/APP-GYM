@@ -1,7 +1,7 @@
 import { normaliseExerciseName } from "./exercise-normalizer.js";
 import { anatomicalMuscles, muscleGroups, regionsForGroup } from "./muscle-catalog.js";
 
-export const CLASSIFIER_VERSION = 3;
+export const CLASSIFIER_VERSION = 4;
 const priorities = { primary: 3, secondary: 2, stabilizer: 1 };
 const emphasis = { primary: 100, secondary: 65, stabilizer: 30 };
 const groups = new Set(muscleGroups.map(({ code }) => code));
@@ -12,7 +12,7 @@ const rule = (id, pattern, primary, secondary = [], stabilizer = [], exclude = n
 // evaluated independently, so conflicting top-ranked movements can be reviewed.
 const rules = [
   rule("rotator-cuff", /\b(manguito rotador|rotator cuff)\b/, ["rotator-cuff"], [], [], null, 110),
-  rule("leg-curl", /\b(leg curl|curl.*(?:femoral|isquio|pierna)|nordic|nordico)\b/, ["hamstrings"], [], [], null, 110),
+  rule("leg-curl", /\b((?:leg|hamstrings?) curls?|curl.*(?:femoral(?:es)?|isquios?|isquiotibial(?:es)?|piernas?|hamstrings?)|nordic|nordico)\b/, ["hamstrings"], [], [], null, 110),
   rule("wrist-curl", /\b(wrist curl|curl.*(?:muneca|antebrazo)|flexion.*muneca|extension.*muneca|pronacion|supinacion)\b/, ["forearms"], [], [], null, 110),
   rule("hip-adduction", /\b(aduccion|aductor(?:es)?|adductor(?:es)?|adductors?)\b/, ["adductors"], [], [], /\b(hombro|brazo)\b/, 105),
   rule("hip-abduction", /\b(abduccion|abductor(?:es)?|abductors?|clamshell|monster walk|caminata lateral)\b/, ["abductors"], [], [], /\b(hombro|brazo)\b/, 105),
@@ -40,7 +40,7 @@ const rules = [
   rule("upright-row", /\b(remo.*menton|upright row)\b/, ["shoulders:shoulder-side"], ["back:traps-upper"], [], null, 110),
   rule("vertical-pull", /\b(jalon|dominada|pull ?down|pull ups?|chin ups?)\b/, ["back:lats-upper,lats-mid,lats-lower"], ["biceps"], [], /\b(triceps|brazos? rectos?)\b/, 95),
   rule("pullover", /\b(pull ?over|jalon.*brazos? rectos?)\b/, ["back:lats-upper,lats-mid,lats-lower"], ["chest"], [], null, 100),
-  rule("biceps-curl", /\b(biceps|bicep|curl|martillo|scott|predicador|hammer curl)\b/, ["biceps"], [], [], /\b(femoral|isquio|pierna|leg|muneca|wrist|antebrazo)\b/, 90),
+  rule("biceps-curl", /\b(biceps|bicep|curl|martillo|scott|predicador|hammer curl)\b/, ["biceps"], [], [], /\b(femoral(?:es)?|isquios?|isquiotibial(?:es)?|piernas?|legs?|hamstrings?|muneca|wrist|antebrazo)\b/, 90),
   rule("back-extension", /\b(hiperextension(?:es)?|back extension|extension.*(?:espalda|lumbar)|superman)\b/, ["back:lower-back-erectors"], ["glutes:gluteus-maximus", "hamstrings"], [], null, 105),
   rule("side-plank", /\b(plancha lateral|side plank|russian twist|giro ruso|pallof|woodchop(?:per)?)\b/, ["abs:obliques"], [], ["abs"], null, 105),
   rule("core", /\b(plancha|plank|crunch|abdominal|ab wheel|rueda abdominal|dead bug|hollow|sit up|elevacion.*piernas?)\b/, ["abs"], [], [], null, 90),

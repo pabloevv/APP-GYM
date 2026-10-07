@@ -1,0 +1,163 @@
+.phase-plan-editor { --editor-muted: #b5bdb3; --editor-amber: #f5c56e; padding-bottom: 24px; }
+.phase-plan-editor h2 { margin: 0; font-size: 20px; line-height: 1.35; }
+.phase-plan-editor p { line-height: 1.6; }
+.phase-plan-editor .page-title p { max-width: 680px; color: var(--editor-muted); }
+.phase-plan-editor button, .phase-plan-editor summary, .plan-edit-modal button, .plan-edit-modal summary { min-height: 44px; }
+.phase-plan-editor button, .plan-edit-modal button { font-size: 14px; }
+.phase-plan-editor button svg, .plan-edit-modal button svg { flex-shrink: 0; }
+.phase-plan-editor button:focus-visible, .phase-plan-editor summary:focus-visible,
+.plan-edit-modal button:focus-visible, .plan-edit-modal summary:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+.phase-plan-editor .field, .plan-edit-modal .field { font-size: 14px; gap: 8px; min-width: 0; }
+.phase-plan-editor input, .phase-plan-editor select, .plan-edit-modal input, .plan-edit-modal select, .plan-edit-modal textarea { font-size: 16px; min-height: 46px; width: 100%; min-width: 0; }
+.phase-plan-editor .field small { font-size: 13px; color: var(--editor-muted); line-height: 1.5; }
+.phase-plan-editor .plan-edit-guide { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 24px 0; }
+.phase-plan-editor .plan-edit-guide > div { display: flex; gap: 12px; align-items: flex-start; }
+.phase-plan-editor .plan-edit-guide > div > span { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border: 1px solid #95d65d50; border-radius: 50%; color: var(--green); background: #95d65d0a; font-size: 14px; }
+.phase-plan-editor .plan-edit-guide p { margin: 0; font-size: 14px; color: var(--editor-muted); }
+.phase-plan-editor .plan-edit-guide strong { display: block; color: #eeefed; margin-bottom: 3px; }
+.phase-plan-editor .plan-edit-general { padding: 24px; margin-bottom: 20px; }
+.phase-plan-editor .plan-edit-general-fields { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-top: 20px; }
+.phase-plan-editor .phase-editor-overview { margin-bottom: 24px; }
+.phase-plan-editor .phase-editor-heading p, .phase-plan-editor .phase-editor-heading > span { color: var(--editor-muted); font-size: 14px; }
+.phase-plan-editor .phase-editor-heading p { max-width: 690px; margin: 10px 0 0; }
+.phase-plan-editor .phase-editor-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); overflow: visible; }
+.phase-plan-editor .phase-editor-tabs button { min-width: 0; font-size: 16px; }
+.phase-plan-editor .phase-editor-tabs small { font-size: 13px; color: var(--editor-muted); }
+.phase-plan-editor .plan-edit-advanced, .plan-edit-modal .plan-edit-advanced { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 10px; }
+.phase-plan-editor .plan-edit-advanced > summary, .plan-edit-modal .plan-edit-advanced > summary,
+.phase-plan-editor .plan-edit-danger > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; list-style: none; cursor: pointer; font-size: 14px; line-height: 1.5; padding: 10px 0; }
+.phase-plan-editor summary::-webkit-details-marker, .plan-edit-modal summary::-webkit-details-marker { display: none; }
+.phase-plan-editor .plan-edit-advanced[open] > summary > svg, .plan-edit-modal .plan-edit-advanced[open] > summary > svg { transform: rotate(180deg); }
+.phase-plan-editor .phase-editor-prescription { margin-top: 8px; grid-template-columns: minmax(180px, 1fr) 100px 140px auto; }
+.phase-plan-editor .phase-editor-prescription p, .phase-plan-editor .phase-editor-hint { color: var(--editor-muted); font-size: 14px; }
+.phase-plan-editor .phase-editor-view { width: fit-content; max-width: 100%; margin-top: 20px; }
+.phase-plan-editor .phase-editor-view button { font-size: 14px; }
+.phase-plan-editor .plan-edit-view-help { display: flex; align-items: flex-start; gap: 10px; color: var(--editor-muted); font-size: 14px; margin: 16px 0 0; }
+.phase-plan-editor .plan-edit-view-help svg { flex-shrink: 0; margin-top: 2px; }
+.phase-plan-editor .phase-editor-notice { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; margin-bottom: 20px; }
+.phase-plan-editor .phase-editor-notice > span { flex: 1; min-width: 150px; }
+.phase-plan-editor .phase-editor-notice button { background: transparent; border: 1px solid #95d65d50; border-radius: 8px; padding: 8px 16px; color: inherit; cursor: pointer; }
+.phase-plan-editor .plan-edit-review-alert { display: flex; align-items: center; gap: 16px; padding: 20px; margin-bottom: 24px; border: 1px solid #f5c56e55; background: #f5c56e09; border-radius: 16px; }
+.phase-plan-editor .plan-edit-review-alert > svg { color: var(--editor-amber); flex-shrink: 0; }
+.phase-plan-editor .plan-edit-review-alert > div { flex: 1; }
+.phase-plan-editor .plan-edit-review-alert strong { color: var(--editor-amber); font-size: 16px; }
+.phase-plan-editor .plan-edit-review-alert p { font-size: 14px; color: var(--editor-muted); margin: 5px 0 0; }
+.phase-plan-editor .plan-edit-review-alert button { border: 1px solid #f5c56e55; border-radius: 9px; background: #f5c56e10; padding: 10px 16px; color: var(--editor-amber); cursor: pointer; }
+.phase-plan-editor .plan-edit-sessions-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 28px 0 18px; }
+.phase-plan-editor .plan-edit-sessions-heading p { color: var(--editor-muted); font-size: 14px; margin: 6px 0 0; }
+.phase-plan-editor .editor-days-list { display: grid; gap: 24px; }
+.phase-plan-editor .plan-edit-day { padding: 24px; border-left: 3px solid var(--green); }
+.phase-plan-editor .plan-edit-day.is-rest { border-left-color: #717a70; }
+.phase-plan-editor .phase-session-label { min-width: 145px; font-size: 18px; }
+.phase-plan-editor .phase-session-label > span { display: flex; gap: 8px; align-items: center; }
+.phase-plan-editor .phase-session-label small { display: block; margin-top: 8px; font-size: 13px; font-weight: 400; color: var(--editor-muted); }
+.phase-plan-editor .plan-edit-target { font-size: 13px; color: var(--editor-muted); margin: 16px 0; overflow-wrap: anywhere; }
+.phase-plan-editor .plan-editor-day-details > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #eeefed; font-size: 16px; padding: 16px 0; list-style: none; }
+.phase-plan-editor .plan-editor-day-details > summary small { display: block; color: var(--editor-muted); font-size: 13px; margin-top: 4px; font-weight: 400; }
+.phase-plan-editor .plan-editor-day-details[open] > summary > svg { transform: rotate(180deg); }
+.phase-plan-editor .plan-editor-sections { gap: 20px; padding: 20px 0 0; }
+.phase-plan-editor .plan-editor-section { background: #101813; border-radius: 14px; overflow: hidden; }
+.phase-plan-editor .plan-editor-section > header { padding: 18px 20px; align-items: flex-start; gap: 16px; background: #ffffff03; }
+.phase-plan-editor .plan-editor-section > header > div { display: block; min-width: 0; }
+.phase-plan-editor .plan-editor-section > header span { font-size: 16px; }
+.phase-plan-editor .plan-editor-section > header p { margin: 5px 0; font-size: 14px; color: var(--editor-muted); }
+.phase-plan-editor .plan-editor-section small { font-size: 13px; color: var(--editor-muted); line-height: 1.55; }
+.phase-plan-editor .section-generation-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+.phase-plan-editor .section-generation-controls select { width: auto; max-width: 100%; padding: 10px 30px 10px 12px; border: 1px solid var(--line); border-radius: 9px; color: #eeefed; background: #182019; }
+.phase-plan-editor .plan-editor-exercises { padding: 0 16px 16px; gap: 12px; display: grid; }
+.phase-plan-editor .plan-editor-section .plan-editor-exercise { display: flex; flex-direction: column; align-items: stretch; gap: 14px; border: 1px solid var(--line); background: #ffffff02; border-radius: 12px; padding: 18px; }
+.phase-plan-editor .plan-editor-exercise:first-child { border-top: 1px solid var(--line); margin-top: 4px; }
+.phase-plan-editor .plan-editor-exercise.has-muscle-warning { border-color: #f5c56e60; background: #f5c56e05; }
+.phase-plan-editor .plan-editor-exercise > .plan-edit-exercise-body { display: flex; flex-direction: row; align-items: center; gap: 14px; min-width: 0; }
+.phase-plan-editor .plan-edit-exercise-preview { width: 64px; height: 64px; flex-shrink: 0; border-radius: 10px; padding: 0; border: 0; background: #0d140e; color: #c6d0c1; cursor: pointer; }
+.phase-plan-editor .plan-edit-exercise-copy { display: grid; gap: 4px; min-width: 0; }
+.phase-plan-editor .plan-editor-exercise strong { display: block; font-size: 16px; line-height: 1.45; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.phase-plan-editor .plan-edit-exercise-warning { display: flex; align-items: flex-start; gap: 10px; padding: 14px; border-radius: 9px; background: #f5c56e0a; color: var(--editor-amber); }
+.phase-plan-editor .plan-edit-exercise-warning > svg { flex-shrink: 0; margin-top: 2px; }
+.phase-plan-editor .plan-edit-exercise-warning p { font-size: 14px; margin: 0; color: #e0cead; }
+.phase-plan-editor .plan-edit-exercise-warning strong { color: var(--editor-amber); font-size: 14px; margin-bottom: 4px; }
+.phase-plan-editor .plan-editor-exercise-actions { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 8px; flex-shrink: 1; margin-left: 78px; }
+.phase-plan-editor .plan-editor-exercise-actions button { padding: 10px 14px; }
+.phase-plan-editor .plan-edit-confirm { padding: 16px; border: 1px solid #ff897744; border-radius: 10px; background: #ff897706; }
+.phase-plan-editor .plan-edit-confirm p { margin: 0 0 12px; font-size: 14px; color: #d4c0bb; }
+.phase-plan-editor .plan-edit-confirm p strong { display: block; color: #eeefed; margin-bottom: 6px; }
+.phase-plan-editor .plan-edit-confirm > div { display: flex; gap: 12px; flex-wrap: wrap; }
+.phase-plan-editor .plan-editor-empty { padding: 18px 20px; font-size: 14px; line-height: 1.6; color: var(--editor-muted); }
+.phase-plan-editor .phase-editor-footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 24px; padding: 16px 20px; }
+.phase-plan-editor .phase-editor-footer p { font-size: 13px; margin: 0; color: var(--editor-muted); }
+.phase-plan-editor .phase-editor-footer p strong { display: block; color: #eeefed; font-size: 14px; }
+.phase-plan-editor .plan-edit-danger { margin-top: 24px; color: var(--editor-muted); }
+.phase-plan-editor .plan-edit-danger > summary { justify-content: flex-start; }
+.phase-plan-editor .plan-edit-danger > button { margin-top: 10px; }
+.plan-edit-modal .modal { max-height: calc(100dvh - 60px); }
+.plan-edit-modal .modal-heading { gap: 12px; }
+.plan-edit-modal .modal-heading .icon-button { min-width: 44px; flex-shrink: 0; }
+.plan-edit-modal .exercise-form { gap: 20px; }
+.plan-edit-modal .plan-edit-modal-context { font-size: 14px; color: #b5bdb3; line-height: 1.6; margin: 0; }
+.plan-edit-modal .plan-edit-modal-context strong { display: block; font-size: 18px; color: #eeefed; margin-top: 6px; }
+.plan-edit-modal .plan-edit-scope { display: flex; align-items: flex-start; gap: 12px; border-radius: 12px; padding: 16px; background: #95d65d0a; border: 1px solid #95d65d22; }
+.plan-edit-modal .plan-edit-scope > svg { flex-shrink: 0; color: var(--green); margin-top: 2px; }
+.plan-edit-modal .plan-edit-scope > div { min-width: 0; }
+.plan-edit-modal .plan-edit-scope p, .plan-edit-modal .plan-edit-scope li { font-size: 14px; line-height: 1.6; color: #b5bdb3; }
+.plan-edit-modal .plan-edit-scope p { margin: 5px 0; }
+.plan-edit-modal .plan-edit-scope summary { display: flex; align-items: center; cursor: pointer; color: var(--green); font-size: 14px; }
+.plan-edit-modal .plan-edit-scope ul { margin: 4px 0; padding-left: 20px; }
+.plan-edit-modal .exercise-catalog-picker { min-width: 0; }
+.plan-edit-modal .exercise-catalog-picker legend { font-size: 18px; }
+.plan-edit-modal .plan-edit-picker-guidance { display: flex; gap: 10px; font-size: 14px; line-height: 1.6; color: #f5c56e; margin: 0; }
+.plan-edit-modal .plan-edit-picker-guidance svg { flex-shrink: 0; margin-top: 3px; }
+.plan-edit-modal .exercise-picker-modes button { white-space: normal; font-size: 14px; }
+.plan-edit-modal .exercise-picker-grid { max-height: 360px; overscroll-behavior: contain; }
+.plan-edit-modal .exercise-picker-card { min-width: 0; }
+.plan-edit-modal .exercise-picker-copy strong { white-space: normal; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.plan-edit-modal .exercise-picker-copy small, .plan-edit-modal .exercise-picker-empty { font-size: 13px; line-height: 1.6; color: #b5bdb3; }
+.plan-edit-modal .plan-edit-candidate-warning { display: flex; gap: 6px; align-items: center; color: #f5c56e; font-size: 12px; }
+.plan-edit-modal .plan-edit-selection { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; background: #95d65d0a; border-radius: 10px; }
+.plan-edit-modal .plan-edit-selection svg { flex-shrink: 0; color: var(--green); margin-top: 2px; }
+.plan-edit-modal .plan-edit-selection p { margin: 0; font-size: 14px; line-height: 1.6; color: #b5bdb3; }
+.plan-edit-modal .plan-edit-selection strong { display: block; color: #eeefed; }
+.plan-edit-modal .plan-edit-quantity-help { font-size: 14px; line-height: 1.6; color: #b5bdb3; margin: 0; }
+.plan-edit-modal .plan-edit-modal-actions { display: flex; justify-content: flex-end; gap: 12px; }
+@media (max-width: 900px) {
+  .phase-plan-editor .phase-editor-prescription, .phase-plan-editor .phase-editor-range { grid-template-columns: 1fr 1fr; }
+  .phase-plan-editor .phase-editor-prescription > div, .phase-plan-editor .phase-editor-range > label:first-child,
+  .phase-plan-editor .phase-editor-prescription button, .phase-plan-editor .phase-editor-range button { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .phase-plan-editor .plan-edit-guide { grid-template-columns: 1fr; gap: 14px; }
+  .phase-plan-editor .plan-edit-general, .phase-plan-editor .phase-editor-overview { padding: 18px; }
+  .phase-plan-editor .plan-edit-general-fields { grid-template-columns: 1fr; gap: 16px; }
+  .phase-plan-editor .phase-editor-heading > span { width: 100%; }
+  .phase-plan-editor .phase-editor-view { width: 100%; }
+  .phase-plan-editor .plan-edit-review-alert { flex-wrap: wrap; padding: 16px; gap: 12px; }
+  .phase-plan-editor .plan-edit-review-alert > div { min-width: 160px; }
+  .phase-plan-editor .plan-edit-review-alert button { width: 100%; }
+  .phase-plan-editor .plan-edit-sessions-heading { align-items: flex-start; flex-wrap: wrap; }
+  .phase-plan-editor .plan-edit-day { padding: 16px !important; }
+  .phase-plan-editor .phase-session-label { width: 100%; }
+  .phase-plan-editor .plan-edit-view-help { flex-wrap: wrap; }
+  .phase-plan-editor .plan-editor-section > header { padding: 16px 12px; flex-wrap: wrap; gap: 12px; }
+  .phase-plan-editor .plan-edit-add { width: 100%; }
+  .phase-plan-editor .section-generation-controls { gap: 8px; }
+  .phase-plan-editor .section-generation-controls select, .phase-plan-editor .section-generation-controls button { width: 100%; }
+  .phase-plan-editor .plan-editor-exercises { padding: 0 10px 10px; }
+  .phase-plan-editor .plan-editor-section .plan-editor-exercise { padding: 14px 12px; }
+  .phase-plan-editor .plan-edit-exercise-preview { width: 48px; height: 56px; }
+  .phase-plan-editor .plan-edit-exercise-body { gap: 10px; }
+  .phase-plan-editor .plan-editor-exercise-actions { display: grid; grid-template-columns: 1fr 1fr; margin-left: 0; gap: 8px; }
+  .phase-plan-editor .plan-editor-exercise-actions button { padding: 10px 8px; justify-content: center; white-space: normal; }
+  .phase-plan-editor .plan-edit-exercise-warning { padding: 12px 10px; }
+  .phase-plan-editor .phase-editor-footer { bottom: calc(76px + env(safe-area-inset-bottom)); padding: 12px; flex-wrap: wrap; gap: 10px; }
+  .phase-plan-editor .phase-editor-footer > button { width: 100%; }
+  .phase-plan-editor .phase-editor-footer p { font-size: 12px; }
+  .plan-edit-modal .modal { max-height: calc(100dvh - 24px); padding: 18px 14px; }
+  .plan-edit-modal .modal-heading h2 { font-size: 21px; }
+  .plan-edit-modal .exercise-picker-modes { grid-template-columns: 1fr; }
+  .plan-edit-modal .exercise-picker-grid { grid-template-columns: 1fr; }
+  .plan-edit-modal .exercise-picker-card { display: grid; grid-template-columns: 64px minmax(0, 1fr); text-align: left; }
+  .plan-edit-modal .exercise-picker-preview { height: 74px; }
+  .plan-edit-modal .exercise-picker-copy { padding: 10px; }
+  .plan-edit-modal .form-grid { grid-template-columns: 1fr; }
+  .plan-edit-modal .plan-edit-modal-actions { flex-direction: column-reverse; }
+  .plan-edit-modal .plan-edit-modal-actions button { width: 100%; }
+}
