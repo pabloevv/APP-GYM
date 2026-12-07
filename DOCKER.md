@@ -28,8 +28,10 @@ VERTICAL_FOLDER_ID=1guoZ-uIDa5UgMZ_oUuyQal2xhHlIJqn1
 SYNC_VIDEOS_ON_START=true
 ```
 
-También puedes definir estas variables directamente en el `.env` de la raíz; Docker Compose las
-pasa al backend. No publiques ninguno de los dos archivos `.env`.
+La clave de Drive se inyecta exclusivamente mediante `APP-GYM-BE/.env`, sin valor
+predeterminado en Compose. Define ahí la clave nueva antes de recrear el backend.
+Los demás ajustes de Docker se configuran en el `.env` de la raíz. No publiques ninguno
+de los dos archivos `.env`.
 
 El archivo `.env` no se copia dentro de las imágenes ni se guarda en Git; Docker Compose lo
 inyecta solamente al contenedor del backend.

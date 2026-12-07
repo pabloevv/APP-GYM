@@ -9,3 +9,12 @@ artifacts/
 **/.env
 **/.env.local
 !.env.docker.example
+
+# Credenciales locales y claves privadas
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+**/*service-account*.json
+**/application_default_credentials.json
+**/*.pem
+**/*.key

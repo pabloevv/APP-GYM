@@ -20,15 +20,16 @@ async function mapConcurrent(items, limit, callback) {
   return results;
 }
 
-async function fetchDrive(url) {
+async function fetchDrive(url, apiKey) {
   let lastError;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(12_000) });
+      const response = await fetch(url, { headers: { "X-Goog-Api-Key": apiKey }, signal: AbortSignal.timeout(12_000) });
       if (response.ok || (response.status < 500 && response.status !== 429)) return response;
       lastError = new Error(`Google Drive API respondió ${response.status}`);
-    } catch (error) {
-      lastError = error;
+    } catch {
+      // Never propagate provider/network errors that may echo request credentials.
+      lastError = new Error("No se pudo conectar con Google Drive API.");
     }
     await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
   }
@@ -106,16 +107,15 @@ async function driveList(apiKey, query) {
   do {
     const url = new URL("https://www.googleapis.com/drive/v3/files");
     url.searchParams.set("q", query);
-    url.searchParams.set("key", apiKey);
     url.searchParams.set("pageSize", "1000");
     url.searchParams.set("fields", "nextPageToken,files(id,name,mimeType,parents)");
     url.searchParams.set("supportsAllDrives", "true");
     url.searchParams.set("includeItemsFromAllDrives", "true");
     if (pageToken) url.searchParams.set("pageToken", pageToken);
-    const response = await fetchDrive(url);
+    const response = await fetchDrive(url, apiKey);
     if (!response.ok) {
-      const detail = await response.text();
-      throw new Error(`Google Drive API respondió ${response.status}: ${detail}`);
+      // Provider response bodies can contain credential-bearing request details.
+      throw new Error(`Google Drive API respondió ${response.status}.`);
     }
     const page = await response.json();
     files.push(...(page.files || []));
