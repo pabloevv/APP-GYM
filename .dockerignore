@@ -7,6 +7,11 @@
 **/coverage
 **/test-results
 **/playwright-report
+**/*.pem
+**/*.key
+**/*service-account*.json
+**/application_default_credentials.json
 APP-GYM-BE/data/app-data.json
+APP-GYM-BE/data/repair-backups/
 artifacts
 projects

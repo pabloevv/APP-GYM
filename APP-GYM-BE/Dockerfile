@@ -8,7 +8,8 @@ RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 
 COPY --chown=node:node APP-GYM-BE/src ./src
 COPY --chown=node:node APP-GYM-BE/db ./db
-COPY --chown=node:node APP-GYM-BE/data ./data
+COPY --chown=node:node APP-GYM-BE/data/default-plan.json ./data/default-plan.json
+COPY --chown=node:node APP-GYM-BE/data/nutrition ./data/nutrition
 COPY --chown=node:node shared /app/shared
 
 USER node
