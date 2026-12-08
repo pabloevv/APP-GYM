@@ -1,4 +1,7 @@
-import { ArrowRight, Pencil, Plus, Search, ShieldCheck, Trash2 } from "lucide-react";
+import { ArrowRight, CalendarDays, Pencil, Plus, Search, ShieldCheck, Trash2 } from "lucide-react";
+import { useState } from 'react';
+import { RoutineScheduleModal } from '../components/plans/RoutineScheduleModal';
+import type { RoutineScheduleAction } from '../../../shared/routine-schedule';
 import type { Plan } from "../types";
 import { GeneratePlan } from '../components/plans/GeneratePlan';
 import { categories, categoryLabel, type AppData } from "../lib/storage";
@@ -18,14 +21,17 @@ interface RoutinesPageProps {
   onEditPlan: (plan: Plan) => void;
   onDeleteRequest: (id: string | null) => void;
   onDelete: (plan: Plan) => void;
+  onSchedule: (planId: string, action: RoutineScheduleAction) => Promise<void>;
 }
 
 const normalize = (value: string) => value.trim().toLocaleLowerCase("es");
 
 export function RoutinesPage({
   data, activePlan, filter, search, deletingPlanId, onFilterChange, onSearchChange,
-  onImport, onGenerated, onProfile, onSelectPlan, onEditPlan, onDeleteRequest, onDelete,
+  onImport, onGenerated, onProfile, onSelectPlan, onEditPlan, onDeleteRequest, onDelete, onSchedule,
 }: RoutinesPageProps) {
+  const [organizingPlanId, setOrganizingPlanId] = useState<string | null>(null);
+  const organizingPlan = data.plans.find((plan) => plan.id === organizingPlanId);
   const visiblePlans = data.plans.filter((plan) =>
     (filter === "all" || plan.category === filter) && normalize(plan.name).includes(normalize(search)),
   );
@@ -86,6 +92,7 @@ export function RoutinesPage({
                 <button className="secondary-button full-width" onClick={() => onSelectPlan(plan)}>
                   {plan.id === activePlan.id ? "Continuar mi plan" : "Elegir esta rutina"}<ArrowRight size={17} />
                 </button>
+                <button className="secondary-button full-width schedule-open-button" aria-label={`Organizar días de ${plan.name}`} onClick={() => setOrganizingPlanId(plan.id)}><CalendarDays size={17} /> Organizar días</button>
               </div>
             </article>
           );
@@ -99,6 +106,7 @@ export function RoutinesPage({
       </div>
       {!visiblePlans.length && <p className="empty-filter">No hay rutinas con estos filtros. Importa una o selecciona otra categoría.</p>}
       <div className="library-note"><ShieldCheck size={19} /><p>Tus rutinas y tu progreso se guardan en el servidor y están disponibles para cualquier cliente autorizado de la API.</p></div>
+      {organizingPlan && <RoutineScheduleModal data={data} plan={organizingPlan} onSave={onSchedule} onClose={() => setOrganizingPlanId(null)} />}
     </div>
   );
 }

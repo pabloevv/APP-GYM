@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildStrengthProgress, listStrengthExercises } from "./strength-progress";
+import { buildMuscleStrengthSeries, buildStrengthProgress, listStrengthExercises } from "./strength-progress";
+import { retainExerciseHistory } from './exercise-history';
+import type { CatalogExercise } from '../types';
 import type { AppData } from "./storage";
 import type { Exercise } from "../types";
 
@@ -38,5 +40,34 @@ describe("progreso de fuerza", () => {
     pounds.progress.one["day-two"].sets!["press-b"][0].weight = 110;
     pounds.progress.one["day-two"].sets!["press-b"][0].weightUnit = "lb";
     expect(buildStrengthProgress(pounds, "catalog:press")[1].weight).toBeCloseTo(49.895, 3);
+  });
+
+  it('keeps muscle group loads separate per exercise and retains archived assignments', () => {
+    const original = structuredClone(data);
+    original.plans[0].days.forEach((day) => { day.sections[0].exercises[0].muscles = ['chest', 'triceps']; });
+    const archived = retainExerciseHistory(original, { ...original, plans: [], progress: {} });
+    const series = buildMuscleStrengthSeries(archived);
+    expect(series).toHaveLength(1);
+    expect(series[0].muscles).toEqual(['chest', 'triceps']);
+    expect(series[0].points.map((point) => point.weight)).toEqual([50, 55]);
+
+    const second = { ...archived.exerciseHistory![0], eventKey: 'different-machine', catalogId: 'machine', name: 'Press máquina', weight: 100, muscles: ['chest'] as const };
+    archived.exerciseHistory!.push({ ...second, muscles: [...second.muscles] });
+    expect(buildMuscleStrengthSeries(archived).map((item) => item.points[0].weight)).toEqual([50, 100]);
+  });
+
+  it('uses canonical muscle assignments for legacy archived history without combining same-name IDs', () => {
+    const archived = retainExerciseHistory(data, { ...data, plans: [], progress: {} });
+    archived.exerciseHistory!.forEach((entry) => { delete entry.muscles; });
+    const catalog = [{ id: 'press', name: 'Renamed press', muscles: ['shoulders'] }] as CatalogExercise[];
+    expect(buildMuscleStrengthSeries(archived, catalog)[0].muscles).toEqual(['shoulders']);
+    expect(buildMuscleStrengthSeries(archived)[0].muscles).toContain('chest');
+  });
+
+  it('keeps missing loads unknown and zero loads measurable', () => {
+    const original = structuredClone(data);
+    original.progress.one['day-one'].sets!['press-a'].forEach((set) => { set.weight = null; });
+    original.progress.one['day-two'].sets!['press-b'][0].weight = 0;
+    expect(buildMuscleStrengthSeries(original)[0].points.map((point) => point.weight)).toEqual([null, 0]);
   });
 });

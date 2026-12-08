@@ -4264,7 +4264,7 @@ main {
 .strength-legend .strength-weight-dot { background: #b7e97f; }
 .strength-legend .strength-reps-dot { background: #7dc5ff; }
 .strength-chart-wrap { width: 100%; overflow-x: auto; }
-.strength-chart { display: block; width: 100%; min-width: 560px; overflow: visible; }
+.strength-chart { display: block; width: 100%; overflow: visible; }
 .strength-grid-line { stroke: #34402f; stroke-dasharray: 3 5; }
 .strength-axis-weight, .strength-axis-reps, .strength-date { font-size: 10px; font-family: "DM Sans", sans-serif; }
 .strength-axis-weight { fill: #b7e97f; }
@@ -4282,6 +4282,108 @@ main {
 .strength-empty > svg { color: var(--green); }
 .strength-empty h1 { margin: 16px 0 10px; font-size: 27px; }
 .strength-empty p { max-width: 440px; margin: 0 0 20px; color: var(--muted); line-height: 1.6; }
+.routine-progress { min-width: 0; }
+.schedule-open-button { margin-top: 10px; min-height: 44px; justify-content: center; gap: 8px; }
+.routine-schedule { min-width: 0; }
+.schedule-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+.schedule-tabs button { flex: 1 1 180px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: #172019; color: #edf2e8; font: inherit; cursor: pointer; }
+.schedule-tabs button[aria-selected="true"] { border-color: var(--green); background: #293d20; }
+.routine-schedule button:focus-visible, .routine-schedule select:focus-visible, .routine-schedule input:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+.schedule-help { color: var(--muted); font-size: 13px; line-height: 1.8; }
+.schedule-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.schedule-fields label { display: grid; gap: 8px; min-width: 0; color: #c1cbb8; font-size: 13px; }
+.schedule-fields select { width: 100%; min-width: 0; min-height: 44px; padding: 10px 30px 10px 10px; border: 1px solid #45543c; border-radius: 8px; background: #172019; color: #edf2e8; font: inherit; }
+.schedule-sections { display: grid; gap: 10px; padding: 16px 0; margin: 18px 0; border: 0; }
+.schedule-sections legend { font-size: 14px; font-weight: 700; }
+.schedule-sections label { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.schedule-sections input { width: 22px; height: 22px; flex: 0 0 auto; accent-color: var(--green); }
+.schedule-sections span { min-width: 0; }
+.schedule-sections strong { font-size: 13px; }
+.schedule-sections small { display: block; margin-top: 4px; color: var(--muted); line-height: 1.6; overflow-wrap: anywhere; }
+.schedule-preview { border: 1px solid #45543c; border-radius: 12px; margin: 20px 0; padding: 16px; overflow-wrap: anywhere; }
+.schedule-preview h3 { margin: 0 0 10px; font-size: 15px; }
+.schedule-preview p, .schedule-preview li { color: var(--muted); font-size: 13px; line-height: 1.8; }
+.schedule-preview ul { padding-left: 20px; }
+.schedule-error { border: 1px solid #805638; border-radius: 10px; padding: 12px; color: #fac6a5; font-size: 13px; line-height: 1.7; }
+.schedule-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 20px; }
+.schedule-actions button { min-height: 44px; }
+@media (max-width: 760px) {
+  .schedule-fields { grid-template-columns: minmax(0, 1fr); }
+  .schedule-actions button { width: 100%; justify-content: center; white-space: normal; }
+}
+.routine-progress-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 22px 0; }
+.routine-progress-controls .strength-select { min-width: 0; }
+.routine-progress-context { padding: 16px; margin-bottom: 20px; border: 1px solid var(--line); border-radius: 12px; background: #111a13; }
+.routine-progress-context h3, .routine-progress-session h3 { margin: 0 0 8px; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+.routine-progress-context p, .routine-progress-session p { line-height: 1.7; }
+.routine-progress-exercises { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; margin: 12px 0; }
+.routine-progress-exercises li { border: 1px solid #36462c; border-radius: 8px; padding: 7px 10px; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.routine-progress-session { margin-top: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+.workspace-recovery { width: 100%; max-width: 700px; padding: 24px; margin: 24px auto; }
+.workspace-recovery nav { display: flex; flex-wrap: wrap; gap: 10px; }
+.workspace-recovery nav button { min-height: 44px; }
+.storage-error { flex-wrap: wrap; }
+.storage-error p { min-width: 130px; }
+.routine-progress-heading { align-items: flex-start; gap: 20px; }
+.routine-progress-heading h2 { margin: 0 0 7px; font-size: 18px; }
+.routine-progress-heading p { margin: 0; line-height: 1.6; }
+.routine-progress-chart { width: 100%; min-width: 0; }
+.routine-progress-chart > svg { display: block; width: 100%; }
+.routine-progress-chart .strength-date, .routine-progress-chart .strength-axis-weight { font-size: 11px; }
+.routine-progress-legend { display: flex; flex-wrap: wrap; gap: 12px 20px; padding: 0; margin: 12px 0; list-style: none; font-size: 12px; line-height: 1.5; }
+.routine-progress-legend li { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.routine-progress-legend i { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
+.routine-progress-legend-button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 10px; border: 1px solid transparent; border-radius: 8px; color: #f0f4eb; background: transparent; font: inherit; text-align: left; line-height: 1.5; cursor: pointer; overflow-wrap: anywhere; }
+.routine-progress-legend-button.is-selected { border-color: #729255; background: #24351e; }
+.routine-progress-legend-button.is-muted { color: #929e8b; }
+.routine-progress-legend-button.is-muted i { opacity: .4; }
+.routine-progress-legend-button:hover { border-color: #729255; }
+.routine-progress-legend-button:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+.routine-progress-filter-status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.routine-progress-filter-status p { flex: 1 1 200px; color: var(--muted); font-size: 12px; line-height: 1.7; margin: 0; }
+.routine-progress-filter-status button { min-height: 44px; }
+.routine-progress-empty { padding: 24px 0; color: var(--muted); line-height: 1.6; }
+.routine-progress-records { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 8px; }
+.routine-progress-records summary { cursor: pointer; min-height: 44px; padding: 12px 0; font-size: 13px; line-height: 1.5; }
+.routine-progress-records summary:focus-visible, .strength-select select:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+.routine-progress-exercise h3 { margin: 18px 0 8px; font-size: 14px; overflow-wrap: anywhere; }
+.routine-progress-record { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.routine-progress-record strong { color: #f0f4eb; }
+.strength-chart-point { cursor: pointer; outline: none; }
+.strength-point-dot { pointer-events: none; }
+.strength-chart-point:focus-visible .strength-point-dot { stroke: #fff; stroke-width: 4; }
+.strength-chart-point:hover .strength-point-dot { stroke: #fff; stroke-width: 2; }
+.strength-point-select { margin-top: 20px; min-width: 0; }
+.strength-point-details { margin: 16px 0 24px; padding: 18px; border: 1px solid #45543c; border-radius: 12px; background: #101a13; scroll-margin-bottom: 90px; overflow-wrap: anywhere; }
+.strength-point-heading h3 { margin: 10px 0 8px; font-size: 18px; line-height: 1.5; }
+.strength-point-heading p { margin: 6px 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.strength-point-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 20px 0 14px; }
+.strength-point-stats dt, .strength-point-sets dt { color: var(--muted); font-size: 11px; line-height: 1.6; }
+.strength-point-stats dd, .strength-point-sets dd { margin: 4px 0 0; color: #f0f4eb; font-size: 16px; font-weight: 700; }
+.strength-point-change { color: #d5e5c8; font-size: 13px; line-height: 1.7; }
+.strength-point-details > .muted-note { line-height: 1.7; }
+.strength-point-sets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; list-style: none; padding: 0; margin: 16px 0 0; }
+.strength-point-sets li { padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #172019; }
+.strength-point-set-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 13px; }
+.strength-point-set-title time { color: var(--muted); }
+.strength-point-sets dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; }
+@media (max-width: 760px) {
+  .strength-point-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .strength-point-sets { grid-template-columns: minmax(0, 1fr); }
+  .strength-point-details { padding: 14px; }
+  .routine-progress-controls { grid-template-columns: minmax(0, 1fr); }
+  .strength-heading, .routine-progress-heading { flex-direction: column; align-items: stretch; }
+  .strength-heading > div, .strength-select { min-width: 0; width: 100%; }
+  .strength-select select { min-height: 44px; font-size: 14px; }
+  .strength-chart-card, .strength-history { padding: 16px; }
+  .strength-chart-title { flex-direction: column; gap: 12px; }
+  .strength-chart-title h2 { overflow-wrap: anywhere; }
+  .strength-history-row { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .strength-history-row small { text-align: left; }
+  .strength-message { align-items: flex-start; line-height: 1.6; }
+  .routine-progress-record { grid-template-columns: 1fr 1fr; }
+  .routine-progress-record > span:last-child { grid-column: 1 / -1; }
+}
 
 .catalog-card-thumbnail {
   width: 100%;

@@ -22,10 +22,14 @@ export function exerciseHistory(data: AppData): ExerciseHistoryEntry[] {
         if (!set.completedAt || !Number.isFinite(Date.parse(set.completedAt))) continue;
         const completedAt = new Date(set.completedAt).toISOString();
         const source = [plan.id, day.id, exercise.id];
-        const eventKey = key([...source, set.setNumber, completedAt]);
+        const eventKey = set.historyEventKey || key([...source, set.setNumber, completedAt]);
         const previous = entries.get(eventKey);
         entries.set(eventKey, { ...set, completedAt, eventKey, sessionKey: key([...source, progress?.startedAt || '']),
           catalogId: previous?.catalogId || exercise.catalogId, name: exercise.name,
+          muscles: exercise.muscles?.length ? exercise.muscles : previous?.muscles,
+          workout: previous?.workout || { planName: plan.name, day: day.day, week: day.week, type: day.type, phase: day.phase,
+            sectionId: section.id, muscles: [...new Set(day.sections.filter((item) => item.id === 'main').flatMap((item) => item.exercises.flatMap((item) => item.muscles)))],
+            startedAt: progress?.startedAt },
           sourcePlanId: plan.id, sourceDayId: day.id, sourceOccurrenceId: exercise.id });
       }
     }
@@ -45,7 +49,9 @@ export function latestExerciseSets(data: AppData, target: Exercise) {
   if (!latest) return [];
   const sets = new Map<number, ExerciseHistoryEntry>();
   for (const entry of entries) {
-    if (entry.sessionKey !== latest.sessionKey || entry.completedAt!.slice(0, 10) !== latest.completedAt!.slice(0, 10)) continue;
+    if (entry.sessionKey !== latest.sessionKey) continue;
+    // Legacy snapshots lack startedAt; only those need a date to separate sessions.
+    if (latest.sessionKey.endsWith(', ""]') && entry.completedAt!.slice(0, 10) !== latest.completedAt!.slice(0, 10)) continue;
     if (!sets.has(entry.setNumber)) sets.set(entry.setNumber, entry);
   }
   return [...sets.values()].sort((a, b) => a.setNumber - b.setNumber).map((entry) => ({

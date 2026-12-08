@@ -10,6 +10,9 @@ import { closeDatabase, ensureSchema, getPool, postgresEnabled } from "../config
 import { normaliseExerciseName } from "../utils/exercise-normalizer.js";
 import { mergeFileHistory, persistExerciseHistory, readExerciseHistory } from './exercise-history.service.js';
 import { repairPlanSectionIntegrity } from "../utils/section-integrity.js";
+import { addExtraWorkout, moveRecordedWorkout } from '../../../shared/routine-schedule.js';
+import { routineFileToPlan, validateRoutineFile } from '../../../shared/routine-transfer.js';
+import { preserveUnseenAssignments } from './user-training.service.js';
 
 const directory = dirname(fileURLToPath(import.meta.url));
 const databaseFile = join(directory, "..", "..", "data", "app-data.json");
@@ -31,7 +34,9 @@ function scheduleRelationalProjection(userId, data) {
         client = await getPool().connect();
         await client.query("BEGIN");
         await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`workspace:${userId}`]);
-        await syncRelationalState(client, latest, userId);
+        // A queued worker must never re-project an older snapshot after a day correction.
+        const committed = await client.query('SELECT payload FROM user_app_state WHERE user_id=$1', [userId]);
+        await syncRelationalState(client, committed.rows[0]?.payload || latest, userId);
         await client.query("COMMIT");
       } catch (error) {
         if (client) await client.query("ROLLBACK");
@@ -80,6 +85,10 @@ function normalise(data) {
     progress: data.progress && typeof data.progress === "object" ? data.progress : {},
     exerciseHistory: Array.isArray(data.exerciseHistory) ? data.exerciseHistory : [],
   }));
+}
+
+function withKnownPlans(data) {
+  return { ...data, knownPlanIds: data.plans.map((plan) => plan.id) };
 }
 
 async function readSeedData() {
@@ -383,7 +392,7 @@ async function readPostgresData(userId = null) {
   let data;
   try {
     await client.query("BEGIN");
-    await client.query("SELECT id FROM app_users WHERE id = $1 FOR UPDATE", [userId]);
+    await client.query("SELECT id FROM app_users WHERE id = $1 FOR NO KEY UPDATE", [userId]);
     const existing = await client.query("SELECT payload FROM user_app_state WHERE user_id = $1", [userId]);
     if (existing.rows[0]) {
       data = normalise(existing.rows[0].payload);
@@ -431,7 +440,7 @@ export async function readAppData(userId = null) {
       } catch (error) { await client.query('ROLLBACK'); throw error; }
       finally { client.release(); }
     }
-    return { ...data, exerciseHistory: await readExerciseHistory(pool, userId) };
+    return withKnownPlans({ ...data, exerciseHistory: await readExerciseHistory(pool, userId) });
   }
   const initial = await readSeedData();
   try {
@@ -443,7 +452,113 @@ export async function readAppData(userId = null) {
   return mergeFileHistory(initial, initial);
 }
 
+export async function scheduleRoutine(userId, planId, action) {
+  if (!action || !['move', 'extra'].includes(action.kind) || typeof action.sourceDayId !== 'string' || typeof action.targetDayId !== 'string') {
+    throw new Error('La solicitud para organizar los días no es válida.');
+  }
+  const apply = (data) => action.kind === 'move' ? moveRecordedWorkout(data, planId, action.sourceDayId, action.targetDayId)
+    : addExtraWorkout(data, planId, action.sourceDayId, action.targetDayId, action.sectionIds, () => `exercise-${randomUUID()}`);
+  if (!postgresEnabled) {
+    const saved = await readSeedData();
+    const current = mergeFileHistory(saved, saved);
+    const next = apply(current);
+    await writeFileData(next);
+    return next;
+  }
+  // Read only the authenticated account's committed workspace; organizing never creates another plan.
+  await ensureSchema();
+  const client = await getPool().connect();
+  let next;
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`workspace:${userId}`]);
+    await client.query('SELECT id FROM app_users WHERE id=$1 FOR NO KEY UPDATE', [userId]);
+    const saved = await client.query('SELECT payload FROM user_app_state WHERE user_id=$1 FOR UPDATE', [userId]);
+    if (!saved.rows[0]) throw new Error('La rutina ya no está disponible. Reintenta la carga.');
+    const current = normalise(saved.rows[0].payload);
+    await persistExerciseHistory(client, userId, current);
+    current.exerciseHistory = await readExerciseHistory(client, userId);
+    next = apply(current);
+    if (action.kind === 'move') {
+      const original = new Map(current.exerciseHistory.map((entry) => [entry.eventKey, entry]));
+      for (const entry of next.exerciseHistory) {
+        const previous = original.get(entry.eventKey);
+        if (previous?.sourceDayId === entry.sourceDayId && previous?.sourceOccurrenceId === entry.sourceOccurrenceId) continue;
+        await client.query(`UPDATE user_exercise_history SET source_day_id=$3, source_occurrence_id=$4,
+          session_key=$5, workout_context=$6::jsonb WHERE user_id=$1 AND event_key=$2`,
+        [userId, entry.eventKey, entry.sourceDayId, entry.sourceOccurrenceId, entry.sessionKey, JSON.stringify(entry.workout)]);
+      }
+      const day = await client.query('SELECT d.id FROM workout_days d JOIN plans p ON p.id=d.plan_id WHERE p.owner_id=$1 AND p.id=$2 AND d.external_id=$3', [userId, planId, action.sourceDayId]);
+      if (day.rows[0]) {
+        await client.query('DELETE FROM exercise_progress WHERE user_id=$1 AND routine_exercise_id IN (SELECT r.id FROM routine_exercises r JOIN workout_sections s ON s.id=r.workout_section_id WHERE s.workout_day_id=$2)', [userId, day.rows[0].id]);
+        await client.query('DELETE FROM day_progress WHERE user_id=$1 AND workout_day_id=$2', [userId, day.rows[0].id]);
+        await client.query('DELETE FROM workout_sessions WHERE user_id=$1 AND workout_day_id=$2 AND session_number=1', [userId, day.rows[0].id]);
+      }
+    }
+    await persistExerciseHistory(client, userId, next);
+    const { exerciseHistory: _history, ...payload } = next;
+    await client.query('UPDATE user_app_state SET payload=$2::jsonb, exercise_history_migrated=true, updated_at=now() WHERE user_id=$1', [userId, JSON.stringify(payload)]);
+    next.exerciseHistory = await readExerciseHistory(client, userId);
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally { client.release(); }
+  scheduleRelationalProjection(userId, next);
+  return withKnownPlans(next);
+}
+
+export async function assignUserRoutine(actorId, userId, input) {
+  if (!postgresEnabled) throw new Error('La asignación de rutinas requiere PostgreSQL.');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
+    throw Object.assign(new Error('Usuario inválido.'), { status: 400 });
+  }
+  if (!input || typeof input.makeActive !== 'boolean' || typeof input.sourceFile !== 'string' || input.sourceFile.length > 255) {
+    throw Object.assign(new Error('Indica el archivo y si la nueva rutina será activa.'), { status: 400 });
+  }
+  let plan;
+  try { plan = routineFileToPlan(validateRoutineFile(input.routine), randomUUID, input.sourceFile); }
+  catch (error) { throw Object.assign(error, { status: 400 }); }
+  await ensureSchema();
+  const prepared = await hydrateFromCatalog(normalise({ version: 1, plans: [plan], activePlanId: plan.id, progress: {} }));
+  plan = prepared.plans[0];
+  plan.metadata = { ...plan.metadata, adminAssigned: true };
+  const client = await getPool().connect();
+  let next;
+  try {
+    await client.query('BEGIN');
+    const actor = (await client.query('SELECT role, is_active FROM app_users WHERE id=$1', [actorId])).rows[0];
+    if (actor?.role !== 'admin' || !actor.is_active) throw Object.assign(new Error('Solo un administrador aprobado puede asignar rutinas.'), { status: 403 });
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`workspace:${userId}`]);
+    const target = await client.query('SELECT id FROM app_users WHERE id=$1 FOR NO KEY UPDATE', [userId]);
+    if (!target.rowCount) throw Object.assign(new Error('El usuario no existe.'), { status: 404 });
+    const saved = await client.query('SELECT payload FROM user_app_state WHERE user_id=$1 FOR UPDATE', [userId]);
+    // Re-read and append under the user's write lock. Never overwrite their current progress.
+    const current = saved.rows[0] ? normalise(saved.rows[0].payload) : { version: 1, plans: [], activePlanId: '', progress: {} };
+    await persistExerciseHistory(client, userId, current);
+    const { exerciseHistory: _history, ...payload } = current;
+    next = { ...payload, plans: [...current.plans, plan], activePlanId: input.makeActive || !current.plans.length ? plan.id : current.activePlanId };
+    await client.query(`INSERT INTO user_app_state(user_id,payload,exercise_history_migrated,updated_at)
+      VALUES ($1,$2::jsonb,true,now()) ON CONFLICT(user_id) DO UPDATE
+      SET payload=EXCLUDED.payload, exercise_history_migrated=true, updated_at=now()`, [userId, JSON.stringify(next)]);
+    // Establish ownership and preferences now, so a first visit never creates a default plan.
+    // Project exercise rows in the existing worker instead of blocking uploads on every saved day.
+    await client.query(`INSERT INTO plans(id,owner_id,name,description,category,source_file,imported_at,metadata)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb)`,
+    [plan.id, userId, plan.name, plan.description, plan.category, plan.sourceFile, plan.importedAt, JSON.stringify(plan.metadata)]);
+    await client.query(`INSERT INTO user_preferences(user_id,active_plan_id,updated_at) VALUES ($1,$2,now())
+      ON CONFLICT(user_id) DO UPDATE SET active_plan_id=EXCLUDED.active_plan_id, updated_at=now()`, [userId, next.activePlanId]);
+    await client.query('COMMIT');
+  } catch (error) { await client.query('ROLLBACK'); throw error; }
+  finally { client.release(); }
+  scheduleRelationalProjection(userId, next);
+  return { userId, routineId: plan.id };
+}
+
 export async function writeAppData(data, userId = null) {
+  if (data?.knownPlanIds != null && (!Array.isArray(data.knownPlanIds) || data.knownPlanIds.some((id) => typeof id !== 'string'))) {
+    throw new Error('La lista de rutinas conocidas no es válida. Reintenta la carga.');
+  }
   let safeData = normalise(data);
   if (!postgresEnabled) return writeFileData(mergeFileHistory(await readSeedData(), safeData));
   await ensureSchema();
@@ -452,10 +567,14 @@ export async function writeAppData(data, userId = null) {
     const client = await getPool().connect();
     try {
       await client.query('BEGIN');
-      await client.query('SELECT id FROM app_users WHERE id=$1 FOR UPDATE', [userId]);
+      // Serialize workspace writers while allowing catalog projections' foreign-key reads.
+      await client.query('SELECT id FROM app_users WHERE id=$1 FOR NO KEY UPDATE', [userId]);
       const foreignPlans = await client.query('SELECT id FROM plans WHERE id=ANY($1::varchar[]) AND owner_id IS DISTINCT FROM $2::uuid', [safeData.plans.map((plan) => plan.id), userId]);
       if (foreignPlans.rowCount) throw new Error('La rutina pertenece a otra cuenta.');
       const previous = await client.query('SELECT payload FROM user_app_state WHERE user_id=$1 FOR UPDATE', [userId]);
+      const previousData = previous.rows[0]?.payload;
+      // Older open tabs must not drop admin assignments they have never loaded.
+      safeData = preserveUnseenAssignments(previousData, safeData, data.knownPlanIds);
       await persistExerciseHistory(client, userId, previous.rows[0]?.payload || {}, safeData);
       // History is server-owned. Never trust or duplicate the incoming history array in the snapshot.
       const { exerciseHistory: _history, ...payload } = safeData;
@@ -467,7 +586,7 @@ export async function writeAppData(data, userId = null) {
     } catch (error) { await client.query('ROLLBACK'); throw error; }
     finally { client.release(); }
     scheduleRelationalProjection(userId, safeData);
-    return safeData;
+    return withKnownPlans(safeData);
   }
   const client = await getPool().connect();
   try {

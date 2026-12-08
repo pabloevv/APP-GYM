@@ -40,11 +40,11 @@ import type {
   WorkoutSection,
 } from "./types";
 import { categoryLabel, formatDuration } from "./lib/storage";
-import { findPersonalRecord, findPersonalRecordSets } from "./lib/personal-record";
-import { retainExerciseHistory } from './lib/exercise-history';
+import { findPersonalRecord } from "./lib/personal-record";
+import { latestExerciseSets, retainExerciseHistory } from './lib/exercise-history';
 import { exerciseCatalogChanged, replaceExercisesAcrossPlan } from "./lib/plan-exercise-replacements";
 import type { AppData } from "./lib/storage";
-import { fetchAdminCatalog, fetchAppData, fetchAuthStatus, logout, saveAppData } from "./services/api.service";
+import { fetchAdminCatalog, fetchAppData, fetchAuthStatus, logout, saveAppData, scheduleRoutine } from "./services/api.service";
 import type { AuthStatus, SessionUser } from "./services/api.service";
 import { ImportPanel } from "./components/plans/ImportPanel";
 import { Modal } from "./components/ui/Modal";
@@ -162,7 +162,16 @@ function App() {
   if (page === "nutrition") return <NutritionShell user={session.user} onNavigate={navigate} onLogout={() => void signOut()} />;
 
   if (!storedData) {
-    return <main className="app-shell"><p className="storage-error">{storageError || "Cargando tus rutinas…"}{storageError && <button className="secondary-button" onClick={() => window.location.reload()}>Reintentar</button>}</p></main>;
+    return <main className="app-shell"><section className="workspace-recovery">
+      <nav aria-label="Navegación de recuperación">
+        <button className="secondary-button" onClick={() => navigate("plan")}>Mi plan</button>
+        <button className="secondary-button" onClick={() => navigate("library")}>Mis rutinas</button>
+        <button className="secondary-button" onClick={() => navigate("strength")}>Progreso de pesos</button>
+        <button className="secondary-button" onClick={() => navigate("nutrition")}>Nutrición</button>
+      </nav>
+      <p className="storage-error" role={storageError ? 'alert' : 'status'}>{storageError || "Cargando tus rutinas…"}</p>
+      {storageError && <button className="primary-button" onClick={() => window.location.reload()}>Reintentar</button>}
+    </section></main>;
   }
   const data = storedData;
   const currentUser = session.user;
@@ -654,6 +663,7 @@ function App() {
             <div className="storage-error" role="alert">
               <Info size={19} />
               <p>{storageError}</p>
+              <button className="secondary-button" onClick={() => window.location.reload()}>Reintentar</button>
               <button
                 className="icon-button"
                 aria-label="Cerrar aviso"
@@ -1188,6 +1198,18 @@ function App() {
                 navigate("edit-plan", { planId: nextPlan.id });
               }}
               onDeleteRequest={setDeletingLibraryPlanId}
+              onSchedule={async (planId, action) => {
+                try {
+                  const saved = await scheduleRoutine(planId, action);
+                  ++saveVersion.current;
+                  setData(saved);
+                  setStorageError('');
+                  notify(action.kind === 'move' ? 'Entrenamiento movido al día correcto. Se conservaron los registros y récords.' : 'Día extra añadido a tu rutina.');
+                } catch (cause) {
+                  setStorageError(cause instanceof Error ? cause.message : 'No se pudieron guardar los días. Reintenta la carga.');
+                  throw cause;
+                }
+              }}
               onDelete={(nextPlan) => {
                 if (data.plans.length === 1) {
                   notify("La última rutina no se puede eliminar.");
@@ -1217,7 +1239,7 @@ function App() {
               onGoToPlan={() => navigate("plan")}
             />
           )}
-          {page === "strength" && <StrengthProgressPage data={data} onGoToPlan={() => navigate("plan")} />}
+          {page === "strength" && <StrengthProgressPage data={data} initialDayId={day.id} onGoToPlan={() => navigate("plan")} />}
           {page === "import" && (
             <ImportPanel
               onSave={saveImported}
@@ -1417,7 +1439,7 @@ function App() {
         <ExercisePlayer
           exercise={playerExercise}
           performance={currentProgress.sets?.[playerExercise.id]}
-          priorPerformance={findPersonalRecordSets(data, playerExercise)}
+          priorPerformance={latestExerciseSets(data, playerExercise)}
           personalRecord={playerPersonalRecord}
           timersActive={started}
           onSavePerformance={(sets) => saveExercisePerformance(playerExercise, sets)}

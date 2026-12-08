@@ -1,9 +1,10 @@
 import express from "express";
 import { listUsers, updateUserAccess } from "./services/user-management.service.js";
+import { exportUserRoutine, getUserTraining } from './services/user-training.service.js';
 import { Readable } from "node:stream";
 import { authStatus, login, logout, register, requireAdmin, requireAuth, setupAdmin } from "./services/auth.service.js";
 import { createCatalogExercise, importDriveCatalog, listCatalogExercises, updateCatalogExercise } from "./services/catalog.service.js";
-import { checkDataStore, closeDataStore, readAppData, writeAppData } from "./services/workspace.service.js";
+import { assignUserRoutine, checkDataStore, closeDataStore, readAppData, scheduleRoutine, writeAppData } from "./services/workspace.service.js";
 import { applyDriveVideos, flattenDriveCatalog, loadDriveVideoCatalog } from "./services/video-sync.service.js";
 import { addInjury, deleteInjury, getUserProfile, saveUserProfile, updateInjury } from "./services/profile.service.js";
 import { generateRoutine } from './services/routine-generator.service.js';
@@ -125,6 +126,18 @@ app.get(`${apiPrefix}/admin/users`, requireAuth, requireAdmin, async (_request, 
   try {
     response.json(await listUsers());
   } catch (error) { next(error); }
+});
+app.get(`${apiPrefix}/admin/users/:id/training`, requireAuth, requireAdmin, async (request, response, next) => {
+  try { response.json(await getUserTraining(request.params.id)); }
+  catch (error) { response.status(error.status || 500); next(error); }
+});
+app.get(`${apiPrefix}/admin/users/:id/routines/:planId/export`, requireAuth, requireAdmin, async (request, response, next) => {
+  try { response.json(await exportUserRoutine(request.params.id, request.params.planId)); }
+  catch (error) { response.status(error.status || 500); next(error); }
+});
+app.post(`${apiPrefix}/admin/users/:id/routines`, requireAuth, requireAdmin, async (request, response, next) => {
+  try { response.status(201).json(await assignUserRoutine(request.user.id, request.params.id, request.body)); }
+  catch (error) { response.status(error.status || 400); next(error); }
 });
 app.patch(`${apiPrefix}/admin/users/:id`, requireAuth, requireAdmin, async (request, response, next) => {
   try {
@@ -339,6 +352,10 @@ app.get(`${apiPrefix}/drive/video/:fileId`, async (request, response) => {
       response.status(502).end();
     }
   }
+});
+app.post(`${apiPrefix}/routines/:id/schedule`, requireAuth, async (request, response, next) => {
+  try { response.json(await scheduleRoutine(request.user.id, request.params.id, request.body)); }
+  catch (error) { response.status(400); next(error); }
 });
 
 app.use((request, response) => {

@@ -33,8 +33,8 @@ services:
 
   backend:
     build:
-      context: ./APP-GYM-BE
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: APP-GYM-BE/Dockerfile
     restart: unless-stopped
     env_file:
       - ./APP-GYM-BE/.env
@@ -63,7 +63,7 @@ services:
         condition: service_healthy
     volumes:
       # Solo se usa para importar el estado JSON actual la primera vez.
-      - ./APP-GYM-BE/data:/app/data:ro
+      - ./APP-GYM-BE/data:/app/APP-GYM-BE/data:ro
     mem_limit: 256m
     mem_reservation: 128m
     healthcheck:
@@ -85,8 +85,8 @@ services:
 
   frontend:
     build:
-      context: ./APP-GYM-FE
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: APP-GYM-FE/Dockerfile
       args:
         VITE_API_URL: /api/v1
     restart: unless-stopped

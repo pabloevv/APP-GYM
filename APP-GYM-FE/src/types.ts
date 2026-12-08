@@ -106,6 +106,7 @@ export interface CatalogExercise {
 }
 
 export interface ExerciseSetPerformance {
+  historyEventKey?: string;
   setNumber: number;
   actualReps: number | null;
   weight: number | null;
@@ -126,6 +127,7 @@ export interface WorkoutSection {
 }
 
 export interface WorkoutDay {
+  extraWorkout?: { sourceDayId: string; sectionIds: SectionId[] };
   id: string;
   day: number;
   week: number;
@@ -150,6 +152,7 @@ export interface Plan {
   importedAt: string | null;
   days: WorkoutDay[];
   metadata: {
+    adminAssigned?: boolean;
     phasePrescriptions?: Record<string, { sets: number; reps: string }>;
     sheetName: string;
     summaryRows: (string | number | null)[][];

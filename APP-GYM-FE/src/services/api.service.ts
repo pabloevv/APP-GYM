@@ -1,5 +1,9 @@
 import type { CatalogExercise, Plan, RoutineGenerationOptions } from "../types";
 import type { AppData } from "../lib/storage";
+import { assertWorkspaceData } from "../lib/workspace-validation";
+import { assertUserTraining, validTrainingSummary, type TrainingSummary } from '../lib/admin-training';
+import type { RoutineScheduleAction } from '../../../shared/routine-schedule';
+import { validateRoutineFile, type RoutineFile } from '../../../shared/routine-transfer';
 
 export interface SessionUser {
   id: string;
@@ -69,34 +73,95 @@ export function login(input: { username: string; password: string }) {
 export function register(input: { fullName: string; username: string; password: string }) {
   return request<{ pendingApproval: true }>("/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
 }
-export interface ManagedUser extends SessionUser { isActive: boolean; createdAt: string }
-export function fetchUsers() { return request<ManagedUser[]>("/admin/users"); }
-export function updateUserAccess(id: string, input: { role: SessionUser["role"]; isActive: boolean }) {
-  return request<ManagedUser>(`/admin/users/${encodeURIComponent(id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
+export interface ManagedUser extends SessionUser { isActive: boolean; createdAt: string; training: TrainingSummary }
+function validManagedUser(value: unknown): value is Omit<ManagedUser, 'training'> {
+  if (!value || typeof value !== 'object') return false;
+  const user = value as Record<string, unknown>;
+  return typeof user.id === 'string' && typeof user.fullName === 'string' && typeof user.username === 'string'
+    && ['user', 'admin'].includes(String(user.role)) && typeof user.isActive === 'boolean'
+    && typeof user.createdAt === 'string' && Number.isFinite(Date.parse(user.createdAt));
+}
+export async function fetchUsers() {
+  const value = await request<unknown>("/admin/users");
+  if (!Array.isArray(value) || !value.every((user) => validManagedUser(user) && validTrainingSummary((user as ManagedUser).training))) {
+    throw new Error('La lista de usuarios recibida no es válida. Reintenta la carga.');
+  }
+  return value as ManagedUser[];
+}
+export async function fetchUserTraining(id: string) {
+  const value = await request<unknown>(`/admin/users/${encodeURIComponent(id)}/training`);
+  assertUserTraining(value, id);
+  return value;
+}
+export async function fetchUserRoutineFile(userId: string, routineId: string) {
+  const value = await request<{ userId: string; routine: unknown }>(`/admin/users/${encodeURIComponent(userId)}/routines/${encodeURIComponent(routineId)}/export`);
+  if (!value || value.userId !== userId) throw new Error('La rutina recibida no corresponde al usuario. Reintenta la descarga.');
+  return validateRoutineFile(value.routine);
+}
+export async function assignRoutineToUser(userId: string, routine: RoutineFile, sourceFile: string, makeActive: boolean) {
+  const value = await request<{ userId: string; routineId: string }>(`/admin/users/${encodeURIComponent(userId)}/routines`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ routine: validateRoutineFile(routine), sourceFile, makeActive }),
+  });
+  if (!value || value.userId !== userId || typeof value.routineId !== 'string' || !value.routineId) {
+    throw new Error('La respuesta de asignación no es válida. Actualiza el seguimiento antes de volver a enviar el archivo.');
+  }
+  return value;
+}
+export async function updateUserAccess(id: string, input: { role: SessionUser["role"]; isActive: boolean }) {
+  const value = await request<unknown>(`/admin/users/${encodeURIComponent(id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
+  if (!validManagedUser(value) || value.id !== id) throw new Error('El usuario recibido no es válido. Actualiza la lista.');
+  return value;
 }
 export async function logout() { await pendingSave.catch(() => undefined); return request<void>("/auth/logout", { method: "POST" }); }
 export function syncDriveVideos() {
   return request<{ uniqueExercises: number; matchedExercises: number; exerciseInstancesUpdated: number; database: { folders: number; videos: number } }>("/videos/sync", { method: "POST" });
 }
 export function fetchCatalog() { return request<CatalogExercise[]>("/exercises?status=active"); }
-export function fetchAdminCatalog() { return request<CatalogExercise[]>("/exercises?status=all"); }
+export async function fetchAdminCatalog() {
+  const value = await request<CatalogExercise[]>("/exercises?status=all");
+  if (!Array.isArray(value) || value.some((exercise) => !exercise || typeof exercise.id !== 'string'
+    || typeof exercise.name !== 'string' || (exercise.muscles != null && (!Array.isArray(exercise.muscles) || exercise.muscles.some((code) => typeof code !== 'string'))))) {
+    throw new Error('El catálogo recibido no es válido. Reintenta la carga.');
+  }
+  return value;
+}
 export function createCatalogExercise(exercise: Partial<CatalogExercise>) {
   return request<CatalogExercise>("/exercises", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(exercise) });
 }
 export function updateCatalogExercise(id: string, exercise: Partial<CatalogExercise>) {
   return request<CatalogExercise>(`/exercises/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(exercise) });
 }
-export function fetchAppData() { return request<AppData>("/app-data"); }
+export async function fetchAppData() {
+  const value = await request<unknown>("/app-data");
+  assertWorkspaceData(value);
+  return value;
+}
 export async function generateRoutine(weeks: number, options?: RoutineGenerationOptions) {
   await pendingSave;
   return request<Plan>('/routines/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ weeks, ...options }) });
 }
 export function saveAppData(data: AppData) {
   const requestSave = pendingSave.catch(() => undefined).then(() =>
-    request<AppData>("/app-data", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }),
+    request<unknown>("/app-data", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }).then((value) => {
+      assertWorkspaceData(value);
+      return value;
+    }),
   );
   pendingSave = requestSave;
   return requestSave;
+}
+
+export function scheduleRoutine(planId: string, action: RoutineScheduleAction) {
+  const scheduled = pendingSave.catch(() => undefined).then(async () => {
+    const value = await request<unknown>(`/routines/${encodeURIComponent(planId)}/schedule`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(action),
+    });
+    assertWorkspaceData(value);
+    return value;
+  });
+  pendingSave = scheduled;
+  return scheduled;
 }
 
 export interface UserProfile {

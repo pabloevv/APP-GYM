@@ -1,0 +1,12 @@
+.git
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/npm-debug.log*
+**/coverage
+**/test-results
+**/playwright-report
+APP-GYM-BE/data/app-data.json
+artifacts
+projects

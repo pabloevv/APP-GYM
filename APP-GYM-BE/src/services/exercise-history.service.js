@@ -27,10 +27,13 @@ export function collectExerciseHistory(data) {
         const completedAt = date.toISOString();
         const source = [plan.id, day.id, exercise.id];
         entries.push({
-          eventKey: historyKey([...source, setNumber, completedAt]),
+          eventKey: typeof set.historyEventKey === 'string' && set.historyEventKey ? set.historyEventKey : historyKey([...source, setNumber, completedAt]),
           sessionKey: historyKey([...source, progress.startedAt || '']),
           sourcePlanId: plan.id, sourceDayId: day.id, sourceOccurrenceId: exercise.id,
-          catalogId: exercise.catalogId, name: exercise.name, exercise,
+          catalogId: exercise.catalogId, name: exercise.name, muscles: exercise.muscles, exercise,
+          workout: { planName: plan.name || '', day: day.day || 1, week: day.week || 1, type: day.type || '', phase: day.phase || '',
+            sectionId: section.id || 'main', muscles: [...new Set((day.sections || []).filter((item) => item.id === 'main').flatMap((item) => (item.exercises || []).flatMap((item) => item.muscles || [])))],
+            startedAt: progress.startedAt },
           setNumber, actualReps: number(set.actualReps, 10000, true), weight: number(set.weight, 99999),
           weightUnit: set.weightUnit === 'lb' ? 'lb' : 'kg', rir: number(set.rir, 10, true),
           secondsPerRep: number(set.secondsPerRep, 600), completedAt,
@@ -45,7 +48,7 @@ export function collectExerciseHistory(data) {
 export function mergeFileHistory(previous, next) {
   const history = new Map((previous.exerciseHistory || []).map((entry) => [entry.eventKey, entry]));
   for (const data of [previous, next]) for (const { exercise, ...entry } of collectExerciseHistory(data)) {
-    history.set(entry.eventKey, entry);
+    history.set(entry.eventKey, { ...entry, workout: history.get(entry.eventKey)?.workout || entry.workout });
   }
   return { ...next, exerciseHistory: [...history.values()] };
 }
@@ -67,15 +70,16 @@ export async function persistExerciseHistory(client, userId, ...states) {
     }
     await client.query(`INSERT INTO user_exercise_history
       (user_id, exercise_id, event_key, source_plan_id, source_day_id, source_occurrence_id,
-       session_key, set_number, actual_reps, weight, weight_unit, rir, seconds_per_rep, completed_at, duration_seconds)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+       session_key, set_number, actual_reps, weight, weight_unit, rir, seconds_per_rep, completed_at, duration_seconds, workout_context)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb)
       ON CONFLICT (user_id, event_key) DO UPDATE SET
         exercise_id=EXCLUDED.exercise_id, session_key=EXCLUDED.session_key,
         actual_reps=EXCLUDED.actual_reps, weight=EXCLUDED.weight, weight_unit=EXCLUDED.weight_unit,
-        rir=EXCLUDED.rir, seconds_per_rep=EXCLUDED.seconds_per_rep, duration_seconds=EXCLUDED.duration_seconds`,
+        rir=EXCLUDED.rir, seconds_per_rep=EXCLUDED.seconds_per_rep, duration_seconds=EXCLUDED.duration_seconds,
+        workout_context=CASE WHEN user_exercise_history.workout_context = '{}'::jsonb THEN EXCLUDED.workout_context ELSE user_exercise_history.workout_context END`,
     [userId, id, entry.eventKey, entry.sourcePlanId, entry.sourceDayId, entry.sourceOccurrenceId,
       entry.sessionKey, entry.setNumber, entry.actualReps, entry.weight, entry.weightUnit,
-      entry.rir, entry.secondsPerRep, entry.completedAt, entry.durationSeconds]);
+      entry.rir, entry.secondsPerRep, entry.completedAt, entry.durationSeconds, JSON.stringify(entry.workout)]);
   }
 }
 
@@ -85,6 +89,7 @@ export async function readExerciseHistory(client, userId) {
   return result.rows.map((row) => ({
     eventKey: row.event_key, sessionKey: row.session_key, catalogId: row.exercise_id, name: row.canonical_name,
     sourcePlanId: row.source_plan_id, sourceDayId: row.source_day_id, sourceOccurrenceId: row.source_occurrence_id,
+    workout: row.workout_context?.day ? row.workout_context : undefined,
     setNumber: Number(row.set_number), actualReps: row.actual_reps,
     weight: row.weight == null ? null : Number(row.weight), weightUnit: row.weight_unit, rir: row.rir,
     secondsPerRep: row.seconds_per_rep == null ? null : Number(row.seconds_per_rep),

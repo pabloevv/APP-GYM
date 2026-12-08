@@ -1,10 +1,17 @@
 import { ensureSchema, getPool, withTransaction } from "../config/database.js";
+import { describeUserTraining } from './user-training.service.js';
 
 const fields = `id, full_name AS "fullName", username, role, is_active AS "isActive", created_at AS "createdAt"`;
 
 export async function listUsers() {
   await ensureSchema();
-  return (await getPool().query(`SELECT ${fields} FROM app_users ORDER BY is_active, created_at, id`)).rows;
+  const result = await getPool().query(`SELECT u.id, u.full_name AS "fullName", u.username, u.role,
+    u.is_active AS "isActive", u.created_at AS "createdAt", s.payload,
+    (SELECT max(h.completed_at) FROM user_exercise_history h WHERE h.user_id = u.id) AS "historyLastAt"
+    FROM app_users u LEFT JOIN user_app_state s ON s.user_id = u.id ORDER BY u.is_active, u.created_at, u.id`);
+  return result.rows.map(({ payload, historyLastAt, ...user }) => ({
+    ...user, training: describeUserTraining(payload, historyLastAt).summary,
+  }));
 }
 
 export async function updateUserAccess(actorId, userId, input) {

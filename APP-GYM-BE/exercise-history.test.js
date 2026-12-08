@@ -11,6 +11,28 @@ test('history survives plan deletion and repeated saves are idempotent', () => {
   assert.equal(deleted.exerciseHistory.length, 1);
   assert.equal(mergeFileHistory(deleted, deleted).exerciseHistory.length, 1);
 });
+
+test('file history keeps custom muscle assignments after removing the routine', () => {
+  const original = structuredClone(state);
+  original.plans[0].days[0].sections[0].exercises[0].muscles = ['chest', 'triceps'];
+  const archived = mergeFileHistory(original, { plans: [], progress: {} });
+  assert.deepEqual(archived.exerciseHistory[0].muscles, ['chest', 'triceps']);
+});
+
+test('routine day context survives edits, reloads and plan deletion', () => {
+  const original = structuredClone(state);
+  Object.assign(original.plans[0], { name: 'Mi rutina' });
+  Object.assign(original.plans[0].days[0], { day: 8, week: 2, type: 'Torso', phase: 'Fase 1' });
+  original.plans[0].days[0].sections[0].id = 'main';
+  original.plans[0].days[0].sections[0].exercises[0].muscles = ['chest'];
+  const saved = mergeFileHistory(original, original);
+  const edited = structuredClone(saved);
+  edited.plans[0].days[0].type = 'Otro trabajo';
+  const updated = mergeFileHistory(saved, edited);
+  const archived = mergeFileHistory(updated, { plans: [], progress: {} });
+  assert.deepEqual(archived.exerciseHistory[0].workout, { planName: 'Mi rutina', day: 8, week: 2, type: 'Torso', phase: 'Fase 1',
+    sectionId: 'main', muscles: ['chest'], startedAt: '2026-09-01T09:00:00Z' });
+});
 test('repeating same occurrence records another session and preserves the old record', () => {
   const next = structuredClone(state);
   next.progress.p.d.startedAt = '2026-09-08T09:00:00Z';

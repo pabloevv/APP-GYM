@@ -246,7 +246,7 @@ export function ExercisePlayer({
   const defaultReps = parseRoutineReps(exercise.reps);
 
   const makePerformance = () =>
-    Array.from({ length: exercise.sets ?? 1 }, (_, index) => {
+    Array.from({ length: Math.max(exercise.sets ?? 1, ...performance.map((set) => set.setNumber)) }, (_, index) => {
       const existing = performance.find((item) => item.setNumber === index + 1);
       const reference = priorPerformance.find((item) => item.setNumber === index + 1);
       return (
@@ -1256,12 +1256,12 @@ export function ExercisePlayer({
                       const isUnlocked = index === 0 || Boolean(setPerformance[index - 1]?.completedAt);
                       const isActiveSet = timersActive && activeSetIndex === index && restRemaining === null;
                       const isRestingThisSet = restRemaining !== null && lastCompletedIndex === index;
-                      const hasPersonalReference = priorPerformance.some(
+                      const hasSessionReference = priorPerformance.some(
                         (record) => record.setNumber === set.setNumber,
                       );
-                      const isPersonalReference = Boolean(
+                      const isSessionReference = Boolean(
                         !set.completedAt &&
-                        (hasPersonalReference || setPerformance[index - 1]?.completedAt),
+                        (hasSessionReference || setPerformance[index - 1]?.completedAt),
                       );
                       const timeDisplay = isActiveSet
                         ? formatSeconds(elapsedSetSeconds)
@@ -1270,7 +1270,7 @@ export function ExercisePlayer({
                           : "--";
 
                       return (
-                        <div className={`ep-set-card${isActiveSet ? " is-active" : ""}${isPersonalReference ? " is-reference" : ""}`} key={set.setNumber}>
+                        <div className={`ep-set-card${isActiveSet ? " is-active" : ""}${isSessionReference ? " is-reference" : ""}`} key={set.setNumber}>
                           <div className="ep-performance-row">
                             <strong>{set.setNumber}</strong>
                             <input
@@ -1363,9 +1363,9 @@ export function ExercisePlayer({
                               <Check size={16} />
                             </button>
                           </div>
-                          {isPersonalReference && (
+                          {isSessionReference && (
                             <span className="ep-set-reference">
-                              {hasPersonalReference ? "Récord personal de esta serie" : "Valores de serie anterior"} · Serie pendiente
+                              {hasSessionReference ? "Última sesión de esta serie" : "Valores de serie anterior"} · Serie pendiente
                             </span>
                           )}
                           <div className="ep-set-meta-row">

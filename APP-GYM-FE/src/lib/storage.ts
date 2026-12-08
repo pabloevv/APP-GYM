@@ -1,4 +1,4 @@
-import type { Plan } from "../types";
+import type { MuscleGroup, Plan, SectionId } from "../types";
 import type { ExerciseSetPerformance } from "../types";
 
 export interface DayProgress {
@@ -14,6 +14,7 @@ export interface AppData {
   activePlanId: string;
   progress: Record<string, Record<string, DayProgress>>;
   exerciseHistory?: ExerciseHistoryEntry[];
+  knownPlanIds?: string[];
 }
 
 export interface ExerciseHistoryEntry extends ExerciseSetPerformance {
@@ -21,9 +22,22 @@ export interface ExerciseHistoryEntry extends ExerciseSetPerformance {
   sessionKey: string;
   catalogId?: string;
   name: string;
+  muscles?: MuscleGroup[];
+  workout?: WorkoutHistoryContext;
   sourcePlanId: string;
   sourceDayId: string;
   sourceOccurrenceId: string;
+}
+
+export interface WorkoutHistoryContext {
+  planName: string;
+  day: number;
+  week: number;
+  type: string;
+  phase: string;
+  sectionId: SectionId;
+  muscles: MuscleGroup[];
+  startedAt?: string;
 }
 
 export const categories = [

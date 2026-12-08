@@ -2,11 +2,12 @@
 .management-heading, .management-summary, .management-filters { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
 .management-heading { justify-content: space-between; }
 .management-heading h1, .management-user h2, .management-user p { margin: 0; }
-.management-summary span { padding: 14px 18px; border: 1px solid #dce1df; border-radius: 12px; }
+.management-summary span { padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
 .management-filters .field { flex: 1; min-width: 180px; }
-.user-management input, .user-management select { padding: 10px; border: 1px solid #bbc7c1; border-radius: 8px; background: white; color: #172c24; width: 100%; }
+.user-management .field { color: #c3d4b5; font-size: .85rem; }
+.user-management .field input, .user-management .field select { padding: 10px; border: 1px solid #3f5131; border-radius: 8px; background: #111b0d; color: #d9e5cf; width: 100%; }
 .management-list { display: grid; gap: 12px; }
-.management-user { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; padding: 20px; border: 1px solid #dce1df; border-radius: 14px; }
+.management-user { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
 .management-identity { flex: 1; min-width: 180px; overflow-wrap: anywhere; }
 .management-user h2 { font-size: 1.1rem; }
 .management-status { padding: 6px 10px; border-radius: 20px; font-size: .8rem; }
@@ -14,3 +15,58 @@
 .management-status.pending { color: #784c09; background: #fff1d6; }
 @media (max-width: 600px) { .management-user { align-items: stretch; flex-direction: column; } .management-user .management-status { align-self: flex-start; } }
 .management-shell { width: min(1200px, 100%); margin: 0 auto; padding: 24px 16px; }
+.management-user, .management-filters .field { min-width: 0; }
+.management-training-summary { flex: 0 0 100%; display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--line); min-width: 0; overflow-wrap: anywhere; }
+.management-training-summary > div { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.management-training-summary > button { justify-self: start; }
+.management-training-summary progress { width: min(100%, 420px); height: 12px; accent-color: #175a37; }
+.training-completed, .management-training-day.completed .management-status { color: #175a37; background: #e4f4e9; }
+.training-in-progress, .management-training-day.in-progress .management-status { color: #185273; background: #e7f3fa; }
+.training-not-started, .training-no-routines, .training-unavailable { color: #784c09; background: #fff1d6; }
+.management-training-details { flex: 0 0 100%; width: 100%; min-width: 0; display: grid; gap: 14px; overflow-wrap: anywhere; }
+.management-training-note { font-size: .875rem; color: #b8c1b8; }
+.management-routine { min-width: 0; border: 1px solid var(--line); border-radius: 10px; }
+.management-routine summary { padding: 16px; cursor: pointer; min-height: 48px; }
+.management-routine summary span { font-weight: 600; }
+.management-routine summary small { display: block; margin-top: 6px; }
+.management-routine-body { padding: 0 16px 16px; display: grid; gap: 12px; }
+.management-training-days { padding: 0; margin: 0; list-style: none; display: grid; gap: 10px; }
+.management-training-day { padding: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--bg); border-radius: 8px; }
+.management-training-day > div:first-child { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.management-day-progress { flex-basis: 100%; display: grid; gap: 6px; font-size: .875rem; }
+.user-management button, .user-management input, .user-management select { min-height: 44px; max-width: 100%; }
+.user-management :is(button, input, select, summary):focus-visible { outline: 3px solid #287554; outline-offset: 3px; }
+.management-shell > nav { position: sticky; top: 0; z-index: 5; background: var(--bg); padding-block: 10px; }
+.management-routine-transfer, .management-prompt-editor { border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.management-routine-transfer summary, .management-prompt-editor summary, .management-preview-days summary { padding: 14px; min-height: 48px; cursor: pointer; }
+.management-transfer-body { padding: 0 14px 14px; display: grid; gap: 14px; min-width: 0; }
+.management-transfer-body .field { margin-bottom: 0; min-width: 0; }
+.management-transfer-body textarea { resize: vertical; width: 100%; min-width: 0; font: inherit; font-size: 16px; padding: 12px; color: #d9e5cf; background: var(--bg); border: 1px solid #3f5131; border-radius: 8px; }
+.management-transfer-body input[type="file"] { font-size: 14px; overflow: hidden; }
+.management-transfer-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.management-transfer-actions button { white-space: normal; overflow-wrap: anywhere; }
+.management-routine-preview { display: grid; gap: 14px; min-width: 0; }
+.management-routine-preview h3 { margin: 0; }
+.management-preview-days { max-height: 400px; overflow-y: auto; min-width: 0; border: 1px solid var(--line); border-radius: 8px; }
+.management-preview-days details { border-bottom: 1px solid var(--line); }
+.management-preview-days details > div, .management-preview-days details > p { padding: 0 14px 14px; }
+.management-preview-days ul { margin-block: 8px; padding-left: 20px; }
+.management-transfer-checkbox { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.user-management .management-transfer-checkbox input { width: 22px; min-height: 22px; height: 22px; flex: 0 0 22px; accent-color: var(--green); }
+.user-management textarea:focus-visible { outline: 3px solid #287554; outline-offset: 3px; }
+@media (max-width: 600px) {
+  .management-heading > button, .management-training-summary > button { width: 100%; }
+  .management-filters { flex-direction: column; align-items: stretch; }
+  .management-filters .field { flex: auto; }
+  .management-user { padding: 16px; gap: 16px; flex-wrap: nowrap; }
+  .management-identity { min-width: 0; flex: auto; }
+  .management-training-summary, .management-training-details { flex: none; width: 100%; }
+  .management-summary { gap: 10px; }
+  .management-summary span { flex: 1 1 110px; padding: 12px; }
+  .management-training-day { align-items: flex-start; flex-direction: column; }
+  .management-day-progress { flex-basis: auto; }
+  .management-routine summary, .management-routine-body { padding-inline: 12px; }
+  .management-shell { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .management-transfer-actions { flex-direction: column; }
+  .management-transfer-actions button { width: 100%; }
+}

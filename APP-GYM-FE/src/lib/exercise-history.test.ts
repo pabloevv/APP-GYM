@@ -37,11 +37,17 @@ describe('durable exercise history', () => {
     const original = fixture();
     const next = structuredClone(original);
     next.progress.old.day.startedAt = '2026-09-08T10:00:00Z';
-    next.progress.old.day.sets!.occurrence = [{ ...next.progress.old.day.sets!.occurrence[0], weight: 40, completedAt: '2026-09-08T11:00:00Z' }];
+    next.progress.old.day.sets!.occurrence = [{ ...next.progress.old.day.sets!.occurrence[0], weight: 40, actualReps: 6, rir: 3, completedAt: '2026-09-08T11:00:00Z' }];
     const saved = retainExerciseHistory(original, next);
     expect(exerciseHistory(saved)).toHaveLength(3);
-    expect(latestExerciseSets(saved, exercise)[0]).toMatchObject({ weight: 40, completedAt: undefined });
+    expect(latestExerciseSets(saved, exercise)).toEqual([{ setNumber: 1, weight: 40, actualReps: 6, rir: 3, weightUnit: 'kg', secondsPerRep: null, completedAt: undefined }]);
     expect(findPersonalRecord(saved, exercise)?.weight).toBe(60);
+  });
+  it('preserves all set references when a session crosses midnight', () => {
+    const data = fixture();
+    data.progress.old.day.sets!.occurrence[0].completedAt = '2026-09-01T23:55:00Z';
+    data.progress.old.day.sets!.occurrence[1].completedAt = '2026-09-02T00:05:00Z';
+    expect(latestExerciseSets(data, exercise)).toHaveLength(2);
   });
   it('never merges different canonical IDs merely because names match', () => {
     expect(findPersonalRecord(fixture(), { ...exercise, catalogId: 'different-machine' })).toBeNull();
