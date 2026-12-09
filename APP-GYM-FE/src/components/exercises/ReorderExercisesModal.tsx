@@ -24,7 +24,7 @@ import "./reorder-modal.css";
 
 type PreviewVideoSource = { type: "file" | "youtube"; src: string };
 
-function previewVideoSource(input?: string): PreviewVideoSource | null {
+export function previewVideoSource(input?: string): PreviewVideoSource | null {
   if (!input) return null;
   try {
     const url = new URL(input);
@@ -62,6 +62,7 @@ interface ReorderExercisesModalProps {
   onSave?: (reordered: Exercise[]) => void;
   onSaveSections?: (sections: WorkoutSection[]) => void;
   title?: string;
+  onRequestSwap?: (exercise: Exercise) => void;
 }
 
 export function ReorderExercisesModal({
@@ -74,6 +75,7 @@ export function ReorderExercisesModal({
   sections,
   onSave,
   onSaveSections,
+  onRequestSwap,
   title = "Reordenar ejercicios",
 }: ReorderExercisesModalProps) {
   const [items, setItems] = useState<Exercise[]>(() =>
@@ -85,6 +87,9 @@ export function ReorderExercisesModal({
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   const pointerDragRef = useRef<{
     pointerId: number;
     sourceIndex: number;
@@ -109,6 +114,31 @@ export function ReorderExercisesModal({
   };
 
   useEffect(() => stopAutoScroll, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    modalRef.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+    const handleKey = (event: KeyboardEvent) => {
+      const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+      if (dialogs[dialogs.length - 1] !== modalRef.current) return;
+      if (event.key === 'Escape') { event.preventDefault(); closeRef.current(); }
+      if (event.key !== 'Tab') return;
+      const elements = [...(modalRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]), [tabindex="0"]') || [])]
+        .filter(element => element.getClientRects().length > 0);
+      const first = elements[0], last = elements[elements.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('keydown', handleKey);
+      document.body.style.overflow = overflow;
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -418,6 +448,7 @@ export function ReorderExercisesModal({
     <div className="ep-reorder-overlay" onClick={onClose}>
       <div
         className="ep-reorder-modal"
+        ref={modalRef}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -501,7 +532,10 @@ export function ReorderExercisesModal({
                   className="ep-reorder-swap-btn"
                   title="Ver ejercicios alternativos"
                   aria-label={`Ver ejercicios alternativos para ${ex.name}`}
-                  onClick={() => setReplacingIndex(index)}
+                  onClick={() => {
+                    if (onRequestSwap) { onClose(); onRequestSwap(ex); }
+                    else setReplacingIndex(index);
+                  }}
                 >
                   <ArrowLeftRight size={16} />
                 </button>

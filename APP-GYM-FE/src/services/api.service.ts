@@ -30,6 +30,9 @@ function getApiBaseUrl(): string {
 const apiUrl = getApiBaseUrl();
 let pendingSave: Promise<unknown> = Promise.resolve();
 const pendingReads = new Map<string, Promise<unknown>>();
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) { super(message); }
+}
 
 export async function request<T>(path: string, options?: RequestInit): Promise<T> {
   if (!options?.method || options.method === "GET") {
@@ -56,19 +59,34 @@ async function performRequest<T>(path: string, options?: RequestInit): Promise<T
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.error || "No se pudo comunicar con el servidor.");
+    throw new ApiError(typeof body.error === 'string' ? body.error : 'No se pudo comunicar con el servidor.', response.status);
   }
   return (response.status === 204 ? undefined : response.json()) as Promise<T>;
 }
 
-export function fetchAuthStatus() { return request<AuthStatus>("/auth/session"); }
+export async function fetchAuthStatus() {
+  const value = await request<unknown>('/auth/session');
+  if (!value || typeof value !== 'object') throw new Error('La sesión recibida no es válida. Reintenta el acceso.');
+  const status = value as AuthStatus;
+  if (typeof status.setupRequired !== 'boolean' || (status.user !== null && (!status.user
+    || typeof status.user.id !== 'string' || typeof status.user.fullName !== 'string' || typeof status.user.username !== 'string'
+    || !['user', 'admin'].includes(status.user.role)))) throw new Error('La sesión recibida no es válida. Reintenta el acceso.');
+  return status;
+}
 export function driveThumbnailUrl(fileId: string) { return `${apiUrl}/drive/thumbnail/${encodeURIComponent(fileId)}`; }
 export function driveVideoUrl(fileId: string) { return `${apiUrl}/drive/video/${encodeURIComponent(fileId)}`; }
 export function setupAdmin(input: { fullName: string; username: string; password: string; setupToken?: string }) {
-  return request<{ user: SessionUser }>("/auth/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
+  return authenticatedUserRequest('/auth/setup', input);
 }
 export function login(input: { username: string; password: string }) {
-  return request<{ user: SessionUser }>("/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
+  return authenticatedUserRequest('/auth/login', input);
+}
+async function authenticatedUserRequest(path: string, input: unknown) {
+  const value = await request<{ user: SessionUser }>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
+  const user = value?.user;
+  if (!user || typeof user.id !== 'string' || typeof user.fullName !== 'string' || typeof user.username !== 'string'
+    || !['admin', 'user'].includes(user.role)) throw new Error('La respuesta de acceso no es válida. Reintenta el acceso.');
+  return { user };
 }
 export function register(input: { fullName: string; username: string; password: string }) {
   return request<{ pendingApproval: true }>("/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
@@ -121,7 +139,9 @@ export function fetchCatalog() { return request<CatalogExercise[]>("/exercises?s
 export async function fetchAdminCatalog() {
   const value = await request<CatalogExercise[]>("/exercises?status=all");
   if (!Array.isArray(value) || value.some((exercise) => !exercise || typeof exercise.id !== 'string'
-    || typeof exercise.name !== 'string' || (exercise.muscles != null && (!Array.isArray(exercise.muscles) || exercise.muscles.some((code) => typeof code !== 'string'))))) {
+    || typeof exercise.name !== 'string' || !Array.isArray(exercise.material) || exercise.material.some(item => typeof item !== 'string')
+    || !Array.isArray(exercise.videos) || exercise.videos.some(video => !video || typeof video.id !== 'string' || typeof video.url !== 'string' || typeof video.label !== 'string' || !['portrait', 'landscape'].includes(video.orientation))
+    || (exercise.muscles != null && (!Array.isArray(exercise.muscles) || exercise.muscles.some((code) => typeof code !== 'string'))))) {
     throw new Error('El catálogo recibido no es válido. Reintenta la carga.');
   }
   return value;
@@ -143,7 +163,7 @@ export async function generateRoutine(weeks: number, options?: RoutineGeneration
 }
 export function saveAppData(data: AppData) {
   const requestSave = pendingSave.catch(() => undefined).then(() =>
-    request<unknown>("/app-data", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }).then((value) => {
+    request<unknown>("/app-data", { method: "PUT", signal: AbortSignal.timeout(20_000), headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }).then((value) => {
       assertWorkspaceData(value);
       return value;
     }),

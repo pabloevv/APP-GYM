@@ -40,7 +40,10 @@ for (const width of [320, 1440]) {
     await mockWorkspace(page);
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: width === 320 ? "Navegación móvil" : "Navegación principal" });
-    await nav.getByRole("button", { name: "Ejercicios", exact: true }).click();
+    if (width === 320) {
+      await nav.getByRole('button', { name: 'Más', exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Ejercicios', exact: true }).click();
+    } else await nav.getByRole("button", { name: "Ejercicios", exact: true }).click();
     await expect(page.getByRole("article")).toHaveCount(3);
     const first = page.getByRole("img", { name: "Press banca", exact: true });
     await first.scrollIntoViewIfNeeded();
@@ -67,7 +70,9 @@ test("importa días con 6 y 8 ejercicios y conserva más de 100 series al guarda
   const row = (day: number, count: number) => [day, "Fase 1", "Torso", ...Array.from({ length: count }, (_, i) => [`Movimiento ${i + 1}`, i === 0 ? 101 : i, "12"]).flat()];
   utils.book_append_sheet(workbook, utils.aoa_to_sheet([headers, subheaders, row(1, 6), row(2, 8), row(3, 0)]), "Rutina");
   await page.goto("/");
-  await page.getByRole("navigation", { name: "Navegación móvil" }).getByRole("button", { name: "Importar", exact: true }).click();
+  await page.getByRole('navigation', { name: 'Navegación móvil' }).getByRole('button', { name: 'Más', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Crear o importar rutina', exact: true }).click();
+  await page.getByRole('button', { name: 'Importar Excel', exact: true }).click();
   await page.getByLabel("Seleccionar archivo Excel").setInputFiles({ name: "Rutina variable.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: write(workbook, { type: "buffer", bookType: "xlsx" }) });
   await expect(page.getByText("Archivo leído correctamente", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Guardar nueva rutina", exact: true }).click();

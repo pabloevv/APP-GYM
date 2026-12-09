@@ -62,6 +62,17 @@ import { RoutinesPage } from "./pages/RoutinesPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { NutritionShell } from "./pages/NutritionPage";
 import { historyIndex, readRoute, routePath, type AppRoute, type Page } from "./routes/app-routes";
+import { MobileNavigation } from './components/ui/MobileNavigation';
+import { RenderBoundary } from './components/ui/RenderBoundary';
+import { SaveStatus } from './components/training/SaveStatus';
+import { SessionSummary } from './components/training/SessionSummary';
+import { LatestSaveQueue, type SaveState } from './lib/workout-save';
+import { clearDrafts, draftKey } from './lib/workout-draft';
+import { normalizeSetWeight } from './lib/workout-session';
+import { QuickSwapModal } from './components/exercises/QuickSwapModal';
+import { applyQuickSwap } from './lib/quick-swap';
+import { ApiError } from './services/api.service';
+import { SessionRecovery } from './components/auth/SessionRecovery';
 
 const sectionDescriptions = {
   warmup: "Prepara tu cuerpo para moverte.",
@@ -87,11 +98,42 @@ function App() {
   const [cancelWorkoutOpen, setCancelWorkoutOpen] = useState(false);
   const [planInfoOpen, setPlanInfoOpen] = useState(false);
   const [dayReorderOpen, setDayReorderOpen] = useState(false);
+  const [quickSwapOpen, setQuickSwapOpen] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const draftDirty = useRef(false);
   const [planEditor, setPlanEditor] = useState<Plan | null>(null);
   const [deletingLibraryPlanId, setDeletingLibraryPlanId] = useState<string | null>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveVersion = useRef(0);
+  const saveQueueRef = useRef<LatestSaveQueue<AppData> | null>(null);
+  const accountIdRef = useRef<string | null>(null);
+  accountIdRef.current = session?.user?.id || null;
+  if (!saveQueueRef.current) saveQueueRef.current = new LatestSaveQueue(async value => {
+    const status = await fetchAuthStatus();
+    if (!status.user || status.user.id !== accountIdRef.current) throw new ApiError('Restablece la sesión con la cuenta original para guardar estos cambios.', 401);
+    return saveAppData(value);
+  }, setSaveState, saved => {
+    setData(saved);
+    if (accountIdRef.current) try {
+      for (const [planId, days] of Object.entries(saved.progress)) for (const [dayId, progress] of Object.entries(days)) {
+        if (progress.completedAt) clearDrafts(window.sessionStorage, accountIdRef.current, planId, dayId);
+      }
+    } catch { /* Storage disabled. */ }
+  }, cause => {
+    setStorageError(cause instanceof Error ? cause.message : 'No se pudo guardar en el servidor.');
+    if (cause instanceof ApiError && cause.status === 401) setSessionExpired(true);
+  });
+  const saveQueue = saveQueueRef.current;
+
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (saveQueue.dirty || draftDirty.current) { event.preventDefault(); event.returnValue = ''; }
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [saveQueue]);
 
   const page = route.page;
 
@@ -148,18 +190,25 @@ function App() {
 
   if (!session) return <main className="app-shell"><p className="storage-error">{storageError || "Comprobando acceso…"}{storageError && <button className="secondary-button" onClick={() => window.location.reload()}>Reintentar</button>}</p></main>;
   if (!session.user) return <AuthScreen status={session} onAuthenticated={(user: SessionUser) => setSession({ setupRequired: false, user })} />;
+  const sessionRecovery = sessionExpired && <SessionRecovery originalUserId={session.user.id} onRecovered={user => {
+    setSessionExpired(false); setStorageError(''); setSession({ setupRequired: false, user }); saveQueue.retry();
+  }} />;
 
   // Administration needs only authentication and its own user list, never a routine.
   if (page === "management") return <main className="management-shell">
+    {sessionRecovery}
     <nav className="management-heading" aria-label="Administración">
       <button className="secondary-button" onClick={() => navigate("plan")}>Volver a mi plan</button>
       <button className="secondary-button" disabled={signingOut} onClick={() => void signOut()}>Cerrar sesión</button>
     </nav>
-    {session.user.role === "admin" ? <AdminManagementPage currentUserId={session.user.id} />
+    <SaveStatus state={saveState} onRetry={() => { setStorageError(''); saveQueue.retry(); }} />
+    <RenderBoundary key={page}>{session.user.role === "admin" ? <AdminManagementPage currentUserId={session.user.id} />
       : <section><h1>Acceso restringido</h1><p>Solo los administradores pueden gestionar usuarios.</p></section>}
+    </RenderBoundary>
+    <MobileNavigation page={page} admin={session.user.role === 'admin'} onNavigate={navigate} />
   </main>;
 
-  if (page === "nutrition") return <NutritionShell user={session.user} onNavigate={navigate} onLogout={() => void signOut()} />;
+  if (page === "nutrition") return <NutritionShell user={session.user} onNavigate={navigate} onLogout={() => void signOut()} saveStatus={<>{sessionRecovery}<SaveStatus state={saveState} onRetry={() => { setStorageError(''); saveQueue.retry(); }} /></>} />;
 
   if (!storedData) {
     return <main className="app-shell"><section className="workspace-recovery">
@@ -171,16 +220,22 @@ function App() {
       </nav>
       <p className="storage-error" role={storageError ? 'alert' : 'status'}>{storageError || "Cargando tus rutinas…"}</p>
       {storageError && <button className="primary-button" onClick={() => window.location.reload()}>Reintentar</button>}
-    </section></main>;
+    </section><MobileNavigation page={page} admin={session.user.role === 'admin'} onNavigate={navigate} /></main>;
   }
   const data = storedData;
   const currentUser = session.user;
   const userInitials = currentUser.fullName.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
 
   async function signOut() {
+    if ((saveQueue.dirty || draftDirty.current) && !window.confirm('Hay cambios sin guardar o entradas pendientes. ¿Cerrar sesión y descartar lo que no se haya guardado?')) return;
     setSigningOut(true);
     try {
+      await saveQueue.settled();
       await logout();
+      if (session?.user) { try { clearDrafts(window.sessionStorage, session.user.id); } catch { /* Storage disabled. */ } }
+      draftDirty.current = false;
+      setSessionExpired(false);
+      saveQueue.reset();
       ++saveVersion.current;
       setData(null);
       setCatalog([]);
@@ -244,23 +299,20 @@ function App() {
   const selectedIsDone = Boolean(currentProgress.completedAt);
 
   function notify(message: string) {
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    setToast(message);
-    toastTimer.current = setTimeout(() => setToast(""), 6000);
+    void saveQueue.settled().then(ok => {
+      if (!ok) return;
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+      setToast(message);
+      toastTimer.current = setTimeout(() => setToast(""), 6000);
+    });
   }
   function persist(next: AppData) {
     if (signingOut) return false;
     next = retainExerciseHistory(data, next);
-    const version = ++saveVersion.current;
+    ++saveVersion.current;
     setData(next);
     setStorageError("");
-    void saveAppData(next)
-      .then((saved) => {
-        if (saveVersion.current === version) setData(saved);
-      })
-      .catch((cause) =>
-        setStorageError(cause instanceof Error ? cause.message : "No se pudo guardar en el servidor."),
-      );
+    saveQueue.submit(next);
     return true;
   }
   function updatePlan(next: Plan) {
@@ -443,9 +495,10 @@ function App() {
   }
   function finishDay() {
     const next = selectedIsDone
-      ? { exercises: [], sets: currentProgress.sets }
+      ? { exercises: [] }
       : {
-          exercises: allExercises.map((e) => e.id),
+          ...currentProgress,
+          exercises: currentProgress.exercises,
           completedAt: new Date().toISOString(),
           sets: currentProgress.sets,
         };
@@ -459,6 +512,9 @@ function App() {
       })
     ) {
       setFinishOpen(false);
+      if (!selectedIsDone) void saveQueue.settled().then(ok => {
+        if (ok) { try { clearDrafts(window.sessionStorage, currentUser.id, plan.id, day.id); } catch { /* Storage disabled. */ } }
+      });
       notify(
         selectedIsDone
           ? "El día vuelve a estar pendiente."
@@ -499,9 +555,15 @@ function App() {
       setCancelWorkoutOpen(false);
       navigate("plan", { day: day.day, replace: true, scroll: false });
       notify("Entrenamiento cancelado. Las series completadas permanecen en tu historial.");
+      try { clearDrafts(window.sessionStorage, currentUser.id, plan.id, day.id); } catch { /* Storage disabled. */ }
+      draftDirty.current = false;
     }
   }
   function saveExercisePerformance(exercise: Exercise, sets: ExerciseSetPerformance[]) {
+    sets = sets.map(set => {
+      const confirmed = currentProgress.sets?.[exercise.id]?.find(existing => existing.setNumber === set.setNumber && existing.completedAt);
+      return confirmed && JSON.stringify(confirmed) === JSON.stringify(set) ? confirmed : normalizeSetWeight(set);
+    });
     const exerciseCompleted =
       sets.length > 0 && sets.every((set) => Boolean(set.completedAt));
     const completedExercises = exerciseCompleted && !currentProgress.exercises.includes(exercise.id)
@@ -534,6 +596,7 @@ function App() {
   ];
   return (
     <div className="app-shell">
+      {sessionRecovery}
       <aside className="sidebar">
         <a
           href="#"
@@ -659,11 +722,16 @@ function App() {
           </div>
         </header>
         <main id="main-content">
+          <SaveStatus state={saveState} onRetry={() => { setStorageError(''); saveQueue.retry(); }} />
+          <RenderBoundary key={page}>
           {storageError && (
             <div className="storage-error" role="alert">
               <Info size={19} />
               <p>{storageError}</p>
-              <button className="secondary-button" onClick={() => window.location.reload()}>Reintentar</button>
+              <button className="secondary-button" onClick={() => {
+                if (saveQueue.dirty) { setStorageError(''); saveQueue.retry(); }
+                else { setStorageError(''); void fetchAdminCatalog().then(setCatalog).catch(cause => setStorageError(cause.message)); }
+              }}>Reintentar</button>
               <button
                 className="icon-button"
                 aria-label="Cerrar aviso"
@@ -675,6 +743,7 @@ function App() {
           )}
           {page === "plan" && (
             <div className="page-enter">
+              {currentProgress.completedAt && !day.isRest && <SessionSummary day={day} progress={currentProgress} />}
               <div className="page-title">
                 <div>
                   <div className="eyebrow">CONSTANCIA ANTES QUE PERFECCIÓN</div>
@@ -1200,9 +1269,10 @@ function App() {
               onDeleteRequest={setDeletingLibraryPlanId}
               onSchedule={async (planId, action) => {
                 try {
+                  if (!await saveQueue.settled()) throw new Error('Reintenta el guardado pendiente antes de organizar los días.');
+                  const version = saveVersion.current;
                   const saved = await scheduleRoutine(planId, action);
-                  ++saveVersion.current;
-                  setData(saved);
+                  if (version === saveVersion.current) setData(saved);
                   setStorageError('');
                   notify(action.kind === 'move' ? 'Entrenamiento movido al día correcto. Se conservaron los registros y récords.' : 'Día extra añadido a tu rutina.');
                 } catch (cause) {
@@ -1303,22 +1373,11 @@ function App() {
               <Info size={14} /> Acerca de tu plan
             </button>
           </footer>
+          </RenderBoundary>
         </main>
       </div>
 
-      <nav className="mobile-nav" aria-label="Navegación móvil">
-        {navItems.map((item) => (
-          <button
-            key={item.id}
-            className={page === item.id ? "active" : ""}
-            onClick={() => navigate(item.id)}
-            title={item.title}
-          >
-            <item.icon size={20} />
-            <span>{item.shortTitle}</span>
-          </button>
-        ))}
-      </nav>
+      <MobileNavigation page={page} admin={currentUser.role === 'admin'} onNavigate={navigate} />
       {toast && (
         <div className="toast" role="status">
           <CheckCircle2 size={19} />
@@ -1436,8 +1495,16 @@ function App() {
         </Modal>
       )}
       {playerExercise && (
-        <ExercisePlayer
+        <RenderBoundary key={playerExercise.id}><ExercisePlayer
           exercise={playerExercise}
+          draftStorageKey={draftKey(currentUser.id, plan.id, day.id, `${playerExercise.id}:${playerExercise.catalogId || playerExercise.name}`)}
+          onDraftDirty={dirty => { draftDirty.current = dirty; }}
+          saveState={saveState}
+          onRetrySave={() => { setStorageError(''); saveQueue.retry(); }}
+          onQuickSwap={exercise => {
+            if (exercise) navigate('plan', { day: day.day, exerciseId: exercise.id, scroll: false });
+            setQuickSwapOpen(true);
+          }}
           performance={currentProgress.sets?.[playerExercise.id]}
           priorPerformance={latestExerciseSets(data, playerExercise)}
           personalRecord={playerPersonalRecord}
@@ -1467,8 +1534,18 @@ function App() {
             setFinishOpen(true);
           }}
           blockTitle={playerSection?.title || "Principal"}
-        />
+        /></RenderBoundary>
       )}
+      {quickSwapOpen && playerExercise && <QuickSwapModal exercise={playerExercise} plan={plan} dayId={day.id}
+        sectionId={playerSection?.id || 'main'} progress={progress} catalog={catalog} onClose={() => setQuickSwapOpen(false)}
+        onApply={(candidate, scope) => {
+          if (draftDirty.current && !window.confirm('El cambio descartará las entradas todavía sin guardar de este ejercicio. ¿Cambiar ejercicio?')) return;
+          try { window.sessionStorage.removeItem(draftKey(currentUser.id, plan.id, day.id, `${playerExercise.id}:${playerExercise.catalogId || playerExercise.name}`)); } catch { /* Storage disabled. */ }
+          draftDirty.current = false;
+          updatePlan(applyQuickSwap(plan, playerExercise, candidate, day.id, scope, progress));
+          setQuickSwapOpen(false);
+          notify(scope === 'day' ? 'Alternativa guardada para este día.' : 'Alternativa guardada en las apariciones pendientes del plan.');
+        }} />}
       {dayReorderOpen && (
         <ReorderExercisesModal
           isOpen={dayReorderOpen}
@@ -1479,6 +1556,10 @@ function App() {
           allPlanExercises={fullPlanExercises}
           allDayExercises={allExercises}
           onSaveSections={handleUpdateDaySections}
+          onRequestSwap={exercise => {
+            navigate('plan', { day: day.day, exerciseId: exercise.id, scroll: false });
+            setQuickSwapOpen(true);
+          }}
           title="Reordenar ejercicios"
         />
       )}
@@ -1507,8 +1588,9 @@ function App() {
               ? "Este día ya está completado. Puedes volver a dejarlo pendiente para repetir la sesión; sus ejercicios también se desmarcarán."
               : day.isRest
                 ? "Marca este día como completado para registrar también la recuperación en tu plan."
-                : `Se marcará el día ${day.day} y sus ${allExercises.length} ejercicios como completados.`}
+                : `Finalizarás el día ${day.day}. ${allExercises.filter(e => !currentProgress.exercises.includes(e.id)).length} ejercicios quedan sin completar; sus resultados no se inventarán.`}
           </p>
+          {!day.isRest && <SessionSummary day={day} progress={currentProgress} />}
           {!selectedIsDone &&
             !day.isRest &&
             day.sections.some((s) => !s.exercises.length) && (
@@ -1519,14 +1601,13 @@ function App() {
           <button className="primary-button full-width" onClick={finishDay}>
             {selectedIsDone
               ? "Volver a dejar pendiente"
-              : "Confirmar y guardar"}
+              : !day.isRest && allExercises.some(e => !currentProgress.exercises.includes(e.id)) ? 'Finalizar con ejercicios pendientes' : "Confirmar y guardar"}
             <Check size={18} />
           </button>
           <button
             className="text-button full-width modal-cancel"
             onClick={() => {
-              if (!selectedIsDone) finishDay();
-              else setFinishOpen(false);
+              setFinishOpen(false);
             }}
           >
             Salir
@@ -1537,7 +1618,7 @@ function App() {
         <Modal title="¿Cancelar entrenamiento?" onClose={() => setCancelWorkoutOpen(false)}>
           <div className="centered cancel-workout-modal">
             <p>
-              Al cancelar este día no se guardarán sus series, pesos, RIR ni progreso.
+              Se descartará el progreso de este día. Las series ya guardadas permanecerán en tu historial.
             </p>
           </div>
           <button className="danger-button full-width" onClick={cancelWorkout}>

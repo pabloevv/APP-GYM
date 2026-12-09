@@ -2,16 +2,23 @@ import { useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
 
+let scrollLocks = 0;
+let originalOverflow = "";
+
 export function Modal({
   title,
   children,
   onClose,
   wide = false,
+  abovePlayer = false,
+  footer,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   wide?: boolean;
+  abovePlayer?: boolean;
+  footer?: ReactNode;
 }) {
   const dialog = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -19,21 +26,32 @@ export function Modal({
   const titleId = useId();
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
-    const overflow = document.body.style.overflow;
+    if (scrollLocks++ === 0) originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const focusable = () => [
       ...(dialog.current?.querySelectorAll<HTMLElement>(
         'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), video[controls], iframe, [tabindex="0"]',
       ) || []),
-    ];
-    focusable()[0]?.focus();
+    ].filter(element => element.getClientRects().length > 0 && !element.closest('[inert], [aria-hidden="true"]'));
+    (focusable()[0] || dialog.current)?.focus({ preventScroll: true });
     function handleKey(event: KeyboardEvent) {
-      if (event.key === "Escape") closeRef.current();
+      const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+      if (dialogs[dialogs.length - 1] !== dialog.current) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeRef.current();
+      }
       if (event.key === "Tab") {
         const elements = focusable();
         const first = elements[0],
           last = elements[elements.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
+        if (!first) {
+          event.preventDefault();
+          dialog.current?.focus();
+        } else if (!dialog.current?.contains(document.activeElement)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+        } else if (event.shiftKey && document.activeElement === first) {
           event.preventDefault();
           last?.focus();
         } else if (!event.shiftKey && document.activeElement === last) {
@@ -45,13 +63,14 @@ export function Modal({
     document.addEventListener("keydown", handleKey);
     return () => {
       document.removeEventListener("keydown", handleKey);
-      document.body.style.overflow = overflow;
-      previous?.focus();
+      if (--scrollLocks === 0) document.body.style.overflow = originalOverflow;
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
     };
   }, []);
   return (
     <div
       className="modal-backdrop"
+      style={abovePlayer ? { zIndex: 260 } : undefined}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -61,7 +80,8 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`modal ${wide ? "modal-wide" : ""}`}
+        tabIndex={-1}
+        className={`modal modal-contained ${wide ? "modal-wide" : ""}`}
       >
         <div className="modal-heading">
           <h2 id={titleId}>{title}</h2>
@@ -69,7 +89,8 @@ export function Modal({
             <X size={21} />
           </button>
         </div>
-        {children}
+        <div className="modal-body">{children}</div>
+        {footer && <div className="modal-footer">{footer}</div>}
       </div>
     </div>
   );

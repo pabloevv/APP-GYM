@@ -31,6 +31,10 @@ import { elapsedSeconds, remainingSeconds } from "../../lib/workout-timer";
 import { getVideoPresentation } from "../../lib/video-presentation";
 import { driveThumbnailUrl, driveVideoUrl } from "../../services/api.service";
 import "./exercise.css";
+import { readDraft, writeDraft, mergeDraftSets, type WorkoutDraft } from '../../lib/workout-draft';
+import { SaveStatus } from '../training/SaveStatus';
+import type { SaveState } from '../../lib/workout-save';
+import { normalizeSetWeight, weightInUnit } from '../../lib/workout-session';
 
 interface ExercisePlayerProps {
   exercise: Exercise;
@@ -55,6 +59,11 @@ interface ExercisePlayerProps {
   onUpdateSections?: (sections: WorkoutSection[]) => void;
   previewMode?: boolean;
   footer?: ReactNode;
+  draftStorageKey?: string;
+  onDraftDirty?: (dirty: boolean) => void;
+  saveState?: SaveState;
+  onRetrySave?: () => void;
+  onQuickSwap?: (exercise?: Exercise) => void;
 }
 
 type VideoSource = { type: "file" | "youtube"; src: string };
@@ -153,6 +162,11 @@ export function ExercisePlayer({
   onUpdateSections,
   previewMode = false,
   footer,
+  draftStorageKey,
+  onDraftDirty,
+  saveState = 'idle',
+  onRetrySave,
+  onQuickSwap,
 }: ExercisePlayerProps) {
   const headingId = useId();
   const labelOptionsId = useId();
@@ -185,6 +199,7 @@ export function ExercisePlayer({
   const [videoControlsVisible, setVideoControlsVisible] = useState(true);
   const [persistenceError, setPersistenceError] = useState("");
   const [notice, setNotice] = useState("");
+  const [entryError, setEntryError] = useState('');
   const [activeTab, setActiveTab] = useState<"registro" | "tecnica" | "historial">(previewMode ? "tecnica" : "registro");
   const [lastCompletedIndex, setLastCompletedIndex] = useState<number | null>(null);
   const [reorderOpen, setReorderOpen] = useState(false);
@@ -262,6 +277,7 @@ export function ExercisePlayer({
     });
 
   const [setPerformance, setSetPerformance] = useState<ExerciseSetPerformance[]>(makePerformance);
+  const [exerciseWeightUnit, setExerciseWeightUnit] = useState<'kg' | 'lb'>(() => makePerformance()[0]?.weightUnit || exercise.weightUnit || 'kg');
   const [restRemaining, setRestRemaining] = useState<number | null>(null);
   const [restPaused, setRestPaused] = useState(false);
   const [elapsedSetSeconds, setElapsedSetSeconds] = useState(0);
@@ -270,6 +286,68 @@ export function ExercisePlayer({
   const lastExerciseIdentityRef = useRef(exerciseIdentity);
   const setTimerStartedAtRef = useRef<number | null>(null);
   const restEndsAtRef = useRef<number | null>(null);
+  const [recovery, setRecovery] = useState<WorkoutDraft | null>(null);
+  const [draftWarning, setDraftWarning] = useState('');
+  const restoredTimerRef = useRef(false);
+  const skipDraftWrite = useRef(true);
+
+  useEffect(() => {
+    skipDraftWrite.current = true;
+    setRecovery(null);
+    if (!draftStorageKey) return;
+    try {
+      const draft = readDraft(window.sessionStorage, draftStorageKey);
+      if (draft) setRecovery(draft);
+    } catch { setDraftWarning('La recuperación temporal no está disponible. Guarda tus resultados antes de salir.'); }
+  }, [draftStorageKey]);
+
+  useEffect(() => {
+    if (skipDraftWrite.current) { skipDraftWrite.current = false; return; }
+    if (!draftStorageKey || recovery) return;
+    const normalized = (sets: ExerciseSetPerformance[]) => sets.map(s => {
+      const n = normalizeSetWeight(s);
+      return [n.setNumber, n.actualReps, n.weight, n.weightUnit, n.rir, n.completedAt || null];
+    });
+    const inputsChanged = JSON.stringify(normalized(setPerformance)) !== JSON.stringify(normalized(makePerformance()));
+    const hasTimer = restRemaining !== null || elapsedSetSeconds > 0;
+    onDraftDirty?.(inputsChanged);
+    if (!inputsChanged && !hasTimer) {
+      try { window.sessionStorage.removeItem(draftStorageKey); } catch { /* Storage disabled. */ }
+      return;
+    }
+    try {
+      const ok = writeDraft(window.sessionStorage, draftStorageKey, { version: 1, savedAt: Date.now(),
+        sets: setPerformance.map(s => ({ setNumber: s.setNumber, actualReps: s.actualReps, weight: s.weight,
+          weightUnit: s.weightUnit, rir: s.rir, secondsPerRep: s.secondsPerRep, durationSeconds: s.durationSeconds, completedAt: s.completedAt })),
+        restEndsAt: restEndsAtRef.current, restRemaining, restPaused,
+        setStartedAt: setTimerStartedAtRef.current, elapsed: elapsedSetSeconds, setPaused: setTimerPaused, weightUnit: exerciseWeightUnit });
+      if (!ok) setDraftWarning('No pudimos guardar el borrador temporal. Mantén esta pestaña abierta y guarda tus resultados.');
+    } catch { setDraftWarning('La recuperación temporal no está disponible. Guarda tus resultados antes de salir.'); }
+  }, [draftStorageKey, setPerformance, restRemaining, restPaused, elapsedSetSeconds, setTimerPaused, recovery, performance, exerciseWeightUnit]);
+
+  function recoverDraft(restore: boolean) {
+    if (!recovery) return;
+    if (restore) {
+      const merged = mergeDraftSets(recovery, performance);
+      setSetPerformance(merged);
+      setExerciseWeightUnit(recovery.weightUnit || recovery.sets[0]?.weightUnit || 'kg');
+      const last = merged.reduce<number | null>((latest, set, index) => set.completedAt ? index : latest, null);
+      setLastCompletedIndex(last);
+      restEndsAtRef.current = recovery.restEndsAt;
+      setRestRemaining(recovery.restEndsAt && !recovery.restPaused ? remainingSeconds(recovery.restEndsAt) : recovery.restRemaining);
+      setRestPaused(recovery.restPaused);
+      setTimerStartedAtRef.current = recovery.setStartedAt;
+      setElapsedSetSeconds(recovery.setStartedAt && !recovery.setPaused ? elapsedSeconds(recovery.setStartedAt) : recovery.elapsed);
+      setSetTimerPaused(recovery.setPaused);
+      restoredTimerRef.current = true;
+      setNotice('Entradas recuperadas. Las series guardadas prevalecen; confirma las series pendientes al terminarlas.');
+    } else {
+      try { if (draftStorageKey) window.sessionStorage.removeItem(draftStorageKey); } catch { /* Storage disabled. */ }
+      skipDraftWrite.current = true;
+      onDraftDirty?.(false);
+    }
+    setRecovery(null);
+  }
 
   const activeSetIndex = setPerformance.findIndex((s) => !s.completedAt);
   const allSetsCompleted =
@@ -326,6 +404,7 @@ export function ExercisePlayer({
     if (lastExerciseIdentityRef.current !== exerciseIdentity) {
       lastExerciseIdentityRef.current = exerciseIdentity;
       setSetPerformance(makePerformance());
+      setExerciseWeightUnit(makePerformance()[0]?.weightUnit || exercise.weightUnit || 'kg');
       setRestRemaining(null);
       setRestPaused(false);
       setLastCompletedIndex(null);
@@ -356,7 +435,7 @@ export function ExercisePlayer({
 
   // Derive displayed time from timestamps. Browser timers can pause in background.
   useEffect(() => {
-    if (!timersActive || activeSetIndex === -1 || restRemaining !== null || setTimerPaused) {
+    if (!timersActive || recovery || activeSetIndex === -1 || restRemaining !== null || setTimerPaused) {
       setTimerStartedAtRef.current = null;
       return;
     }
@@ -371,11 +450,11 @@ export function ExercisePlayer({
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [timersActive, activeSetIndex, restRemaining, setTimerPaused]);
+  }, [timersActive, activeSetIndex, restRemaining, setTimerPaused, recovery]);
 
   // Rest deadline keeps counting even when browser stops intervals in background.
   useEffect(() => {
-    if (!timersActive || restRemaining === null || restRemaining <= 0 || restPaused) return;
+    if (!timersActive || recovery || restRemaining === null || restRemaining <= 0 || restPaused) return;
     if (restEndsAtRef.current === null) {
       restEndsAtRef.current = Date.now() + restRemaining * 1_000;
     }
@@ -387,12 +466,14 @@ export function ExercisePlayer({
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [timersActive, restRemaining, restPaused]);
+  }, [timersActive, restRemaining, restPaused, recovery]);
 
   // Automatic advance to next exercise after rest finishes when exercise is fully completed
   useEffect(() => {
     if (restRemaining === 0) {
+      restEndsAtRef.current = null;
       setRestRemaining(null);
+      if (restoredTimerRef.current || recovery) return;
       if (allSetsCompleted) {
         if (nextExercise && onSelectExercise) {
           onSelectExercise(nextExercise);
@@ -451,6 +532,8 @@ export function ExercisePlayer({
     document.body.style.overflow = "hidden";
     closeButtonRef.current?.focus();
     const handleKey = (event: KeyboardEvent) => {
+      const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+      if (dialogs[dialogs.length - 1] !== dialogRef.current) return;
       if (event.key === "Escape") {
         event.preventDefault();
         if (!nextExercise && allSetsCompleted && onCompleteDay) {
@@ -668,8 +751,9 @@ export function ExercisePlayer({
 
   function savePerformance() {
     if (!onSavePerformance) return;
+    if (!validPerformance()) return;
     if (onSavePerformance(setPerformance)) {
-      setNotice("Cambios guardados. Marca ✓ al terminar cada serie.");
+      setNotice("Cambios enviados. Comprueba el estado del guardado. Marca ✓ al terminar cada serie.");
     }
   }
 
@@ -680,7 +764,17 @@ export function ExercisePlayer({
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   };
 
+  function validPerformance() {
+    const valid = !setPerformance.some(s => [s.weight, s.actualReps, s.rir].some(v => v != null && (!Number.isFinite(v) || v < 0))
+      || (s.weight != null && s.weight > 99999) || (s.actualReps != null && (!Number.isInteger(s.actualReps) || s.actualReps > 10000)) || (s.rir != null && s.rir > 10));
+    setEntryError(valid ? '' : 'Revisa los valores: peso de 0 a 99999, repeticiones enteras de 0 a 10000 y RIR de 0 a 10.');
+    return valid;
+  }
+
   function completeSet(index: number) {
+    if (recovery || setPerformance[index]?.completedAt) return;
+    if (!validPerformance()) return;
+    restoredTimerRef.current = false;
     // Sets must be registered in order. This also protects the rule if this
     // handler is reached without using the disabled button in the UI.
     if (index > 0 && !setPerformance[index - 1]?.completedAt) return;
@@ -812,6 +906,9 @@ export function ExercisePlayer({
             </div>
           </div>
           <div className="ep-header-right">
+            {onQuickSwap && <button type="button" className="ep-reorder-trigger-btn" onClick={() => onQuickSwap()} disabled={Boolean(recovery)}>
+              <ArrowLeftRight size={15} /><span>Cambiar ejercicio</span>
+            </button>}
             {allExercises && allExercises.length > 1 && (
               <button
                 type="button"
@@ -840,6 +937,16 @@ export function ExercisePlayer({
             </button>
           </div>
         </header>
+        <SaveStatus state={saveState} onRetry={() => onRetrySave?.()} />
+        {!editable && entryError && <p className="ep-error" role="alert">{entryError}</p>}
+        {!editable && notice && saveState === 'saved' && <p className="ep-notice" role="status">{notice}</p>}
+        {draftWarning && <p className="ep-notice" role="alert">{draftWarning}</p>}
+        {recovery && <section className="draft-recovery" aria-label="Recuperar entrenamiento" role="region">
+          <h3>Hay un borrador de esta sesión</h3>
+          <p>Revisa las entradas recuperadas antes de guardarlas. Los resultados confirmados en el servidor se conservan.</p>
+          <button className="primary-button" onClick={() => recoverDraft(true)}>Recuperar entradas</button>
+          <button className="secondary-button" onClick={() => recoverDraft(false)}>Descartar borrador</button>
+        </section>}
 
         {totalCount > 0 && (
           <div className="ep-between-progress">
@@ -1230,7 +1337,7 @@ export function ExercisePlayer({
                 </dl>
 
                 {!editable && onSavePerformance && (
-                  <div className="ep-performance">
+                  <div className="ep-performance" inert={Boolean(recovery)}>
                     <span className="ep-eyebrow">RESULTADO REAL POR SERIE</span>
                     {exercise.targetWeight != null && (
                       <p className="ep-field-help">
@@ -1271,8 +1378,20 @@ export function ExercisePlayer({
 
                       return (
                         <div className={`ep-set-card${isActiveSet ? " is-active" : ""}${isSessionReference ? " is-reference" : ""}`} key={set.setNumber}>
-                          <div className="ep-performance-row">
-                            <strong>{set.setNumber}</strong>
+                          {index === 0 && <div className="ep-first-set-unit">
+                            <label>Unidad de peso
+                              <select aria-label={`Unidad del peso de la serie ${set.setNumber}`} value={exerciseWeightUnit}
+                                onChange={event => setExerciseWeightUnit(event.target.value as 'kg' | 'lb')}>
+                                <option value="kg">kg</option><option value="lb">lb</option>
+                              </select>
+                            </label>
+                          </div>}
+                          <div className="ep-performance-row" onFocusCapture={event => {
+                            const target = event.target;
+                            if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement) window.setTimeout(() => target.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 250);
+                          }}>
+                            <strong><span className="ep-phone-label">Serie </span>{set.setNumber}<span className="ep-phone-label">{isActiveSet ? ' · Actual' : set.completedAt ? ' · Registrada' : ' · Pendiente'}</span></strong>
+                            <label className="ep-number-field"><span className="ep-phone-label">Repeticiones</span>
                             <input
                               aria-label={`Repeticiones reales de la serie ${set.setNumber}`}
                               type="number"
@@ -1281,7 +1400,7 @@ export function ExercisePlayer({
                               inputMode="numeric"
                               placeholder={exercise.prescription?.durationSeconds ? 'Tiempo' : String(defaultReps)}
                               value={set.actualReps ?? ""}
-                              disabled={!isUnlocked || Boolean(exercise.prescription?.durationSeconds)}
+                              disabled={!isUnlocked || Boolean(set.completedAt) || Boolean(exercise.prescription?.durationSeconds)}
                               onChange={(event) =>
                                 setSetPerformance((current) =>
                                   current.map((item, itemIndex) =>
@@ -1298,7 +1417,9 @@ export function ExercisePlayer({
                                 )
                               }
                             />
-                            <label style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', minWidth: 0 }}>
+                            </label>
+                            <label className="ep-number-field"><span className="ep-phone-label">Peso</span>
+                            <span className="ep-weight-input">
                             <input
                               style={{ minWidth: 0, flex: 1 }}
                               aria-label={`Peso de la serie ${set.setNumber}`}
@@ -1308,14 +1429,15 @@ export function ExercisePlayer({
                               step="0.01"
                               inputMode="decimal"
                               placeholder="--"
-                              value={set.weight ?? ""}
-                              disabled={!isUnlocked}
+                              value={weightInUnit(set.weight, set.weightUnit, exerciseWeightUnit)}
+                              disabled={!isUnlocked || Boolean(set.completedAt)}
                               onChange={(event) =>
                                 setSetPerformance((current) =>
                                   current.map((item, itemIndex) =>
                                     itemIndex === index
                                       ? {
                                           ...item,
+                                          weightUnit: exerciseWeightUnit,
                                           weight:
                                             event.target.value === ""
                                               ? null
@@ -1326,8 +1448,10 @@ export function ExercisePlayer({
                                 )
                               }
                             />
-                            <span style={{ fontSize: '0.65rem' }}>{set.weightUnit}</span>
+                            <span className="ep-weight-unit" aria-hidden="true">{exerciseWeightUnit}</span>
+                            </span>
                             </label>
+                            <label className="ep-number-field"><span className="ep-phone-label">RIR</span>
                             <input
                               aria-label={`RIR de la serie ${set.setNumber}`}
                               type="number"
@@ -1336,7 +1460,7 @@ export function ExercisePlayer({
                               inputMode="numeric"
                               placeholder="--"
                               value={set.rir ?? ""}
-                              disabled={!isUnlocked}
+                              disabled={!isUnlocked || Boolean(set.completedAt)}
                               onChange={(event) =>
                                 setSetPerformance((current) =>
                                   current.map((item, itemIndex) =>
@@ -1353,6 +1477,7 @@ export function ExercisePlayer({
                                 )
                               }
                             />
+                            </label>
                             <button
                               type="button"
                               className={`ep-set-check${set.completedAt ? " complete" : ""}`}
@@ -1361,6 +1486,7 @@ export function ExercisePlayer({
                               onClick={() => completeSet(index)}
                             >
                               <Check size={16} />
+                              <span className="ep-phone-label">{set.completedAt ? 'Serie registrada' : 'Completar serie'}</span>
                             </button>
                           </div>
                           {isSessionReference && (
@@ -1368,6 +1494,10 @@ export function ExercisePlayer({
                               {hasSessionReference ? "Última sesión de esta serie" : "Valores de serie anterior"} · Serie pendiente
                             </span>
                           )}
+                          {priorPerformance.find(prior => prior.setNumber === set.setNumber) && <p className="ep-previous-set">
+                            Última sesión: {(() => { const prior = priorPerformance.find(p => p.setNumber === set.setNumber)!;
+                              return `${prior.actualReps ?? '—'} reps · ${prior.weight ?? '—'} ${prior.weightUnit} · RIR ${prior.rir ?? '—'}`; })()}
+                          </p>}
                           <div className="ep-set-meta-row">
                             <span className="ep-meta-item" title="Tiempo de entrenamiento">
                               <Dumbbell size={13} />
@@ -1598,6 +1728,7 @@ export function ExercisePlayer({
           allDayExercises={allExercises || []}
           onSave={handleSaveReordered}
           onSaveSections={handleSaveSections}
+          onRequestSwap={onQuickSwap ? exercise => onQuickSwap(exercise) : undefined}
           title="Reordenar ejercicios"
         />
       )}

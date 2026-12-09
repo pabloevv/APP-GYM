@@ -3,11 +3,11 @@ import { Activity, LockKeyhole, UserRound } from "lucide-react";
 import type { AuthStatus, SessionUser } from "../../services/api.service";
 import { login, register, setupAdmin } from "../../services/api.service";
 
-export function AuthScreen({ status, onAuthenticated }: { status: AuthStatus; onAuthenticated: (user: SessionUser) => void | Promise<void> }) {
+export function AuthScreen({ status, onAuthenticated, loginOnly = false }: { status: AuthStatus; onAuthenticated: (user: SessionUser) => void | Promise<void>; loginOnly?: boolean }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [mode, setMode] = useState<"register" | "login">("register");
+  const [mode, setMode] = useState<"register" | "login">(loginOnly ? 'login' : 'register');
   const creating = mode === "register";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -78,13 +78,13 @@ export function AuthScreen({ status, onAuthenticated }: { status: AuthStatus; on
             {busy ? "Comprobando…" : creating ? "Crear cuenta" : "Iniciar sesión"}
           </button>
         </form>
-        <div className="auth-switch">
+        {!loginOnly && <div className="auth-switch">
           <p>{creating ? "¿Ya tienes una cuenta?" : "¿Es tu primera vez aquí?"}</p>
           <button className="text-button" type="button" disabled={busy} onClick={() => {
             setMode(creating ? "login" : "register");
             setError("");
           }}>{creating ? "Iniciar sesión" : "Crear cuenta"}</button>
-        </div>
+        </div>}
       </section>
     </main>
   );

@@ -15,11 +15,15 @@ Supply `GHCR_READ_TOKEN` through a secure terminal/secret manager. Do not put it
 After verifying the workflow published the intended SHA and that the package is pullable:
 
 ```sh
-FRONTEND_IMAGE_TAG=COMMIT_SHA docker compose pull frontend
-FRONTEND_IMAGE_TAG=COMMIT_SHA docker compose up -d --no-deps frontend
+BACKEND_IMAGE_TAG=CURRENT_BACKEND_SHA FRONTEND_IMAGE_TAG=COMMIT_SHA docker compose pull frontend
+BACKEND_IMAGE_TAG=CURRENT_BACKEND_SHA FRONTEND_IMAGE_TAG=COMMIT_SHA docker compose up -d --no-deps frontend
 ```
 
-Rollback by setting `FRONTEND_IMAGE_TAG` to a previously published full commit SHA, then repeat those two commands. The `main` tag is convenient for inspection; production should use a SHA.
+Rollback by setting `FRONTEND_IMAGE_TAG` to a previously published full commit SHA, then repeat those two commands. Keep `BACKEND_IMAGE_TAG` at its currently deployed SHA: Compose requires it even for frontend-only commands. These commands do not restart the backend or database. The `main` tag is convenient for inspection; production should use a SHA.
+
+For the phone workout release, the previous frontend and unchanged backend SHA is `3a2be8e05f7915e5945414094a894e66d5d72123`. No migrations or backend fields are added; frontend rollback requires no schema rollback. New workout loads are converted to kg using the existing numeric precision; existing history is preserved. Recovery drafts contain only workout inputs and timers in per-tab `sessionStorage`, expire after 24 hours, and require explicit restore. They are not cross-device backups.
+
+Before deploying, record `git status --short`, current image tags, container start times and health, then review build/tests and migration risk. Preserve the VM checkout, Compose modifications and private `.env` files. Do not pull Git changes over that checkout as part of an image-only deployment. Afterward, verify page/React routes, `/api/v1`, login and a read-only workspace load, plus unchanged backend/database start times. Retain the previous image for rollback.
 
 ## Backend deploy and rollback
 

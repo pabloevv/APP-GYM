@@ -90,24 +90,24 @@ for (const width of [390, 1440]) {
     const nav = page.getByRole("navigation", { name: width <= 700 ? "Navegación móvil" : "Navegación principal" });
     await nav.getByRole("button", { name: width <= 700 ? "Rutinas" : "Mis rutinas", exact: true }).click();
     await page.getByRole("button", { name: /^Editar / }).first().click();
-    await page.getByText(/^Gestionar ejercicios/).first().click();
+    await expect(page.getByRole('heading', { name: 'Editar rutina', exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Añadir ejercicio a Principal del día 1" }).click();
 
     const dialog = page.getByRole("dialog", { name: "Añadir ejercicio" });
-    const cards = dialog.getByRole("radio");
+    const cards = dialog.getByRole('group', { name: 'Ejercicios disponibles' }).getByRole('button');
     await expect(cards).toHaveCount(6);
     await expect(dialog.locator(".thumbnail-play")).toHaveCount(6);
     const columns = await dialog.locator(".exercise-picker-grid").evaluate((element) =>
       getComputedStyle(element).gridTemplateColumns.split(" ").length,
     );
-    expect(columns).toBe(width <= 600 ? 2 : 3);
+    expect(columns).toBe(width <= 600 ? 1 : 3);
     await expectFits(page);
 
     await dialog.getByLabel("Buscar ejercicio").fill("pec deck");
     await expect(cards).toHaveCount(1);
     await cards.click();
-    await expect(cards).toHaveAttribute("aria-checked", "true");
-    await expect(dialog.getByRole("button", { name: "Guardar ejercicio" })).toBeEnabled();
+    await expect(cards).toHaveAttribute("aria-pressed", "true");
+    await expect(dialog.getByRole("button", { name: "Aplicar ajustes" })).toBeEnabled();
   });
 }
 
@@ -183,11 +183,12 @@ for (const width of [320, 375, 390, 430]) {
     const nav = page.getByRole("navigation", { name: "Navegación móvil" });
     for (const title of ["Rutinas", "Progreso", "Plan"]) {
       await nav.getByRole("button", { name: title, exact: true }).click();
+      if (title === 'Progreso') await page.getByRole('button', { name: 'Historial de entrenamientos', exact: true }).click();
       await expectFits(page);
     }
     await nav.getByRole("button", { name: "Rutinas", exact: true }).click();
     await page.getByRole("button", { name: /^Editar / }).first().click();
-    await expect(page.getByRole("heading", { name: "Editar rutina completa" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Editar rutina", exact: true })).toBeVisible();
     await expectFits(page);
     await nav.getByRole("button", { name: "Plan", exact: true }).click();
     await page.getByRole("button", { name: "Ver plan completo", exact: true }).click();
@@ -236,7 +237,10 @@ for (const width of [320, 430, 768, 1440]) {
     await expect(page.getByRole("heading", { name: "Mi plan." })).toBeVisible();
     await expectFits(page);
     const nav = page.getByRole("navigation", { name: width <= 700 ? "Navegación móvil" : "Navegación principal" });
-    await nav.getByRole("button", { name: "Ejercicios", exact: true }).click();
+    if (width <= 700) {
+      await nav.getByRole('button', { name: 'Más', exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Ejercicios', exact: true }).click();
+    } else await nav.getByRole("button", { name: "Ejercicios", exact: true }).click();
     await expectFits(page);
     await page.getByRole("button", { name: /Nuevo ejercicio/ }).click();
     await expectFits(page);
